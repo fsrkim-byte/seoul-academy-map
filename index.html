@@ -1115,7 +1115,7 @@ function routePanel(a){
   const p = sheetOpen('half'); sheetMode = 'route'; syncRail();
   const quick = Object.keys(meta.presets || {}).map(k => `<button type="button" class="chip" data-from="${esc(k)}">${esc(k)}</button>`).join('');
   p.innerHTML = `<header><h3 class="rt-h">길찾기 <span>→ ${esc(rt.dest)}</span></h3><button class="btn" type="button" id="rtClose">닫기</button></header>
-    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe">📍 내 위치</button><button class="btn" type="button" id="rtPick" aria-pressed="false">🗺️ 지도에서</button></div>
+    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe">📍 내 위치</button><button class="btn" type="button" id="rtPick" aria-pressed="false">🗺️ 직접 선택</button></div>
     <div class="rt-res" id="rtRes" hidden></div>
     <div class="chips rt-quick" id="rtQuick">${quick}</div>
     <div class="rt-tabs" id="rtTabs">${Object.entries(RT_MODES).map(([k, m]) => `<button type="button" data-mode="${k}" aria-pressed="false" aria-label="${m.label}"><span>${m.icon}</span><small id="rtT-${k}">${m.label}</small></button>`).join('')}</div>
