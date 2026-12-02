@@ -1,0 +1,655 @@
+<title>노원 학원 지도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: ink-green band (title, search, area tabs) → sticky toolbar (count, list/map, sort) → filter rail + results; map view splits list | Kakao map. School-bus yellow = shuttle, green check = 운영 확인. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --surface-2:#ebf0ec; --line:#d7dfd9; --line-2:#c4cfc8;
+  --fg:#15211c; --muted:#5a6a62; --ink:#1b5444; --ink-2:#236a56; --ink-soft:#dcece5; --on-ink:#f4faf7; --on-ink-muted:#b7d4c8;
+  --link:#236a56; --bus:#f2b705; --bus-soft:#fff4c9; --bus-fg:#4a3600; --ok:#13804f; --ok-soft:#dcf3e6; --warn:#9a5b00; --warn-soft:#fdf0d8; --danger:#b3261e;
+  --s1:#2f6fd6; --s2:#d6455d; --s3:#1d9a6c; --s4:#8a4fd1; --s5:#d17a1f; --s6:#0e8fa3; --s7:#b0418f; --s8:#6b7a2a;
+  --a1:#d6455d; --a2:#2f6fd6; --a3:#8a4fd1;
+  --shadow:0 1px 2px rgba(20,40,30,.06),0 4px 14px rgba(20,40,30,.06);
+  --font-display:"Gothic A1","Noto Sans KR",system-ui,sans-serif;
+  --font-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1613; --surface:#161f1b; --surface-2:#1c2823; --line:#2a3832; --line-2:#36463f;
+  --fg:#e5eee9; --muted:#9bafa5; --ink:#123d31; --ink-2:#1b5444; --ink-soft:#1d3a30; --on-ink:#eef7f2; --on-ink-muted:#9cc3b3;
+  --link:#5fd0a5; --bus:#f5c533; --bus-soft:#3a3013; --bus-fg:#ffe7a0; --ok:#5fd0a5; --ok-soft:#173a2c; --warn:#ffbf5e; --warn-soft:#3a2c14; --danger:#ff8a80;
+  --s1:#6ea2ff; --s2:#ff7d92; --s3:#4fd1a0; --s4:#b892ff; --s5:#ffaa55; --s6:#4fc8db; --s7:#e77cc6; --s8:#b6c75a;
+  --a1:#ff7d92; --a2:#6ea2ff; --a3:#b892ff; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1613; --surface:#161f1b; --surface-2:#1c2823; --line:#2a3832; --line-2:#36463f;
+  --fg:#e5eee9; --muted:#9bafa5; --ink:#123d31; --ink-2:#1b5444; --ink-soft:#1d3a30; --on-ink:#eef7f2; --on-ink-muted:#9cc3b3;
+  --link:#5fd0a5; --bus:#f5c533; --bus-soft:#3a3013; --bus-fg:#ffe7a0; --ok:#5fd0a5; --ok-soft:#173a2c; --warn:#ffbf5e; --warn-soft:#3a2c14; --danger:#ff8a80;
+  --s1:#6ea2ff; --s2:#ff7d92; --s3:#4fd1a0; --s4:#b892ff; --s5:#ffaa55; --s6:#4fc8db; --s7:#e77cc6; --s8:#b6c75a;
+  --a1:#ff7d92; --a2:#6ea2ff; --a3:#b892ff; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1360px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--bus);outline-offset:2px}
+a{color:var(--link)}
+
+/* hero */
+.hero{background:var(--ink);color:var(--on-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:18px}
+.hero .inner{display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
+.logo svg{flex:none}
+h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1rem + 1.4vw,2rem);letter-spacing:-.03em;margin:0;line-height:1.15}
+.sub{color:var(--on-ink-muted);font-size:.82rem;margin:2px 0 0}
+.icon-btn{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--on-ink);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.82rem}
+.searchbox{position:relative;display:flex;align-items:center}
+.searchbox svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+#q{width:100%;border:0;border-radius:14px;padding:14px 16px 14px 44px;font-size:1rem;background:var(--surface);color:var(--fg);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#q::placeholder{color:var(--muted)}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.area{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--on-ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
+.area b{font-family:var(--font-display);font-size:1rem;display:flex;align-items:center;gap:6px}
+.area b i{width:9px;height:9px;border-radius:50%;flex:none}
+.area span{font-size:.76rem;color:var(--on-ink-muted);font-variant-numeric:tabular-nums}
+.area[aria-pressed="true"]{background:var(--bus);border-color:var(--bus);color:#2a1f00}
+.area[aria-pressed="true"] span{color:#5c4600}
+
+/* toolbar */
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.toolbar .inner{display:flex;align-items:center;gap:10px;padding-block:10px;flex-wrap:wrap}
+.count{font-family:var(--font-display);font-weight:800;font-size:1.05rem;margin-right:auto;white-space:nowrap}
+.count b{color:var(--link);font-variant-numeric:tabular-nums}
+.count small{font-family:var(--font-body);font-weight:400;font-size:.8rem;color:var(--muted);margin-left:6px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:.86rem;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:var(--shadow)}
+.tb-select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-size:.86rem}
+.fbtn{display:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 12px;font-size:.86rem;cursor:pointer;align-items:center;gap:6px}
+.fbtn .n{background:var(--ink-2);color:var(--on-ink);border-radius:999px;font-size:.72rem;padding:0 7px;font-weight:700}
+@media (max-width:900px){.fbtn{display:inline-flex}}
+
+/* layout */
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start;padding-block:18px 40px}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.filters{position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px);display:flex;flex-direction:column;gap:18px;max-height:calc(100vh - 90px);overflow:auto;padding-right:4px}
+.fgroup{display:flex;flex-direction:column;gap:8px}
+.flabel{font-size:.74rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:.84rem;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--ink-2);border-color:var(--ink-2);color:var(--on-ink);font-weight:700}
+.chip.bus[aria-pressed="true"]{background:var(--bus);border-color:var(--bus);color:#2a1f00}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.toggle{display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--ink-2);margin:0}
+.note{font-size:.78rem;color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--link);cursor:pointer;padding:0;font-size:.86rem;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.sheet-head{display:none;align-items:center;justify-content:space-between}
+.sheet-head h2{font-family:var(--font-display);font-size:1.2rem;margin:0}
+.sheet-foot{display:none}
+@media (max-width:900px){
+  .filters{position:fixed;inset:0;z-index:40;max-height:none;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 90px) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+  .filters:not(.open){display:none}
+  .sheet-head{display:flex}
+  .filters.open ~ .sheet-foot{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--surface);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px));gap:8px}
+}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;color:var(--fg);font-size:.88rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--ink-2);border-color:var(--ink-2);color:var(--on-ink);font-weight:700}
+.btn.grow{flex:1}
+
+/* results */
+.results{min-width:0;display:flex;flex-direction:column;gap:14px}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.summary h2{font-size:.8rem;letter-spacing:.04em;color:var(--muted);margin:0;font-weight:700}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border:0;background:none;padding:3px 0;cursor:pointer;text-align:left;font-size:.84rem}
+.bar .track{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.bar .track i{display:block;height:100%;border-radius:3px}
+.bar .v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.78rem}
+.bar[aria-pressed="true"] span:first-child{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.active-f{display:flex;flex-wrap:wrap;gap:6px}
+.active-f:empty{display:none}
+.af{font-size:.78rem;padding:3px 4px 3px 10px;border-radius:999px;background:var(--ink-soft);color:var(--fg);display:inline-flex;align-items:center;gap:2px}
+.af button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 6px;font-size:.9rem;line-height:1}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.view-map .split{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+@media (max-width:1100px){.view-map .split{grid-template-columns:minmax(0,1fr)}.view-map .listcol{display:none}}
+.listcol{min-width:0;display:flex;flex-direction:column;gap:10px}
+.view-map .listcol{max-height:calc(100vh - 150px);overflow:auto;padding-right:4px}
+.mapcol{display:none;min-width:0}
+.view-map .mapcol{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
+.mapbox{position:relative;height:calc(100vh - 150px);min-height:420px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
+#map{position:absolute;inset:0}
+.map-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--surface-2);z-index:7}
+.map-msg div{max-width:440px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.map-msg h3{font-family:var(--font-display);margin:0;font-size:1.1rem}
+.map-legend{position:absolute;left:10px;bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.76rem;color:var(--muted);box-shadow:var(--shadow);z-index:5}
+.pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
+@media (min-width:1101px){.pin-sheet{left:auto;width:340px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
+.pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
+.pin-sheet h3{margin:0;font-size:.95rem;font-family:var(--font-display)}
+.pin-item{border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:8px 0 4px;cursor:pointer;display:flex;flex-direction:column;gap:2px;width:100%}
+.pin-item b{font-size:.92rem}
+.pin-item span{font-size:.78rem;color:var(--muted)}
+.mk{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.mk b{background:#236a56;color:#fff;border:2px solid #fff;border-radius:999px;font:700 12px/1 "Noto Sans KR",sans-serif;padding:5px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.mk i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #236a56;margin-top:-1px}
+.mk.bus b{background:#f2b705;color:#2a1f00}.mk.bus i{border-top-color:#f2b705}
+.mk.sel b{background:#d6455d}.mk.sel i{border-top-color:#d6455d}
+.cl{border-radius:50%;background:rgba(27,84,68,.9);color:#fff;border:3px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:800 13px/1 "Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.ctr{font:800 12px/1 "Gothic A1",sans-serif;color:#fff;padding:5px 9px;border-radius:6px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);scroll-margin-top:90px}
+.card.has-bus{box-shadow:inset 4px 0 0 var(--bus),var(--shadow)}
+.card.flash{outline:2px solid var(--bus);outline-offset:2px}
+.c-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.c-name{font-family:var(--font-display);font-weight:800;font-size:1.08rem;margin:0;letter-spacing:-.01em;overflow-wrap:anywhere;line-height:1.35}
+.c-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:.82rem;color:var(--muted)}
+.badge{font-size:.7rem;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.b-type{background:var(--surface-2);color:var(--muted)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-bus{background:var(--bus);color:#2a1f00}
+.dist{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.dist i{width:7px;height:7px;border-radius:50%}
+.star{border:0;background:none;cursor:pointer;font-size:1.3rem;line-height:1;color:var(--line-2);padding:2px}
+.star[aria-pressed="true"]{color:var(--bus)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:.76rem;padding:2px 9px;border-radius:999px;background:var(--surface-2);display:inline-flex;align-items:center;gap:5px}
+.tag .dot{width:7px;height:7px;border-radius:50%}
+.tag.g{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.c-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:.88rem;margin:0}
+.c-info dt{color:var(--muted);white-space:nowrap}
+.c-info dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.tel{font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg)}
+.mini{border:0;background:none;color:var(--link);cursor:pointer;padding:0 0 0 6px;font-size:.78rem;text-decoration:underline;text-underline-offset:2px}
+details.more summary{cursor:pointer;color:var(--link);font-size:.84rem}
+details.more div{margin-top:6px;font-size:.83rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.shared{border-radius:10px;padding:10px 12px;font-size:.86rem;display:flex;flex-direction:column;gap:3px;background:var(--surface-2)}
+.shared.bus{background:var(--bus-soft)}
+.shared .h{font-size:.72rem;font-weight:700;letter-spacing:.05em;color:var(--muted)}
+.shared.bus .h{color:var(--bus-fg)}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.actions .btn{padding:7px 12px;font-size:.84rem}
+.kk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#fee500;color:#191600;font-weight:900;font-size:.7rem}
+.empty,.loading{background:var(--surface);border:1px dashed var(--line-2);border-radius:var(--r);padding:32px 20px;text-align:center;color:var(--muted)}
+.morebar{display:flex;justify-content:center}
+footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex-direction:column;gap:4px}
+
+/* modal & toast */
+.modal-bg{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+@media (min-width:640px){.modal-bg{align-items:center}}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-family:var(--font-display);font-size:1.15rem;margin:0}
+.modal label{font-size:.8rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.modal input,.modal textarea{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 11px;font-weight:400;color:var(--fg)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:.88rem;z-index:70}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<section class="hero gut">
+  <div class="inner">
+    <div class="brand">
+      <div class="logo">
+        <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="1" width="36" height="36" rx="10" fill="#f2b705"/><path d="M19 30s-8-7.2-8-13a8 8 0 0 1 16 0c0 5.8-8 13-8 13Z" fill="none" stroke="#2a1f00" stroke-width="2.4" stroke-linejoin="round"/><path d="m15.5 16.5 3.5-2 3.5 2v3.5h-7z" fill="#2a1f00"/></svg>
+        <div>
+          <h1>노원 학원 지도</h1>
+          <p class="sub" id="src">은행사거리 · 노원역 · 창동역 학원 불러오는 중…</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐ 테마</button>
+    </div>
+    <label class="searchbox" for="q">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input type="search" id="q" placeholder="학원명, 주소, 과정, 셔틀 지역으로 검색" autocomplete="off" aria-label="검색">
+    </label>
+    <div class="areas" id="areas" role="group" aria-label="지역"></div>
+  </div>
+</section>
+
+<div class="toolbar gut">
+  <div class="inner">
+    <div class="count" id="count" aria-live="polite">불러오는 중</div>
+    <button class="fbtn" id="fOpen" type="button">조건 <span class="n" id="fN">0</span></button>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" id="vList" aria-pressed="true">목록</button>
+      <button type="button" id="vMap" aria-pressed="false">지도</button>
+    </div>
+    <select class="tb-select" id="sort" aria-label="정렬">
+      <option value="dist">가까운 순</option>
+      <option value="name">이름순</option>
+      <option value="cap">정원 많은 순</option>
+      <option value="new">최근 등록순</option>
+    </select>
+  </div>
+</div>
+
+<div class="gut">
+  <div class="inner main" id="mainEl">
+    <aside class="filters" id="filters" aria-label="검색 조건">
+      <div class="sheet-head"><h2>검색 조건</h2><button class="btn" id="fClose" type="button">닫기</button></div>
+      <div class="fgroup">
+        <span class="flabel">운영 확인</span>
+        <label class="toggle"><input type="checkbox" id="okOnly"> 운영 확인된 곳만</label>
+        <span class="note">교육청 등록(개원)과 카카오맵 장소 등록이 모두 확인된 곳입니다.</span>
+      </div>
+      <div class="fgroup"><span class="flabel">과목</span><div class="chips" id="subjects"></div></div>
+      <div class="fgroup">
+        <span class="flabel">학년</span>
+        <div class="chips" id="grades"></div>
+        <label class="toggle"><input type="checkbox" id="gradeUnknown" checked> 학년 정보 없는 곳도 보기</label>
+      </div>
+      <div class="fgroup"><span class="flabel">구분</span><div class="chips" id="types"></div></div>
+      <div class="fgroup">
+        <span class="flabel">더 좁히기</span>
+        <div class="chips">
+          <button type="button" class="chip bus" id="busOnly" aria-pressed="false">🚌 셔틀 운행</button>
+          <button type="button" class="chip" id="telOnly" aria-pressed="false">전화번호 있음</button>
+          <button type="button" class="chip" id="favOnly" aria-pressed="false">★ 즐겨찾기</button>
+        </div>
+      </div>
+      <button type="button" class="linkbtn" id="reset">조건 모두 지우기</button>
+    </aside>
+    <div class="sheet-foot"><button class="btn grow" id="fReset2" type="button">초기화</button><button class="btn primary grow" id="fApply" type="button">결과 보기</button></div>
+
+    <section class="results" aria-label="검색 결과">
+      <div class="summary" id="summary" hidden><h2 id="sumTitle">과목별 학원 수</h2><div class="bars" id="bars"></div></div>
+      <div class="active-f" id="activeF"></div>
+      <div class="split">
+        <div class="listcol">
+          <div id="list"><div class="loading">학원 정보를 불러오는 중입니다</div></div>
+          <div class="morebar"><button class="btn" id="moreBtn" type="button" hidden>더 보기</button></div>
+        </div>
+        <div class="mapcol">
+          <div class="mapbox">
+            <div id="map"></div>
+            <div class="map-msg" id="mapMsg" hidden></div>
+            <div class="map-legend" id="mapLegend" hidden></div>
+            <div class="pin-sheet" id="pinSheet" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="inner" id="foot">
+    <span id="footSrc">공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청). 위치·운영 확인: 카카오 로컬.</span>
+    <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있습니다. 등록 전에 학원에 꼭 확인하세요.</span>
+  </footer>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+(() => {
+'use strict';
+/* ===== 배포 설정 ===== */
+const KAKAO_JS_KEY = '';  // 카카오 JavaScript 키 (공개 사이트 배포 때 채움)
+const PUBLIC_URL = '';    // 공개 지도 사이트 주소 (GitHub Pages)
+const SHARED_URL = 'https://claude.ai/artifact/4nmYBe8mm4UcGBRe4JqayX'; // 셔틀 정보 공유 입력 페이지
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
+const PAGE = 40;
+const SUBJ_COLOR = { '영어':'--s1','수학':'--s2','국어':'--s3','과학':'--s6','사회·역사':'--s8','논술·독서':'--s4','코딩·컴퓨터':'--s6','제2외국어':'--s1','음악':'--s7','미술':'--s5','체육·무용':'--s5','입시·컨설팅':'--s4','독서실':'--s8','직업·자격':'--s8','보습(종합)':'--s3' };
+const sc = s => `var(${SUBJ_COLOR[s] || '--s8'})`;
+const AREA_COLOR = { '은행사거리':'--a1', '노원역':'--a2', '창동역':'--a3' };
+const AREA_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1' };
+const ac = a => `var(${AREA_COLOR[a] || '--s8'})`;
+const GL = { '유아':'유아','초등저':'초등 저학년','초등고':'초등 고학년','중등':'중학생','고등':'고등학생','성인':'재수·성인' };
+const fmtDate = d => d && d.length >= 8 ? `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}` : (d || '-');
+const fmtM = m => m >= 1000 ? (m/1000).toFixed(1) + 'km' : m + 'm';
+
+{ const t = store.get('theme', null); if (t) document.documentElement.dataset.theme = t; }
+$('#themeBtn').addEventListener('click', () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme);
+});
+
+const DEFAULT = { q:'', area:'은행사거리', ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, sort:'dist', view:'list' };
+const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
+let S = fresh(store.get('nowon-filters', {}));
+let favs = new Set(store.get('favs', []));
+let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [];
+
+/* ---------- load ---------- */
+async function load(){
+  meta = await fetch('data/meta.json').then(r => r.json());
+  const rows = await fetch('data/academies.json').then(r => r.json());
+  A = rows.map(r => ({ id:r[0], name:r[1], type:r[2], gu:r[3], dong:r[4], addr:r[5], tel:r[6], realm:r[7], course:r[8], courses:r[9], fee:r[10], cap:r[11], reg:r[12], subj:r[13], grades:r[14],
+    ll:r[16], near:r[17] || [], kakao:r[18] || null, s:(r[1]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() }));
+  for (const a of A) byId.set(a.id, a);
+  const ok = A.filter(a => a.kakao).length;
+  $('#src').textContent = `역·교차로 반경 ${meta.radius}m 안 학원·교습소 ${A.length.toLocaleString()}곳 · 운영 확인 ${ok.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
+  $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}).`;
+  buildControls(); render(true);
+}
+
+/* ---------- controls ---------- */
+function chip(label, pressed, onClick, opt = {}){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (opt.cls ? ' ' + opt.cls : '');
+  if (opt.dot){ const d = document.createElement('span'); d.className = 'dot'; d.style.background = opt.dot; b.append(d); }
+  b.append(label); b.setAttribute('aria-pressed', String(!!pressed)); b.addEventListener('click', onClick); return b;
+}
+const debounce = (f, ms) => { let t; return (...x) => { clearTimeout(t); t = setTimeout(() => f(...x), ms); }; };
+function toggleIn(arr, v){ const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); }
+function update(){ syncControls(); render(true); }
+function buildControls(){
+  $('#q').addEventListener('input', debounce(e => { S.q = e.target.value; render(true); }, 180));
+  $('#okOnly').addEventListener('change', e => { S.ok = e.target.checked; update(); });
+  $('#gradeUnknown').addEventListener('change', e => { S.gradeUnknown = e.target.checked; render(true); });
+  $('#sort').addEventListener('change', e => { S.sort = e.target.value; render(true); });
+  $('#busOnly').addEventListener('click', () => { S.bus = !S.bus; update(); });
+  $('#telOnly').addEventListener('click', () => { S.tel = !S.tel; update(); });
+  $('#favOnly').addEventListener('click', () => { S.fav = !S.fav; update(); });
+  const resetAll = () => { S = fresh({ area:S.area, view:S.view }); update(); };
+  $('#reset').addEventListener('click', resetAll); $('#fReset2').addEventListener('click', resetAll);
+  $('#moreBtn').addEventListener('click', () => { shown += PAGE; render(false); });
+  $('#fOpen').addEventListener('click', () => $('#filters').classList.add('open'));
+  const closeF = () => $('#filters').classList.remove('open');
+  $('#fClose').addEventListener('click', closeF); $('#fApply').addEventListener('click', closeF);
+  $('#vList').addEventListener('click', () => setView('list'));
+  $('#vMap').addEventListener('click', () => setView('map'));
+  syncControls(); setView(S.view, true);
+}
+function syncControls(){
+  $('#q').value = S.q; $('#sort').value = S.sort; $('#okOnly').checked = S.ok; $('#gradeUnknown').checked = S.gradeUnknown;
+  const areaList = [['', '세 곳 모두', A.length], ...meta.areas.map(k => [k, k, A.filter(a => a.near.some(n => n[0] === k)).length])];
+  $('#areas').replaceChildren(...areaList.map(([k, label, n]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'area'; b.setAttribute('aria-pressed', S.area === k);
+    b.innerHTML = `<b>${k ? `<i style="background:${ac(k)}"></i>` : ''}${esc(label)}</b><span>${n.toLocaleString()}곳${k ? ` · 반경 ${meta.radius}m` : ''}</span>`;
+    b.addEventListener('click', () => { S.area = k; update(); }); return b; }));
+  $('#subjects').replaceChildren(...meta.subjects.map(s => chip(s, S.subjects.includes(s), () => { toggleIn(S.subjects, s); update(); }, { dot:sc(s) })));
+  $('#grades').replaceChildren(...meta.grades.map(g => chip(GL[g] || g, S.grades.includes(g), () => { toggleIn(S.grades, g); update(); })));
+  $('#types').replaceChildren(...['학원','교습소'].map(t => chip(t, S.types.includes(t), () => { toggleIn(S.types, t); update(); })));
+  $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav);
+  $('#fN').textContent = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0);
+}
+
+/* ---------- filter ---------- */
+const distOf = a => { const n = S.area ? a.near.find(x => x[0] === S.area) : a.near[0]; return n ? n[1] : 1e9; };
+function filtered(){
+  const terms = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const a of A){
+    if (S.area && !a.near.some(n => n[0] === S.area)) continue;
+    if (S.ok && !a.kakao) continue;
+    if (S.types.length && !S.types.includes(a.type)) continue;
+    if (S.subjects.length && !S.subjects.some(s => a.subj.includes(s))) continue;
+    if (S.grades.length && (a.grades.length ? !S.grades.some(g => a.grades.includes(g)) : !S.gradeUnknown)) continue;
+    if (S.tel && !a.tel) continue;
+    if (S.fav && !favs.has(a.id)) continue;
+    const n = notes.get(a.id);
+    if (S.bus && !(n && n.shuttle === 'Y')) continue;
+    if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
+    out.push(a);
+  }
+  const cmp = { dist:(x,y) => distOf(x) - distOf(y), name:(x,y) => x.name.localeCompare(y.name,'ko'), cap:(x,y) => y.cap - x.cap, new:(x,y) => y.reg.localeCompare(x.reg) }[S.sort];
+  return out.sort(cmp);
+}
+
+/* ---------- render ---------- */
+function render(reset){
+  if (!A.length) return;
+  if (reset) shown = PAGE;
+  store.set('nowon-filters', S);
+  current = filtered();
+  const okN = current.filter(a => a.kakao).length;
+  $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>운영 확인 ${okN.toLocaleString()}</small>`;
+  renderSummary(); renderActive();
+  const list = $('#list');
+  if (!current.length){
+    list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
+    $('#moreBtn').hidden = true;
+  } else {
+    list.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
+    $('#moreBtn').hidden = current.length <= shown;
+    $('#moreBtn').textContent = `더 보기 · 남은 ${(current.length - shown).toLocaleString()}곳`;
+  }
+  if (S.view === 'map') mapRefresh(reset);
+}
+function renderSummary(){
+  const c = {}; for (const a of current) for (const s of a.subj) c[s] = (c[s] || 0) + 1;
+  const top = Object.entries(c).sort((x,y) => y[1]-x[1]).slice(0, 8);
+  $('#summary').hidden = !top.length; if (!top.length) return;
+  const max = top[0][1];
+  $('#sumTitle').textContent = `${S.area || '세 지역'} · 과목별 학원 수`;
+  $('#bars').innerHTML = top.map(([s,v]) => `<button type="button" class="bar" data-s="${esc(s)}" aria-pressed="${S.subjects.includes(s)}"><span>${esc(s)}</span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%;background:${sc(s)}"></i></span><span class="v">${v}</span></button>`).join('');
+}
+$('#bars').addEventListener('click', e => { const b = e.target.closest('.bar'); if (b){ toggleIn(S.subjects, b.dataset.s); update(); } });
+function renderActive(){
+  const f = [];
+  if (S.ok) f.push(['운영 확인', () => { S.ok = false; }]);
+  S.subjects.forEach(s => f.push([s, () => toggleIn(S.subjects, s)]));
+  S.grades.forEach(g => f.push([GL[g] || g, () => toggleIn(S.grades, g)]));
+  S.types.forEach(t => f.push([t, () => toggleIn(S.types, t)]));
+  if (S.bus) f.push(['셔틀 운행', () => { S.bus = false; }]);
+  if (S.tel) f.push(['전화번호 있음', () => { S.tel = false; }]);
+  if (S.fav) f.push(['즐겨찾기', () => { S.fav = false; }]);
+  if (S.q) f.push([`"${S.q}"`, () => { S.q = ''; }]);
+  const el = $('#activeF'); el.replaceChildren();
+  for (const [label, undo] of f){
+    const s = document.createElement('span'); s.className = 'af'; s.append(label);
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', label + ' 조건 빼기');
+    x.addEventListener('click', () => { undo(); update(); }); s.append(x); el.append(s);
+  }
+}
+function kakaoLink(a){
+  if (a.kakao?.url && /^https:\/\//.test(a.kakao.url)) return a.kakao.url;
+  if (a.kakao?.url) return a.kakao.url.replace(/^http:/, 'https:');
+  return `https://map.kakao.com/link/search/${encodeURIComponent(a.name)}`;
+}
+function cardHTML(a){
+  const n = notes.get(a.id) || {};
+  const bus = n.shuttle === 'Y';
+  const site = n.website && /^https:\/\//i.test(n.website) ? n.website : null;
+  const sh = [];
+  if (n.shuttle) sh.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
+  if (n.specialty) sh.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
+  if (n.website) sh.push(`<div><b>홈페이지</b> ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${esc(site.replace(/^https:\/\//,''))}</a>` : esc(n.website)}</div>`);
+  if (n.memo) sh.push(`<div><b>메모</b> ${esc(n.memo)}</div>`);
+  const dists = a.near.map(([k, m]) => `<span class="dist"><i style="background:${ac(k)}"></i>${esc(k)} ${fmtM(m)}</span>`).join('');
+  return `<article class="card ${bus ? 'has-bus' : ''}" id="c-${esc(a.id)}" data-id="${esc(a.id)}">
+    <div class="c-top">
+      <h3 class="c-name">${esc(a.name)}</h3>
+      <button class="star" type="button" data-act="fav" aria-label="즐겨찾기" aria-pressed="${favs.has(a.id)}">★</button>
+      <div class="c-meta">
+        ${a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>' : '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'}
+        <span class="badge b-type">${esc(a.type)}</span>
+        ${bus ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}
+        ${dists}${a.cap ? `<span>· 정원 ${a.cap}명</span>` : ''}
+      </div>
+    </div>
+    ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s => `<span class="tag"><span class="dot" style="background:${sc(s)}"></span>${esc(s)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
+    <dl class="c-info">
+      <dt>전화</dt><dd>${a.tel ? `<a class="tel" href="tel:${esc(a.tel.replace(/[^0-9+]/g,''))}">${esc(a.tel)}</a><button class="mini" type="button" data-act="copy" data-v="${esc(a.tel)}">복사</button>` : '<span class="note">자료에 없음</span>'}</dd>
+      <dt>주소</dt><dd>${esc(a.addr)}<button class="mini" type="button" data-act="copy" data-v="${esc(a.addr)}">복사</button></dd>
+    </dl>
+    ${sh.length ? `<div class="shared ${bus ? 'bus' : ''}"><span class="h">이용자 입력 정보${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}</span>${sh.join('')}</div>` : ''}
+    <details class="more"><summary>교습과정·수강료·확인 근거</summary><div>
+      <span>과정: ${esc([a.realm, a.course, a.courses].filter(Boolean).join(' · ') || '-')}</span>
+      <span>교육청 등록일: ${fmtDate(a.reg)} · 정원 ${a.cap || '-'}명 · 상태 개원</span>
+      ${a.fee ? `<span>신고 수강료(원/월): ${esc(a.fee)}</span>` : ''}
+      <span>카카오맵: ${a.kakao ? `「${esc(a.kakao.name)}」 ${esc(a.kakao.cat || '')}${a.kakao.phone ? ' · ' + esc(a.kakao.phone) : ''}` : '같은 위치에서 같은 이름의 장소를 찾지 못함 (이름이 바뀌었거나 폐원했을 수 있음)'}</span>
+    </div></details>
+    <div class="actions">
+      ${a.ll ? `<button class="btn" type="button" data-act="map">지도에서 보기</button>` : ''}
+      <a class="btn" href="${esc(kakaoLink(a))}" target="_blank" rel="noopener"><span class="kk">K</span> ${a.kakao ? '카카오맵 장소' : '카카오맵 검색'}</a>
+      ${a.ll ? `<a class="btn" href="https://map.kakao.com/link/to/${encodeURIComponent(a.name)},${a.ll[0]},${a.ll[1]}" target="_blank" rel="noopener">길찾기</a>` : ''}
+      <button class="btn primary" type="button" data-act="edit">${sh.length ? '정보 수정' : '셔틀·홈페이지 입력'}</button>
+    </div>
+  </article>`;
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.closest('[data-id]')?.dataset.id; const a = byId.get(id); const act = b.dataset.act;
+  if (act === 'fav'){ favs.has(id) ? favs.delete(id) : favs.add(id); store.set('favs', [...favs]); b.setAttribute('aria-pressed', favs.has(id)); if (S.fav) render(false); }
+  else if (act === 'copy'){ const v = b.dataset.v; const p = navigator.clipboard?.writeText(v); p ? p.then(() => toast('복사했습니다'), () => toast(v)) : toast(v); }
+  else if (act === 'edit') openEdit(a);
+  else if (act === 'map'){ setView('map'); focusOnMap(a); }
+  else if (act === 'card') showCard(a);
+});
+function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+function showCard(a){
+  if (!a) return;
+  const i = current.indexOf(a); if (i < 0) return;
+  if (i >= shown){ shown = i + 1; render(false); }
+  if (matchMedia('(max-width:1100px)').matches && S.view === 'map') setView('list');
+  requestAnimationFrame(() => { const el = document.getElementById('c-' + a.id); if (!el) return; el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); });
+}
+
+/* ---------- shared notes ---------- */
+function openEdit(a){
+  const n = notes.get(a.id) || {};
+  const root = $('#modalRoot');
+  const close = () => { root.innerHTML = ''; };
+  if (!inClaude){
+    root.innerHTML = `<div class="modal-bg" id="mbg"><div class="modal"><h2>${esc(a.name)}</h2>
+      <p style="margin:0">셔틀·홈페이지 정보는 함께 쓰는 공유 페이지에서 입력합니다. 공유 페이지를 열어 학원 이름을 검색한 뒤 입력해 주세요. 입력한 내용은 다음 갱신 때 이 지도에도 반영됩니다.</p>
+      <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="mCancel">닫기</button><a class="btn primary" href="${SHARED_URL}" target="_blank" rel="noopener">공유 입력 페이지 열기</a></div></div></div>`;
+    $('#mCancel').onclick = close; $('#mbg').onclick = e => { if (e.target.id === 'mbg') close(); };
+    return;
+  }
+  root.innerHTML = `<div class="modal-bg" id="mbg"><form class="modal" id="mform">
+    <h2>${esc(a.name)}</h2>
+    <p class="note" style="margin:0">입력한 내용은 이 페이지를 여는 모든 사람에게 보입니다. 학원에 확인한 정보만 적어 주세요.</p>
+    ${!db ? '<p class="note" style="color:var(--danger);margin:0">공유 저장소에 연결되지 않아 저장할 수 없습니다. claude.ai에 로그인한 상태로 열어 주세요.</p>' : ''}
+    <div class="fgroup"><span class="flabel">셔틀 운행</span><div class="chips" id="shSeg">
+      ${[['Y','운행'],['N','운행 안 함'],['','모름']].map(([v,l]) => `<button type="button" class="chip ${v==='Y'?'bus':''}" data-v="${v}" aria-pressed="${(n.shuttle||'')===v}">${l}</button>`).join('')}
+    </div></div>
+    <label for="fAreas">셔틀 운행 지역<input type="text" id="fAreas" maxlength="200" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지" value="${esc(n.shuttleAreas||'')}"></label>
+    <label for="fSite">홈페이지·블로그 주소<input type="url" id="fSite" maxlength="300" placeholder="https://" value="${esc(n.website||'')}"></label>
+    <label for="fSpec">특화 과목·특징<input type="text" id="fSpec" maxlength="200" placeholder="예: 고등 수학 내신, 초등 사고력" value="${esc(n.specialty||'')}"></label>
+    <label for="fMemo">메모<textarea id="fMemo" rows="3" maxlength="500" placeholder="상담 후기, 레벨테스트, 시간표 등">${esc(n.memo||'')}</textarea></label>
+    <p class="note" id="mErr" style="color:var(--danger);margin:0" hidden></p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" id="mCancel">닫기</button><button type="submit" class="btn primary" id="mSave" ${db ? '' : 'disabled'}>저장</button></div>
+  </form></div>`;
+  let shuttle = n.shuttle || '';
+  root.querySelectorAll('#shSeg .chip').forEach(c => c.addEventListener('click', () => { shuttle = c.dataset.v; root.querySelectorAll('#shSeg .chip').forEach(x => x.setAttribute('aria-pressed', x === c)); }));
+  $('#mCancel').onclick = close; $('#mbg').onclick = e => { if (e.target.id === 'mbg') close(); };
+  $('#mform').addEventListener('submit', async e => {
+    e.preventDefault();
+    let site = $('#fSite').value.trim(); if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
+    const body = { name:a.name, gu:a.gu, dong:a.dong, shuttle, shuttleAreas:$('#fAreas').value.trim(), website:site, specialty:$('#fSpec').value.trim(), memo:$('#fMemo').value.trim(), updatedAt:new Date().toISOString() };
+    $('#mSave').disabled = true;
+    try { await db.collection('notes').doc(a.id).set(body); notes.set(a.id, body); close(); render(false); toast('저장했습니다'); }
+    catch (err){ const m = $('#mErr'); m.hidden = false; m.textContent = /denied|grant|writer/.test(err?.code || '') ? '이 링크로는 저장 권한이 없습니다. 페이지 주인에게 권한을 요청하세요.' : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. (' + (err?.code || err?.message || err) + ')'; $('#mSave').disabled = false; }
+  });
+  $('#fAreas').focus();
+}
+async function connectNotes(){
+  inClaude = typeof window.claude?.use === 'function';
+  if (inClaude){
+    try { db = await window.claude.use('db'); } catch { db = null; }
+    if (db) db.collection('notes').onSnapshot(snap => { const m = new Map(); for (const d of snap.docs){ const v = d.data(); if (v) m.set(d.id, v); } notes = m; render(false); }, () => {});
+  } else {
+    try { const r = await fetch('data/notes.json'); if (r.ok){ notes = new Map(Object.entries(await r.json())); render(false); } } catch {}
+  }
+}
+
+/* ---------- Kakao map ---------- */
+let map = null, sdk = null, overlays = [], selKey = null;
+function setView(v, init){
+  S.view = v; store.set('nowon-filters', S);
+  $('#vList').setAttribute('aria-pressed', v === 'list'); $('#vMap').setAttribute('aria-pressed', v === 'map');
+  $('#mainEl').classList.toggle('view-map', v === 'map');
+  if (v === 'map') mapRefresh(true); else if (!init) $('#pinSheet').hidden = true;
+}
+function mapMessage(html){ const m = $('#mapMsg'); m.hidden = !html; m.innerHTML = html ? `<div>${html}</div>` : ''; }
+function loadKakao(){
+  if (window.kakao?.maps?.Map) return Promise.resolve();
+  if (sdk) return sdk;
+  sdk = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_JS_KEY)}&autoload=false`;
+    s.onload = () => window.kakao?.maps ? kakao.maps.load(ok) : fail(new Error('sdk'));
+    s.onerror = () => fail(new Error('load')); document.head.append(s);
+  });
+  return sdk;
+}
+async function mapRefresh(refit){
+  if (!A.length) return;
+  if (!KAKAO_JS_KEY){
+    mapMessage(`<h3>지도는 공개 사이트에서 볼 수 있습니다</h3><p class="note">이 페이지(claude.ai)에서는 보안 정책상 카카오맵을 불러올 수 없습니다.${PUBLIC_URL ? '' : ' 각 학원 카드의 「카카오맵」 버튼으로 위치를 볼 수 있습니다.'}</p>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">지도 사이트 열기</a>` : ''}<button class="btn" type="button" onclick="document.getElementById('vList').click()">목록으로 보기</button>`);
+    return;
+  }
+  try { await loadKakao(); } catch { mapMessage('<h3>카카오맵을 불러오지 못했습니다</h3><p class="note">카카오 개발자 콘솔에 이 사이트 도메인이 등록돼 있고, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.</p>'); return; }
+  mapMessage('');
+  const K = kakao.maps;
+  if (!map){
+    const c = meta.centers[S.area || '은행사거리'];
+    map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:4 });
+    map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
+    for (const [k, c2] of Object.entries(meta.centers)){
+      new K.Circle({ map, center:new K.LatLng(c2[0], c2[1]), radius:meta.radius, strokeWeight:2, strokeColor:AREA_HEX[k], strokeOpacity:.8, strokeStyle:'dash', fillColor:AREA_HEX[k], fillOpacity:.05 });
+      const el = document.createElement('div'); el.className = 'ctr'; el.style.background = AREA_HEX[k]; el.textContent = k;
+      new K.CustomOverlay({ map, position:new K.LatLng(c2[0], c2[1]), content:el, yAnchor:1.6, zIndex:3 });
+    }
+    K.event.addListener(map, 'idle', drawMarkers);
+    refit = true;
+  }
+  map.relayout();
+  if (refit){
+    if (S.area){ const c = meta.centers[S.area]; map.setLevel(4); map.setCenter(new K.LatLng(c[0], c[1])); }
+    else { const b = new K.LatLngBounds(); for (const c of Object.values(meta.centers)) b.extend(new K.LatLng(c[0], c[1])); map.setBounds(b, 60, 60, 60, 60); }
+  }
+  drawMarkers();
+}
+function drawMarkers(){
+  if (!map) return;
+  const K = kakao.maps;
+  for (const o of overlays) o.setMap(null); overlays = [];
+  const bounds = map.getBounds(), level = map.getLevel();
+  const pts = current.filter(a => a.ll && bounds.contain(new K.LatLng(a.ll[0], a.ll[1])));
+  const leg = $('#mapLegend'); leg.hidden = false;
+  leg.textContent = `화면 안 ${pts.length.toLocaleString()}곳 · 노란 핀 = 셔틀 운행`;
+  const bld = new Map();
+  for (const a of pts){ const k = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); if (!bld.has(k)) bld.set(k, []); bld.get(k).push(a); }
+  if (level >= 5 && bld.size > 40){
+    const cell = 0.0009 * 2 ** (level - 3);
+    const g = new Map();
+    for (const list of bld.values()){ const [la, ln] = list[0].ll; const gk = Math.floor(la/cell) + ':' + Math.floor(ln/cell);
+      const o = g.get(gk) || { la:0, ln:0, n:0 }; o.la += la*list.length; o.ln += ln*list.length; o.n += list.length; g.set(gk, o); }
+    for (const o of g.values()){
+      const size = Math.round(Math.min(64, 30 + Math.sqrt(o.n) * 3));
+      const el = document.createElement('div'); el.className = 'cl'; el.style.width = el.style.height = size + 'px'; el.textContent = o.n;
+      const pos = new K.LatLng(o.la/o.n, o.ln/o.n);
+      el.addEventListener('click', () => { map.setLevel(Math.max(level - 2, 2), { anchor:pos }); });
+      overlays.push(new K.CustomOverlay({ map, position:pos, content:el, xAnchor:.5, yAnchor:.5, zIndex:5 }));
+    }
+    return;
+  }
+  for (const [k, list] of bld){
+    const bus = list.some(a => notes.get(a.id)?.shuttle === 'Y');
+    const label = list.length > 1 ? `${list.length}곳` : (list[0].name.length > 9 ? list[0].name.slice(0, 9) + '…' : list[0].name);
+    const el = document.createElement('div'); el.className = `mk${bus ? ' bus' : ''}${k === selKey ? ' sel' : ''}`;
+    const b = document.createElement('b'); b.textContent = label; el.append(b, document.createElement('i'));
+    el.addEventListener('click', () => { selKey = k; openPin(list); drawMarkers(); });
+    overlays.push(new K.CustomOverlay({ map, position:new K.LatLng(list[0].ll[0], list[0].ll[1]), content:el, yAnchor:1, zIndex: k === selKey ? 10 : (bus ? 8 : 6) }));
+  }
+}
+function openPin(list){
+  const p = $('#pinSheet'); p.hidden = false;
+  p.innerHTML = `<header><div><h3>${esc(list[0].addr.split(' ').slice(0, 3).join(' '))}</h3><span class="note">이 건물 학원 ${list.length}곳</span></div><button class="btn" type="button" id="pinClose">닫기</button></header>` +
+    list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="card" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : ' <span class="badge b-warn">확인 필요</span>'}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
+  $('#pinClose').onclick = () => { p.hidden = true; selKey = null; drawMarkers(); };
+}
+function focusOnMap(a){
+  if (!a?.ll) return;
+  const go = () => { if (!map) return setTimeout(go, 300); const K = kakao.maps; map.setLevel(2); map.setCenter(new K.LatLng(a.ll[0], a.ll[1]));
+    selKey = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); openPin(current.filter(x => x.ll && x.ll[0].toFixed(5) + ',' + x.ll[1].toFixed(5) === selKey)); drawMarkers(); };
+  go();
+}
+
+load().catch(err => { $('#list').innerHTML = `<div class="empty">데이터를 불러오지 못했습니다. 새로고침해 주세요. (${esc(err.message)})</div>`; });
+connectNotes();
+})();
+</script>
