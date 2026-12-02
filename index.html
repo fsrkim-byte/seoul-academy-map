@@ -1051,6 +1051,19 @@ let rt = null, rtObjs = [];
 const fmtMin = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ' ' + m%60 + '분' : ''}` : `${m}분`; };
 const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000 ? 1 : 0) + 'km';
 function clearRoute(){ for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
+// ODsay 호출: 하루 한도가 있으므로 같은 요청은 브라우저에 저장해 두고 다시 쓴다(성공한 응답만)
+const odsayPathQ = (f, t) => `searchPubTransPathT?lang=0&SX=${(+f[1]).toFixed(5)}&SY=${(+f[0]).toFixed(5)}&EX=${(+t[1]).toFixed(5)}&EY=${(+t[0]).toFixed(5)}`;
+const odsayCached = (f, t) => { try { const c = JSON.parse(localStorage.getItem('od:' + odsayPathQ(f, t)) || 'null'); return !!c && c.exp > Date.now(); } catch { return false; } };
+async function odsay(q, ttl){
+  const key = 'od:' + q;
+  try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.exp > Date.now()) return c.j; } catch {}
+  const j = await getJSON(`https://api.odsay.com/v1/api/${q}&apiKey=${encodeURIComponent(ODSAY_KEY)}`);
+  if (!j.error){
+    try { localStorage.setItem(key, JSON.stringify({ exp:Date.now() + ttl, j })); }
+    catch { try { Object.keys(localStorage).filter(k => k.startsWith('od:')).forEach(k => localStorage.removeItem(k)); } catch {} }
+  }
+  return j;
+}
 async function getJSON(url, ms = 15000, opt = {}){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   // ODsay 웹 키는 등록한 사이트 주소(Referer)를 확인하므로 페이지 전체 주소를 보낸다
@@ -1083,7 +1096,7 @@ function routePanel(a){
       () => { toast('위치 권한이 없어 내 위치를 찾지 못했습니다'); $('#rtOut').innerHTML = '<p class="note">출발지를 검색해 주세요.</p>'; }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   };
   $('#rtQuick').onclick = e => { const b = e.target.closest('[data-from]'); if (b) setFrom(b.dataset.from, meta.presets[b.dataset.from]); };
-  $('#rtTabs').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && rt){ rt.mode = b.dataset.mode; rt.pick = 0; showMode(); } };
+  $('#rtTabs').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && rt){ rt.mode = b.dataset.mode; rt.pick = 0; if (rt.from && !(rt.mode in rt.res)){ rt.res[rt.mode] = null; fetchMode(rt.mode); } showMode(); } };
   const inp = $('#rtFrom');
   inp.addEventListener('focus', () => { $('#rtQuick').hidden = false; });
   inp.addEventListener('input', debounce(() => searchFrom(inp.value.trim()), 300));
@@ -1116,7 +1129,7 @@ function setFrom(name, ll){
   document.querySelectorAll('#rtQuick [data-from]').forEach(b => b.setAttribute('aria-pressed', b.dataset.from === name));
   const d = hav(ll, rt.a.ll);
   rt.mode = d < 900 ? 'walk' : ODSAY_KEY ? 'traffic' : d < 2500 ? 'walk' : 'car';
-  for (const k of Object.keys(RT_MODES)) fetchMode(k);
+  for (const k of Object.keys(RT_MODES)) if (k !== 'traffic' || rt.mode === 'traffic' || odsayCached(ll, rt.a.ll)) fetchMode(k);   // 대중교통(ODsay, 하루 호출 한도 있음)은 탭을 열 때만
   showMode();
 }
 async function fetchMode(k){
@@ -1125,8 +1138,9 @@ async function fetchMode(k){
   try {
     if (k === 'traffic'){
       if (!ODSAY_KEY) return set({ err:'nokey' });
-      const j = await getJSON(`https://api.odsay.com/v1/api/searchPubTransPathT?lang=0&SX=${f[1]}&SY=${f[0]}&EX=${t[1]}&EY=${t[0]}&apiKey=${encodeURIComponent(ODSAY_KEY)}`);
-      if (j.error){ const e0 = Array.isArray(j.error) ? j.error[0] : j.error, code = String(e0?.code ?? ''); return set({ err: code === '-98' ? 'near' : 'fail', msg:`ODsay ${code} ${e0?.message || e0?.msg || ''}`.trim() }); }
+      const j = await odsay(odsayPathQ(f, t), 6 * 3600e3);
+      if (j.error){ const e0 = Array.isArray(j.error) ? j.error[0] : j.error, code = String(e0?.code ?? ''), m = e0?.message || e0?.msg || '';
+        return set({ err: code === '-98' ? 'near' : code === '429' || /quota/i.test(m) ? 'quota' : 'fail', msg:`ODsay ${code} ${m}`.trim() }); }
       const paths = (j.result?.path || []).slice(0, 5).map(pa => ({ min:pa.info.totalTime, pay:pa.info.payment, walk:pa.info.totalWalk, transfers:(pa.info.busTransitCount || 0) + (pa.info.subwayTransitCount || 0) - 1, mapObj:pa.info.mapObj, subs:pa.subPath }));
       return set(paths.length ? { paths } : { err:'fail' });
     }
@@ -1162,7 +1176,7 @@ function showMode(){
   const k = rt.mode, v = rt.res[k];
   if (!v){ out.innerHTML = '<div class="loading">경로를 찾는 중</div>'; return; }
   if (v.err){
-    out.innerHTML = `<p class="note">${v.err === 'nokey' ? '대중교통 경로는 준비 중입니다. 자동차·도보 경로를 이용해 주세요.' : v.err === 'near' ? '출발지와 도착지가 가까워 대중교통 경로가 없습니다. 도보 경로를 확인해 보세요.' : '경로를 찾지 못했습니다. 출발지를 바꾸거나 잠시 뒤 다시 시도해 주세요.' + (v.msg ? ` <small>(${esc(String(v.msg))})</small>` : '')}</p>`;
+    out.innerHTML = `<p class="note">${v.err === 'nokey' ? '대중교통 경로는 준비 중입니다. 자동차·도보 경로를 이용해 주세요.' : v.err === 'near' ? '출발지와 도착지가 가까워 대중교통 경로가 없습니다. 도보 경로를 확인해 보세요.' : v.err === 'quota' ? '오늘 대중교통 검색 한도를 모두 써서 지금은 찾을 수 없습니다. 내일 다시 시도하거나 자동차·도보 경로를 이용해 주세요.' : '경로를 찾지 못했습니다. 출발지를 바꾸거나 잠시 뒤 다시 시도해 주세요.' + (v.msg ? ` <small>(${esc(String(v.msg))})</small>` : '')}</p>`;
     drawRoute(null); return;
   }
   if (k === 'traffic'){
@@ -1274,7 +1288,7 @@ async function countCrossings(ids){
 async function drawTransit(pa){
   const r0 = rt, f = rt.from.ll, t = rt.a.ll, segs = [];
   let lanes = [];
-  try { const j = await getJSON(`https://api.odsay.com/v1/api/loadLane?mapObject=0:0@${encodeURIComponent(pa.mapObj)}&apiKey=${encodeURIComponent(ODSAY_KEY)}`); lanes = j.result?.lane || []; } catch {}
+  try { const j = await odsay(`loadLane?mapObject=0:0@${encodeURIComponent(pa.mapObj)}`, 30 * 86400e3); lanes = j.result?.lane || []; } catch {}
   if (rt !== r0) return;
   for (const ln of lanes) for (const sec of ln.section || []) segs.push({ line:sec.graphPos.map(g => [g.y, g.x]), color:ln.class === 2 ? '#2f6fd6' : '#13804f' });
   // 걷는 구간: 출발→첫 승차, 하차→다음 승차, 마지막 하차→도착
