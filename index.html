@@ -134,19 +134,6 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 
 /* results */
 .results{min-width:0;display:flex;flex-direction:column;gap:14px}
-.summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:block}
-.summary[open] .bars{margin-top:10px}
-.summary h2{font-size:.8rem;letter-spacing:.04em;color:var(--muted);margin:0;font-weight:700;display:inline}
-.summary>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
-.summary>summary::-webkit-details-marker{display:none}
-.summary>summary::after{content:'펼치기 ▾';margin-left:auto;font-size:.76rem;color:var(--link)}
-.summary[open]>summary::after{content:'접기 ▴'}
-.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
-.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border:0;background:none;padding:3px 0;min-height:36px;cursor:pointer;text-align:left;font-size:.84rem}
-.bar .track{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
-.bar .track i{display:block;height:100%;border-radius:3px}
-.bar .v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.78rem}
-.bar[aria-pressed="true"] span:first-child{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .active-f{display:flex;flex-wrap:wrap;gap:6px}
 .active-f:empty{display:none}
 .af{font-size:.78rem;padding:3px 4px 3px 10px;border-radius:999px;background:var(--ink-soft);color:var(--fg);display:inline-flex;align-items:center;gap:2px}
@@ -180,7 +167,7 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 @media (min-width:901px){.map-filters .fb{display:none}}
 @media (min-width:1101px){.pin-sheet{top:58px;max-height:calc(100% - 68px)}}
 @media (max-width:1100px){
-  .view-map .summary,.view-map .active-f{display:none}
+  .view-map .active-f{display:none}
   .view-map.main{padding-top:0}
   .view-map .mapcol{top:calc(env(safe-area-inset-top,0px) + 58px)}
   .view-map .mapbox{height:calc(100dvh - 74px - env(safe-area-inset-top,0px));min-height:360px}
@@ -382,7 +369,6 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
     <div class="sheet-foot"><button class="btn grow" id="fReset2" type="button">초기화</button><button class="btn primary grow" id="fApply" type="button">결과 보기</button></div>
 
     <section class="results" aria-label="검색 결과">
-      <details class="summary" id="summary" hidden><summary><h2 id="sumTitle">과목별 학원 수</h2></summary><div class="bars" id="bars"></div></details>
       <div class="active-f" id="activeF"></div>
       <div class="split">
         <div class="listcol">
@@ -626,7 +612,7 @@ function render(reset, refit){
   current = filtered();
   const okN = current.filter(a => a.kakao).length;
   $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>운영 확인 ${okN.toLocaleString()}</small>`;
-  renderSummary(); renderActive();
+  renderActive();
   const list = $('#list');
   const wide = S.q.trim() && S.scope !== 'all';
   const hint = wide ? `<div class="hint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았습니다. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
@@ -640,17 +626,6 @@ function render(reset, refit){
   }
   if (S.view === 'map') mapRefresh(refit);
 }
-function renderSummary(){
-  const c = {}; for (const a of current) for (const s of a.subj) c[s] = (c[s] || 0) + 1;
-  const top = Object.entries(c).sort((x,y) => y[1]-x[1]).slice(0, 8);
-  const sm = $('#summary'); sm.hidden = !top.length; if (!top.length) return;
-  if (!sm.dataset.init){ sm.dataset.init = '1'; sm.open = !matchMedia('(max-width:640px)').matches; }
-  const max = top[0][1];
-  $('#sumTitle').textContent = `${scopeLabel()} · 과목별 학원 수`;
-  $('#bars').innerHTML = top.map(([s,v]) => `<button type="button" class="bar" data-s="${esc(s)}" aria-pressed="${S.subjects.includes(s)}"><span>${esc(s)}</span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%;background:${sc(s)}"></i></span><span class="v">${v}</span></button>`).join('');
-}
-$('#list').addEventListener('click', e => { if (e.target.closest('[data-scope="all"]')){ S.scope = 'all'; refreshScope(); } });
-$('#bars').addEventListener('click', e => { const b = e.target.closest('.bar'); if (b){ toggleIn(S.subjects, b.dataset.s); update(); } });
 function renderActive(){
   const f = [];
   if (S.ok) f.push(['운영 확인', () => { S.ok = false; }]);
