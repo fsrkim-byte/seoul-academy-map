@@ -350,6 +350,10 @@ details.more div{margin-top:6px;font-size:.83rem;color:var(--muted);display:flex
 footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex-direction:column;gap:4px}
 
 /* modal & toast */
+.rt-dest{margin:0;display:flex;flex-direction:column;gap:2px;font-size:.95rem}.rt-dest span{font-size:.82rem;color:var(--muted)}
+.rt-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rt-mode{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--fg);text-decoration:none;min-height:96px;justify-content:center}
+.rt-mode:hover{border-color:var(--ink-2)}.rt-ic{font-size:1.6rem;line-height:1}.rt-l{font-weight:800}.rt-t{font-size:.78rem;color:var(--muted);text-align:center}
 .modal-bg{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 @media (min-width:640px){.modal-bg{align-items:center}}
 .modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
@@ -795,10 +799,10 @@ function cardHTML(a){
       ${a.tel ? `<a class="btn call act-call" href="tel:${esc(a.tel.replace(/[^0-9+]/g,''))}">📞 전화</a>` : ''}
       ${a.ll ? `<button class="btn" type="button" data-act="map">${'<span class="d-only">지도에서 보기</span><span class="m-only">지도</span>'}</button>` : ''}
       <a class="btn" href="${esc(kakaoLink(a))}" target="_blank" rel="noopener"><span class="kk">K</span> <span class="d-only">${a.kakao ? '카카오맵 장소' : '카카오맵 검색'}</span><span class="m-only">카카오맵</span></a>
-      ${a.ll ? `<a class="btn act-route" href="https://map.kakao.com/link/to/${encodeURIComponent(a.name)},${a.ll[0]},${a.ll[1]}" target="_blank" rel="noopener">길찾기</a>` : ''}
+      ${a.ll ? `<button class="btn act-route" type="button" data-act="route">길찾기</button>` : ''}
       <button class="btn act-rv" type="button" data-act="reviews">★ 리뷰${rstats.get(a.id) ? ' ' + rstats.get(a.id).n : ''}</button>
       <button class="btn primary act-edit" type="button" data-act="edit">${sh.length ? '정보 수정' : '셔틀·학교 정보 입력'}</button>
-      <div class="act-links"><button class="linkbtn" type="button" data-act="edit">${sh.length ? '✎ 정보 수정' : '+ 셔틀·내신 학교 입력'}</button><button class="linkbtn" type="button" data-act="reviews">★ ${rstats.get(a.id) ? `리뷰 ${rstats.get(a.id).n}개 보기` : '리뷰 쓰기'}</button></div>
+      <div class="act-links">${a.ll ? '<button class="linkbtn" type="button" data-act="route">↗ 길찾기</button>' : ''}<button class="linkbtn" type="button" data-act="edit">${sh.length ? '✎ 정보 수정' : '+ 셔틀·내신 학교 입력'}</button><button class="linkbtn" type="button" data-act="reviews">★ ${rstats.get(a.id) ? `리뷰 ${rstats.get(a.id).n}개 보기` : '리뷰 쓰기'}</button></div>
     </div>
   </article>`;
 }
@@ -812,6 +816,7 @@ document.addEventListener('click', e => {
   else if (act === 'edit') openEdit(a);
   else if (act === 'reviews') openReviews(a);
   else if (act === 'history') openHistory(a);
+  else if (act === 'route') openRoute(a);
   else if (act === 'map'){ setView('map'); focusOnMap(a); }
   else if (act === 'card') showCard(a);
   else if (act === 'place') showPlace(a);
@@ -845,6 +850,61 @@ const toRow = (id, n, nick, summary) => ({ academy_id:id, shuttle:n.shuttle || '
 const nickGet = () => store.get('nick', '');
 const fmtDT = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
 const rvBadge = a => { const r = rstats.get(a.id); return r ? ` <button type="button" class="rv-badge" data-act="reviews" aria-label="리뷰 ${r.n}개 보기">★ ${Number(r.avg).toFixed(1)} <span class="note">(${r.n})</span></button>` : ''; };
+/* ---------- 길찾기: 대중교통·자가용·도보 (카카오맵으로 연결) ---------- */
+const ROUTE_MODES = [
+  { by:'traffic', icon:'🚇', label:'대중교통', est:d => Math.round(d * 1.35 / 1000 / 18 * 60) + 8 },
+  { by:'car',     icon:'🚗', label:'자가용',   est:d => Math.round(d * 1.4 / 1000 / 22 * 60) + 3 },
+  { by:'walk',    icon:'🚶', label:'도보',     est:d => Math.round(d * 1.25 / 67) },
+];
+const lnk = s => String(s).replace(/[,/]/g, ' ').trim();
+function openRoute(a){
+  if (!a?.ll) return;
+  const dest = (a.kakao?.name) || a.name;
+  const origins = [];
+  const bp = basePoint();
+  if (bp && S.pt !== 'me') origins.push({ key:'base', name:baseLabel(), ll:bp });
+  let org = me ? { key:'me', name:'내 위치', ll:me } : origins[0] || null;
+  const fmtMin = m => m >= 60 ? `${Math.floor(m/60)}시간 ${m%60 ? m%60 + '분' : ''}` : `${Math.max(1, m)}분`;
+  modal(`<div class="modal route"><h2>길찾기</h2>
+    <p class="rt-dest">도착 <b>${esc(dest)}</b><span>${esc(a.addr)}</span></p>
+    <div class="fgroup"><span class="flabel">출발</span><div class="chips" id="rtOrg"></div></div>
+    <div class="rt-modes" id="rtModes"></div>
+    <p class="note" id="rtNote" style="margin:0"></p>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`);
+  const draw = () => {
+    const box = $('#rtOrg'); box.innerHTML = '';
+    const opts = [{ key:'me', name:'📍 내 위치' }, ...origins.map(o => ({ ...o, name:o.name + '에서' })), { key:'pick', name:'카카오맵에서 정하기' }];
+    for (const o of opts){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = o.name;
+      b.setAttribute('aria-pressed', org ? org.key === o.key : o.key === 'pick');
+      b.onclick = () => {
+        if (o.key === 'me') locate(); else { org = o.key === 'pick' ? null : origins.find(x => x.key === o.key); draw(); }
+      };
+      box.append(b);
+    }
+    const d = org ? hav(org.ll, a.ll) : 0;
+    $('#rtModes').innerHTML = ROUTE_MODES.map(m => {
+      const href = org
+        ? `https://map.kakao.com/link/by/${m.by}/${encodeURIComponent(lnk(org.name))},${org.ll[0]},${org.ll[1]}/${encodeURIComponent(lnk(dest))},${a.ll[0]},${a.ll[1]}`
+        : `https://map.kakao.com/link/to/${encodeURIComponent(lnk(dest))},${a.ll[0]},${a.ll[1]}`;
+      const sub = org ? `약 ${fmtMin(m.est(d))}` : '출발지 선택 후 안내';
+      return `<a class="rt-mode" href="${esc(href)}" target="_blank" rel="noopener"><span class="rt-ic">${m.icon}</span><span class="rt-l">${m.label}</span><span class="rt-t">${sub}</span></a>`;
+    }).join('');
+    $('#rtNote').textContent = org
+      ? `${org.name}에서 직선 ${d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(1) + 'km'} · 시간은 대략적인 추정이며, 누르면 카카오맵에서 실제 경로와 소요 시간을 보여줍니다.`
+      : '카카오맵에서 출발지를 입력한 뒤 대중교통·자동차·도보 중에서 고를 수 있습니다.';
+  };
+  const locate = () => {
+    if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않습니다'); return; }
+    $('#rtNote').textContent = '내 위치를 찾는 중…';
+    navigator.geolocation.getCurrentPosition(p => {
+      me = [p.coords.latitude, p.coords.longitude];
+      org = { key:'me', name:'내 위치', ll:me }; if ($('#rtOrg')) draw();
+    }, () => { toast('위치 권한이 없어 내 위치를 찾지 못했습니다'); if ($('#rtOrg')) draw(); }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+  };
+  draw();
+  if (!me) locate();
+}
 function modal(html, onClose){
   const root = $('#modalRoot'); root.innerHTML = `<div class="modal-bg" id="mbg">${html}</div>`;
   const close = () => { onClose?.(); root.innerHTML = ''; document.removeEventListener('keydown', onKey); };
@@ -1278,7 +1338,7 @@ function showPlace(a){
       <div class="pl-actions">
         <a class="btn kakao" href="${esc(kakaoLink(a))}" target="_blank" rel="noopener">${k ? '카카오맵 상세 보기 · 사진·후기·영업시간' : '카카오맵에서 검색'}</a>
         ${tel ? `<a class="btn call" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">📞 전화</a>` : ''}
-        <a class="btn" href="https://map.kakao.com/link/to/${encodeURIComponent(k ? k.name : a.name)},${a.ll[0]},${a.ll[1]}" target="_blank" rel="noopener">길찾기</a>
+        <button class="btn primary" type="button" data-act="route" data-id="${esc(a.id)}">길찾기</button>
         <button class="btn" type="button" data-act="reviews" data-id="${esc(a.id)}">★ 리뷰${rstats.get(a.id) ? ' ' + rstats.get(a.id).n : ''}</button>
         <button class="btn" type="button" data-act="edit" data-id="${esc(a.id)}">✎ 정보 입력·수정</button>
         <button class="btn" type="button" data-act="card" data-id="${esc(a.id)}">목록에서 보기</button>
