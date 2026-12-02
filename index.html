@@ -626,6 +626,7 @@ function render(reset, refit){
   }
   if (S.view === 'map') mapRefresh(refit);
 }
+$('#list').addEventListener('click', e => { if (e.target.closest('[data-scope="all"]')){ S.scope = 'all'; refreshScope(); } });
 function renderActive(){
   const f = [];
   if (S.ok) f.push(['운영 확인', () => { S.ok = false; }]);
