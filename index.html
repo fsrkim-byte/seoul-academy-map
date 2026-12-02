@@ -33,7 +33,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
 .gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.inner{max-width:1360px;margin:0 auto}
+.inner{width:100%;margin:0 auto}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--bus);outline-offset:2px}
 a{color:var(--link)}
@@ -75,7 +75,7 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 @media (max-width:900px){.fbtn{display:inline-flex}}
 
 /* layout */
-.main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start;padding-block:18px 40px}
+.main{display:grid;grid-template-columns:clamp(240px,18vw,300px) minmax(0,1fr);gap:22px;align-items:start;padding-block:18px 40px}
 @media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
 .filters{position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px);display:flex;flex-direction:column;gap:18px;max-height:calc(100vh - 90px);overflow:auto;padding-right:4px}
 .fgroup{display:flex;flex-direction:column;gap:8px}
@@ -117,9 +117,11 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .af{font-size:.78rem;padding:3px 4px 3px 10px;border-radius:999px;background:var(--ink-soft);color:var(--fg);display:inline-flex;align-items:center;gap:2px}
 .af button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 6px;font-size:.9rem;line-height:1}
 .split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.view-map .split{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+.view-map .split{grid-template-columns:minmax(0,clamp(340px,30vw,520px)) minmax(0,1fr)}
 @media (max-width:1100px){.view-map .split{grid-template-columns:minmax(0,1fr)}.view-map .listcol{display:none}}
 .listcol{min-width:0;display:flex;flex-direction:column;gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px;align-items:start}
+.view-map .cards{grid-template-columns:minmax(0,1fr)}
 .view-map .listcol{max-height:calc(100vh - 150px);overflow:auto;padding-right:4px}
 .mapcol{display:none;min-width:0}
 .view-map .mapcol{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
@@ -408,7 +410,7 @@ function render(reset){
     list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
     $('#moreBtn').hidden = true;
   } else {
-    list.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
+    list.innerHTML = `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
     $('#moreBtn').hidden = current.length <= shown;
     $('#moreBtn').textContent = `더 보기 · 남은 ${(current.length - shown).toLocaleString()}곳`;
   }
