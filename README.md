@@ -1,6 +1,6 @@
-# 노원 학원 지도
+# 서울 학원 지도
 
-중계동 은행사거리, 노원역, 창동역 반경 700m 안에 있는 학원·교습소를 찾는 지도 사이트입니다. 서울특별시교육청에 개원으로 등록된 곳만 대상으로 합니다.
+서울특별시교육청에 개원으로 등록된 학원·교습소(약 25,500곳)를 구·동, 지점 반경, 과목, 학년, 내신 대비 학교로 찾는 지도 사이트입니다.
 
 ## 데이터 출처
 
@@ -8,21 +8,31 @@
 - **좌표와 운영 확인**: 카카오 로컬 API
   - 교육청 등록 학원을 카카오맵 장소와 대조합니다.
   - 같은 위치에서 이름이나 전화번호가 일치하는 장소가 있으면 "운영 확인"으로 표시합니다.
-- **셔틀·홈페이지·특화 정보**: 이용자가 입력한 내용(`data/notes.json`)
+- **학교 목록**(내신 대비 학교 자동완성): NEIS 「학교기본정보」 서울 중·고등학교
+- **셔틀·내신 대비 학교·홈페이지·특화 정보**: 이용자가 입력한 내용(`data/notes.json`, 공유 페이지)
+  - 공식 자료에는 이 정보가 없습니다.
 
 ## 파일
 
-- `index.html`: 사이트(단일 페이지, 카카오맵)
-- `data/academies.json`, `data/meta.json`: 세 지역 학원 데이터
-- `data/all/`: 서울 전체 학원 데이터(원본 정리본)
-- `scripts/fetch_neis.py`: NEIS에서 서울 전체 학원을 받습니다. `NEIS_KEY` 필요
-- `scripts/build_data.py`: 받은 원본을 `data/all/`로 정리합니다.
-- `scripts/kakao_enrich.py`: 좌표를 구하고, 반경 안 학원을 골라, 카카오맵과 대조해 `data/`에 씁니다. 카카오 REST 키 필요
+- `index.html`: 사이트(단일 페이지, 카카오맵). 고른 구의 파일만 불러옵니다.
+- `data/gu/<구>.json`: 구별 학원 데이터. 컬럼 순서는 `data/meta.json`의 `columns`
+- `data/meta.json`: 구별 건수·동 목록·중심 좌표, 바로가기 지점
+- `data/schools.json`: 서울 중·고등학교 목록
+- `data/all/`: 서울 전체 학원 원본 정리본
+- `scripts/fetch_neis.py`, `scripts/build_data.py`: NEIS에서 받아 `data/all/`로 정리합니다. `NEIS_KEY` 필요
+- `scripts/enrich_seoul.py`: 좌표 변환과 카카오맵 대조를 해서 캐시(`data/cache_*.json`)를 채웁니다.
+  - 카카오 REST 키가 필요합니다.
+  - 중간에 끊겨도 다시 실행하면 이어서 합니다.
+  - 하루 호출 한도에 걸리면 종료 코드 2로 멈춥니다.
+- `scripts/build_site_data.py`: 캐시로 `data/gu/`와 `data/meta.json`을 만듭니다.
 
 ## 갱신
 
 ```bash
 NEIS_KEY=... python3 scripts/fetch_neis.py /tmp/raw
 python3 scripts/build_data.py /tmp/raw data/all
-KAKAO_REST_KEY=... python3 scripts/kakao_enrich.py data/all/academies.json data 700
+KAKAO_REST_KEY=... python3 scripts/enrich_seoul.py data/all/academies.json data
+python3 scripts/build_site_data.py data/all/academies.json data
 ```
+
+인증키는 저장소에 넣지 마세요.

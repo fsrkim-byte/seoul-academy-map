@@ -1,4 +1,4 @@
-<title>노원 학원 지도</title>
+<title>서울 학원 지도</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -53,28 +53,30 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 #q{width:100%;border:1.5px solid var(--q-line);border-radius:14px;padding:14px 16px 14px 44px;font-size:1rem;background:var(--q-bg);color:var(--fg);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 #q:focus{outline:none;border-color:var(--bus)}
 #q::placeholder{color:var(--muted)}
-.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.region{display:flex;flex-direction:column;gap:8px}
+.rg-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rg-sel select,#rad{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b7d4c8' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--on-ink);border-radius:12px;padding:10px 34px 10px 12px;font-family:var(--font-display);font-weight:800;font-size:1rem;min-width:0;width:100%;cursor:pointer}
+.rg-sel select option,#rad option{color:#15211c;background:#fff;font-weight:500}
+.rg-sel select:focus-visible,#rad:focus-visible{outline:2px solid var(--bus);outline-offset:1px}
+.rg-pts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rg-pts .lbl{font-size:.78rem;color:var(--on-ink-muted);margin-right:2px}
+.pt{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:var(--on-ink);border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:36px;white-space:nowrap}
+.pt i{width:8px;height:8px;border-radius:50%;flex:none}
+.pt[aria-pressed="true"]{background:var(--bus);border-color:var(--bus);color:#2a1f00;font-weight:700}
+#rad{width:auto;font-size:.85rem;padding:6px 30px 6px 12px;border-radius:999px;min-height:36px;background-color:rgba(242,183,5,.18);border-color:var(--bus)}
+@media (min-width:900px){.region{flex-direction:row;align-items:center;gap:14px}.rg-sel{flex:0 0 400px}}
 @media (max-width:640px){
   .hero{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:12px}
   .hero .inner{gap:10px}
   .logo svg{width:30px;height:30px}
   .sub{font-size:.74rem}
   #q{padding:11px 14px 11px 42px;font-size:.95rem}
-  .areas{gap:6px}
-  .area{padding:7px 6px;align-items:center;text-align:center;border-radius:10px}
-  .area{min-width:0}
-  .area b{font-size:.8rem;gap:3px;white-space:nowrap;letter-spacing:-.03em}
-  .area b i{display:none}
-  .area span{border-bottom:2px solid transparent}
-  .area span{font-size:.7rem}
-  .area .rad{display:none}
+  .rg-sel select{font-size:.92rem;padding:9px 30px 9px 11px}
+  .pt{font-size:.8rem;padding:5px 10px;min-height:34px}
+  .rg-pts .lbl{display:none}
 }
-.area{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--on-ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
-.area b{font-family:var(--font-display);font-size:1rem;display:flex;align-items:center;gap:6px}
-.area b i{width:9px;height:9px;border-radius:50%;flex:none}
-.area span{font-size:.76rem;color:var(--on-ink-muted);font-variant-numeric:tabular-nums}
-.area[aria-pressed="true"]{background:var(--bus);border-color:var(--bus);color:#2a1f00}
-.area[aria-pressed="true"] span{color:#5c4600}
+.sf{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 11px;color:var(--fg)}
+.b-pend{background:var(--surface-2);color:var(--muted)}
 
 /* toolbar */
 .toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -246,8 +248,8 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
       <div class="logo">
         <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="1" width="36" height="36" rx="10" fill="#f2b705"/><path d="M19 30s-8-7.2-8-13a8 8 0 0 1 16 0c0 5.8-8 13-8 13Z" fill="none" stroke="#2a1f00" stroke-width="2.4" stroke-linejoin="round"/><path d="m15.5 16.5 3.5-2 3.5 2v3.5h-7z" fill="#2a1f00"/></svg>
         <div>
-          <h1>노원 학원 지도</h1>
-          <p class="sub" id="src">은행사거리 · 노원역 · 창동역 학원 불러오는 중…</p>
+          <h1>서울 학원 지도</h1>
+          <p class="sub" id="src">서울시교육청 등록 학원 불러오는 중…</p>
         </div>
       </div>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐ 테마</button>
@@ -256,7 +258,10 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <input type="search" id="q" placeholder="학원명, 주소, 과정, 셔틀 지역으로 검색" autocomplete="off" aria-label="검색">
     </label>
-    <div class="areas" id="areas" role="group" aria-label="지역"></div>
+    <div class="region">
+      <div class="rg-sel"><select id="gu" aria-label="구"></select><select id="dong" aria-label="동"></select></div>
+      <div class="rg-pts" id="pts" role="group" aria-label="바로가기"></div>
+    </div>
   </div>
 </section>
 
@@ -303,6 +308,11 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
       </div>
       <div class="fgroup"><span class="flabel">구분</span><div class="chips" id="types"></div></div>
       <div class="fgroup">
+        <label class="flabel" for="schoolF">내신 대비 학교</label>
+        <input type="search" id="schoolF" list="schoolList" placeholder="예: 중계중, 대진고" autocomplete="off" class="sf">
+        <span class="note">이용자가 입력한 학원만 나옵니다.</span>
+      </div>
+      <div class="fgroup">
         <span class="flabel">더 좁히기</span>
         <div class="chips">
           <button type="button" class="chip bus" id="busOnly" aria-pressed="false">🚌 셔틀 운행</button>
@@ -339,6 +349,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
   </footer>
 </div>
 <div id="modalRoot"></div>
+<datalist id="schoolList"></datalist>
 
 <script>
 (() => {
@@ -354,9 +365,8 @@ const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v == nu
 const PAGE = 40;
 const SUBJ_COLOR = { '영어':'--s1','수학':'--s2','국어':'--s3','과학':'--s6','사회·역사':'--s8','논술·독서':'--s4','코딩·컴퓨터':'--s6','제2외국어':'--s1','음악':'--s7','미술':'--s5','체육·무용':'--s5','입시·컨설팅':'--s4','독서실':'--s8','직업·자격':'--s8','보습(종합)':'--s3' };
 const sc = s => `var(${SUBJ_COLOR[s] || '--s8'})`;
-const AREA_COLOR = { '은행사거리':'--a1', '노원역':'--a2', '창동역':'--a3' };
-const AREA_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1' };
-const ac = a => `var(${AREA_COLOR[a] || '--s8'})`;
+const PT_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1', 'me':'#13804f' };
+const SEOUL = [37.5665, 126.978];
 const GL = { '유아':'유아','초등저':'초등 저학년','초등고':'초등 고학년','중등':'중학생','고등':'고등학생','성인':'재수·성인' };
 const fmtDate = d => d && d.length >= 8 ? `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}` : (d || '-');
 const fmtM = m => m >= 1000 ? (m/1000).toFixed(1) + 'km' : m + 'm';
@@ -368,23 +378,57 @@ $('#themeBtn').addEventListener('click', () => {
   r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme);
 });
 
-const DEFAULT = { q:'', area:'은행사거리', ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, sort:'dist', view:'list' };
+const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'은행사거리', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, school:'', sort:'dist', view:'list' };
 const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
-let S = fresh(store.get('nowon-filters', {}));
+let S = fresh(store.get('seoul-filters', {}));
+if (S.scope === 'pt' && S.pt === 'me') S.pt = '은행사거리';
 let favs = new Set(store.get('favs', []));
-let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [];
+let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [], me = null, scopeTok = 0;
+const GU = new Map();
+const sn = s => String(s || '').trim().replace(/등학교$/, '').replace(/학교$/, '');
+const schoolsOf = n => n && n.schools ? n.schools.split(/[,·/\n]+|\s{2,}/).map(sn).filter(Boolean) : [];
+function hav(a, b){ const R = Math.PI / 180, dl = (b[0]-a[0])*R, dn = (b[1]-a[1])*R; const h = Math.sin(dl/2)**2 + Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin(dn/2)**2; return 2*6371000*Math.asin(Math.sqrt(h)); }
 
 /* ---------- load ---------- */
+const toObj = r => ({ id:r[0], name:r[1], type:r[2], gu:r[3], dong:r[4], addr:r[5], tel:r[6], realm:r[7], course:r[8], courses:r[9], fee:r[10], cap:r[11], reg:r[12], subj:r[13], grades:r[14],
+  ll:r[16], kakao:r[17] || null, checked:!!r[18], _d:null, s:(r[1]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() });
+function loadGu(g){
+  if (!GU.has(g)) GU.set(g, fetch(`data/gu/${encodeURIComponent(g)}.json`).then(r => { if (!r.ok) throw new Error(g + ' ' + r.status); return r.json(); })
+    .then(rows => { const a = rows.map(toObj); for (const x of a) byId.set(x.id, x); return a; })
+    .catch(e => { GU.delete(g); throw e; }));
+  return GU.get(g);
+}
 async function load(){
   meta = await fetch('data/meta.json').then(r => r.json());
-  const rows = await fetch('data/academies.json').then(r => r.json());
-  A = rows.map(r => ({ id:r[0], name:r[1], type:r[2], gu:r[3], dong:r[4], addr:r[5], tel:r[6], realm:r[7], course:r[8], courses:r[9], fee:r[10], cap:r[11], reg:r[12], subj:r[13], grades:r[14],
-    ll:r[16], near:r[17] || [], kakao:r[18] || null, s:(r[1]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() }));
-  for (const a of A) byId.set(a.id, a);
-  const ok = A.filter(a => a.kakao).length;
-  $('#src').textContent = `역·교차로 반경 ${meta.radius}m 안 학원·교습소 ${A.length.toLocaleString()}곳 · 운영 확인 ${ok.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
-  $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}).`;
-  buildControls(); render(true);
+  if (!meta.gus[S.gu]) S.gu = '노원구';
+  $('#src').textContent = `서울시교육청 등록 학원·교습소 ${meta.total.toLocaleString()}곳 · 운영 확인 ${meta.kakao.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
+  $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}). 학교 목록: NEIS 학교기본정보.`;
+  buildControls();
+  fetch('data/schools.json').then(r => r.json()).then(list => { $('#schoolList').innerHTML = [...new Set(list.map(x => sn(x[0])))].map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
+  await refreshScope();
+}
+function basePoint(){ return S.scope === 'pt' ? (S.pt === 'me' ? me : meta.presets[S.pt]) : null; }
+const baseLabel = () => S.pt === 'me' ? '내 위치' : S.pt;
+function scopeGus(){
+  if (S.scope === 'all') return Object.keys(meta.gus);
+  if (S.scope === 'gu') return [S.gu];
+  const b = basePoint();
+  return Object.entries(meta.gus).filter(([, g]) => g.center && hav(b, g.center) <= S.r + 4500).map(([k]) => k);
+}
+function scopeLabel(){
+  if (S.scope === 'all') return '서울 전체';
+  if (S.scope === 'pt') return `${baseLabel()} ${fmtM(S.r)}`;
+  return S.gu + (S.dong ? ' ' + S.dong : '');
+}
+async function refreshScope(){
+  const tok = ++scopeTok, gs = scopeGus();
+  const need = gs.filter(g => !GU.has(g)).length;
+  if (need){ $('#count').textContent = '불러오는 중'; if (!A.length || need > 2) $('#list').innerHTML = `<div class="loading" id="ldg">학원 정보를 불러오는 중입니다${gs.length > 3 ? ` · 0/${gs.length}개 구` : ''}</div>`; }
+  let done = 0;
+  const parts = await Promise.all(gs.map(g => loadGu(g).then(x => { done++; const l = $('#ldg'); if (l && gs.length > 3) l.textContent = `학원 정보를 불러오는 중입니다 · ${done}/${gs.length}개 구`; return x; })));
+  if (tok !== scopeTok) return;
+  A = parts.flat();
+  syncControls(); render(true, true);
 }
 
 /* ---------- controls ---------- */
@@ -396,8 +440,19 @@ function chip(label, pressed, onClick, opt = {}){
 const debounce = (f, ms) => { let t; return (...x) => { clearTimeout(t); t = setTimeout(() => f(...x), ms); }; };
 function toggleIn(arr, v){ const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); }
 function update(){ syncControls(); render(true); }
+function setPoint(k){
+  if (k !== 'me'){ S.scope = 'pt'; S.pt = k; refreshScope(); return; }
+  if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않습니다'); return; }
+  toast('내 위치를 찾는 중…');
+  navigator.geolocation.getCurrentPosition(p => {
+    me = [p.coords.latitude, p.coords.longitude];
+    if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 서울시청 기준으로 보여줍니다'); me = SEOUL.slice(); }
+    S.scope = 'pt'; S.pt = 'me'; refreshScope();
+  }, () => toast('위치 권한이 없어 내 위치를 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+}
 function buildControls(){
   $('#q').addEventListener('input', debounce(e => { S.q = e.target.value; render(true); }, 180));
+  $('#schoolF').addEventListener('input', debounce(e => { S.school = e.target.value.trim(); syncControls(); render(true); }, 200));
   $('#okOnly').addEventListener('change', e => { S.ok = e.target.checked; update(); });
   $('#gradeUnknown').addEventListener('change', e => { S.gradeUnknown = e.target.checked; render(true); });
   $('#sort').addEventListener('change', e => { S.sort = e.target.value; $('#sort2').value = S.sort; render(true); });
@@ -405,7 +460,9 @@ function buildControls(){
   $('#busOnly').addEventListener('click', () => { S.bus = !S.bus; update(); });
   $('#telOnly').addEventListener('click', () => { S.tel = !S.tel; update(); });
   $('#favOnly').addEventListener('click', () => { S.fav = !S.fav; update(); });
-  const resetAll = () => { S = fresh({ area:S.area, view:S.view }); update(); };
+  $('#gu').addEventListener('change', e => { const v = e.target.value; if (!v) return; if (v === '*') S.scope = 'all'; else { S.scope = 'gu'; S.gu = v; S.dong = ''; } refreshScope(); });
+  $('#dong').addEventListener('change', e => { if (S.scope === 'pt'){ S.r = Number(e.target.value); refreshScope(); } else { S.dong = e.target.value; update(); } });
+  const resetAll = () => { S = fresh({ scope:S.scope, gu:S.gu, dong:S.dong, pt:S.pt, r:S.r, view:S.view }); update(); };
   $('#reset').addEventListener('click', resetAll); $('#fReset2').addEventListener('click', resetAll);
   $('#moreBtn').addEventListener('click', () => { shown += PAGE; render(false); });
   $('#fOpen').addEventListener('click', () => $('#filters').classList.add('open'));
@@ -417,25 +474,40 @@ function buildControls(){
 }
 function syncControls(){
   $('#q').value = S.q; $('#sort').value = S.sort; $('#sort2').value = S.sort; $('#okOnly').checked = S.ok; $('#gradeUnknown').checked = S.gradeUnknown;
-  const areaList = [['', matchMedia('(max-width:640px)').matches ? '전체' : '세 곳 모두', A.length], ...meta.areas.map(k => [k, k, A.filter(a => a.near.some(n => n[0] === k)).length])];
-  $('#areas').replaceChildren(...areaList.map(([k, label, n]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'area'; b.setAttribute('aria-pressed', S.area === k);
-    b.innerHTML = `<b>${k ? `<i style="background:${ac(k)}"></i>` : ''}${esc(label)}</b><span>${n.toLocaleString()}곳${k ? `<span class="rad"> · 반경 ${meta.radius}m</span>` : ''}</span>`;
-    b.addEventListener('click', () => { S.area = k; update(); }); return b; }));
+  if (document.activeElement !== $('#schoolF')) $('#schoolF').value = S.school;
+  const gus = meta.gus;
+  $('#gu').innerHTML = (S.scope === 'pt' ? `<option value="">📍 ${esc(baseLabel())} 주변</option>` : '') + `<option value="*">서울 전체 (${meta.total.toLocaleString()})</option>` +
+    Object.entries(gus).map(([k, g]) => `<option value="${esc(k)}">${esc(k)} (${g.n.toLocaleString()})</option>`).join('');
+  $('#gu').value = S.scope === 'pt' ? '' : S.scope === 'all' ? '*' : S.gu;
+  const dg = $('#dong'); dg.disabled = S.scope !== 'gu';
+  if (S.scope === 'gu'){ const ds = gus[S.gu]?.dongs || {}; dg.innerHTML = `<option value="">동 전체</option>` + Object.entries(ds).map(([d, n]) => `<option value="${esc(d)}">${esc(d)} (${n})</option>`).join(''); dg.value = S.dong; }
+  else if (S.scope === 'pt'){ dg.innerHTML = [500, 1000, 2000, 3000].map(r => `<option value="${r}">반경 ${fmtM(r)}</option>`).join(''); dg.disabled = false; dg.value = String(S.r); }
+  else dg.innerHTML = '<option>동 전체</option>';
+  dg.onchange = null;
+  const pts = $('#pts'); pts.replaceChildren();
+  const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '바로가기'; pts.append(lbl);
+  for (const k of [...Object.keys(meta.presets), 'me']){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pt';
+    b.setAttribute('aria-pressed', S.scope === 'pt' && S.pt === k);
+    b.innerHTML = k === 'me' ? '📍 내 위치' : `<i style="background:${PT_HEX[k] || '#888'}"></i>${esc(k)}`;
+    b.addEventListener('click', () => setPoint(k)); pts.append(b);
+  }
   $('#subjects').replaceChildren(...meta.subjects.map(s => chip(s, S.subjects.includes(s), () => { toggleIn(S.subjects, s); update(); }, { dot:sc(s) })));
   $('#grades').replaceChildren(...meta.grades.map(g => chip(GL[g] || g, S.grades.includes(g), () => { toggleIn(S.grades, g); update(); })));
   $('#types').replaceChildren(...['학원','교습소'].map(t => chip(t, S.types.includes(t), () => { toggleIn(S.types, t); update(); })));
   $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav);
-  $('#fN').textContent = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0);
+  $('#fN').textContent = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
 }
 
 /* ---------- filter ---------- */
-const distOf = a => { const n = S.area ? a.near.find(x => x[0] === S.area) : a.near[0]; return n ? n[1] : 1e9; };
 function filtered(){
   const terms = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const base = basePoint(), sch = sn(S.school);
   const out = [];
   for (const a of A){
-    if (S.area && !a.near.some(n => n[0] === S.area)) continue;
+    a._d = base && a.ll ? Math.round(hav(base, a.ll)) : null;
+    if (S.scope === 'pt' && (a._d == null || a._d > S.r)) continue;
+    if (S.scope === 'gu' && (a.gu !== S.gu || (S.dong && a.dong !== S.dong))) continue;
     if (S.ok && !a.kakao) continue;
     if (S.types.length && !S.types.includes(a.type)) continue;
     if (S.subjects.length && !S.subjects.some(s => a.subj.includes(s))) continue;
@@ -444,18 +516,24 @@ function filtered(){
     if (S.fav && !favs.has(a.id)) continue;
     const n = notes.get(a.id);
     if (S.bus && !(n && n.shuttle === 'Y')) continue;
-    if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
+    if (sch && !schoolsOf(n).some(x => x.includes(sch))) continue;
+    if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo, n.schools].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
     out.push(a);
   }
-  const cmp = { dist:(x,y) => distOf(x) - distOf(y), name:(x,y) => x.name.localeCompare(y.name,'ko'), cap:(x,y) => y.cap - x.cap, new:(x,y) => y.reg.localeCompare(x.reg) }[S.sort];
+  const byName = (x,y) => x.name.localeCompare(y.name,'ko');
+  const cmp = { dist:(x,y) => (x._d ?? 1e9) - (y._d ?? 1e9) || (x.dong||'').localeCompare(y.dong||'','ko') || byName(x,y), name:byName, cap:(x,y) => y.cap - x.cap, new:(x,y) => y.reg.localeCompare(x.reg) }[S.sort];
   return out.sort(cmp);
 }
+const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : `<span class="dist">${esc(a.gu)} ${esc(a.dong || '')}</span>`;
+const okBadge = a => a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
+  : a.checked ? '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'
+  : '<span class="badge b-pend" title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
 
 /* ---------- render ---------- */
-function render(reset){
-  if (!A.length) return;
+function render(reset, refit){
+  if (!meta) return;
   if (reset) shown = PAGE;
-  store.set('nowon-filters', S);
+  store.set('seoul-filters', S);
   current = filtered();
   const okN = current.filter(a => a.kakao).length;
   $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>운영 확인 ${okN.toLocaleString()}</small>`;
@@ -469,7 +547,7 @@ function render(reset){
     $('#moreBtn').hidden = current.length <= shown;
     $('#moreBtn').textContent = `더 보기 · 남은 ${(current.length - shown).toLocaleString()}곳`;
   }
-  if (S.view === 'map') mapRefresh(reset);
+  if (S.view === 'map') mapRefresh(refit);
 }
 function renderSummary(){
   const c = {}; for (const a of current) for (const s of a.subj) c[s] = (c[s] || 0) + 1;
@@ -477,7 +555,7 @@ function renderSummary(){
   const sm = $('#summary'); sm.hidden = !top.length; if (!top.length) return;
   if (!sm.dataset.init){ sm.dataset.init = '1'; sm.open = !matchMedia('(max-width:640px)').matches; }
   const max = top[0][1];
-  $('#sumTitle').textContent = `${S.area || '세 지역'} · 과목별 학원 수`;
+  $('#sumTitle').textContent = `${scopeLabel()} · 과목별 학원 수`;
   $('#bars').innerHTML = top.map(([s,v]) => `<button type="button" class="bar" data-s="${esc(s)}" aria-pressed="${S.subjects.includes(s)}"><span>${esc(s)}</span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%;background:${sc(s)}"></i></span><span class="v">${v}</span></button>`).join('');
 }
 $('#bars').addEventListener('click', e => { const b = e.target.closest('.bar'); if (b){ toggleIn(S.subjects, b.dataset.s); update(); } });
@@ -490,6 +568,7 @@ function renderActive(){
   if (S.bus) f.push(['셔틀 운행', () => { S.bus = false; }]);
   if (S.tel) f.push(['전화번호 있음', () => { S.tel = false; }]);
   if (S.fav) f.push(['즐겨찾기', () => { S.fav = false; }]);
+  if (S.school) f.push([`내신 ${S.school}`, () => { S.school = ''; }]);
   if (S.q) f.push([`"${S.q}"`, () => { S.q = ''; }]);
   const el = $('#activeF'); el.replaceChildren();
   for (const [label, undo] of f){
@@ -528,19 +607,19 @@ function cardHTML(a){
   const site = n.website && /^https:\/\//i.test(n.website) ? n.website : null;
   const sh = [];
   if (n.shuttle) sh.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
+  if (n.schools) sh.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) sh.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
   if (n.website) sh.push(`<div><b>홈페이지</b> ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${esc(site.replace(/^https:\/\//,''))}</a>` : esc(n.website)}</div>`);
   if (n.memo) sh.push(`<div><b>메모</b> ${esc(n.memo)}</div>`);
-  const dists = a.near.map(([k, m]) => `<span class="dist"><i style="background:${ac(k)}"></i>${esc(k)} ${fmtM(m)}</span>`).join('');
   return `<article class="card ${bus ? 'has-bus' : ''}" id="c-${esc(a.id)}" data-id="${esc(a.id)}">
     <div class="c-top">
       <h3 class="c-name">${esc(a.name)}</h3>
       <button class="star" type="button" data-act="fav" aria-label="즐겨찾기" aria-pressed="${favs.has(a.id)}">★</button>
       <div class="c-meta">
-        ${a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>' : '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'}
+        ${okBadge(a)}
         <span class="badge b-type">${esc(a.type)}</span>
         ${bus ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}
-        ${dists}${a.cap ? `<span>· 정원 ${a.cap}명</span>` : ''}
+        ${distHTML(a)}${a.cap ? `<span>· 정원 ${a.cap}명</span>` : ''}
       </div>
     </div>
     ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s => `<span class="tag"><span class="dot" style="background:${sc(s)}"></span>${esc(s)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
@@ -553,15 +632,15 @@ function cardHTML(a){
       <span>과정: ${esc([a.realm, a.course, a.courses].filter(Boolean).join(' · ') || '-')}</span>
       <span>교육청 등록일: ${fmtDate(a.reg)} · 정원 ${a.cap || '-'}명 · 상태 개원</span>
       ${a.fee ? `<span>교육청 신고 수강료(월): ${esc(fmtFee(a.fee))}</span>` : ''}
-      <span>카카오맵: ${a.kakao ? `「${esc(a.kakao.name)}」 ${esc(a.kakao.cat || '')}${a.kakao.phone ? ' · ' + esc(a.kakao.phone) : ''}` : '같은 위치에서 같은 이름의 장소를 찾지 못함 (이름이 바뀌었거나 폐원했을 수 있음)'}</span>
+      <span>카카오맵: ${a.kakao ? `「${esc(a.kakao.name)}」 ${esc(a.kakao.cat || '')}${a.kakao.phone ? ' · ' + esc(a.kakao.phone) : ''}` : a.checked ? '같은 위치에서 같은 이름의 장소를 찾지 못함 (이름이 바뀌었거나 폐원했을 수 있음)' : '아직 대조 전'}</span>
     </div></details>
     <div class="actions">
       ${a.tel ? `<a class="btn call act-call" href="tel:${esc(a.tel.replace(/[^0-9+]/g,''))}">📞 전화</a>` : ''}
       ${a.ll ? `<button class="btn" type="button" data-act="map">${'<span class="d-only">지도에서 보기</span><span class="m-only">지도</span>'}</button>` : ''}
       <a class="btn" href="${esc(kakaoLink(a))}" target="_blank" rel="noopener"><span class="kk">K</span> <span class="d-only">${a.kakao ? '카카오맵 장소' : '카카오맵 검색'}</span><span class="m-only">카카오맵</span></a>
       ${a.ll ? `<a class="btn act-route" href="https://map.kakao.com/link/to/${encodeURIComponent(a.name)},${a.ll[0]},${a.ll[1]}" target="_blank" rel="noopener">길찾기</a>` : ''}
-      <button class="btn primary act-edit" type="button" data-act="edit">${sh.length ? '정보 수정' : '셔틀·홈페이지 입력'}</button>
-      <button class="linkbtn act-edit-link" type="button" data-act="edit">${sh.length ? '셔틀·홈페이지 정보 수정' : '+ 셔틀·홈페이지 정보 입력'}</button>
+      <button class="btn primary act-edit" type="button" data-act="edit">${sh.length ? '정보 수정' : '셔틀·학교 정보 입력'}</button>
+      <button class="linkbtn act-edit-link" type="button" data-act="edit">${sh.length ? '셔틀·학교·홈페이지 정보 수정' : '+ 셔틀·내신 학교·홈페이지 입력'}</button>
     </div>
   </article>`;
 }
@@ -593,7 +672,7 @@ function openEdit(a){
   const close = () => { root.innerHTML = ''; };
   if (!inClaude){
     root.innerHTML = `<div class="modal-bg" id="mbg"><div class="modal"><h2>${esc(a.name)}</h2>
-      <p style="margin:0">셔틀·홈페이지 정보는 함께 쓰는 공유 페이지에서 입력합니다. 공유 페이지를 열어 학원 이름을 검색한 뒤 입력해 주세요. 입력한 내용은 다음 갱신 때 이 지도에도 반영됩니다.</p>
+      <p style="margin:0">셔틀·내신 대비 학교·홈페이지 정보는 함께 쓰는 공유 페이지에서 입력합니다. 공유 페이지를 열어 학원 이름을 검색한 뒤 입력해 주세요. 입력한 내용은 다음 갱신 때 이 지도에도 반영됩니다.</p>
       <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="mCancel">닫기</button><a class="btn primary" href="${SHARED_URL}" target="_blank" rel="noopener">공유 입력 페이지 열기</a></div></div></div>`;
     $('#mCancel').onclick = close; $('#mbg').onclick = e => { if (e.target.id === 'mbg') close(); };
     return;
@@ -606,6 +685,7 @@ function openEdit(a){
       ${[['Y','운행'],['N','운행 안 함'],['','모름']].map(([v,l]) => `<button type="button" class="chip ${v==='Y'?'bus':''}" data-v="${v}" aria-pressed="${(n.shuttle||'')===v}">${l}</button>`).join('')}
     </div></div>
     <label for="fAreas">셔틀 운행 지역<input type="text" id="fAreas" maxlength="200" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지" value="${esc(n.shuttleAreas||'')}"></label>
+    <label for="fSchools">내신 대비 학교<input type="text" id="fSchools" list="schoolList" maxlength="200" placeholder="예: 중계중, 을지중, 대진고 (쉼표로 구분)" value="${esc(n.schools||'')}"></label>
     <label for="fSite">홈페이지·블로그 주소<input type="url" id="fSite" maxlength="300" placeholder="https://" value="${esc(n.website||'')}"></label>
     <label for="fSpec">특화 과목·특징<input type="text" id="fSpec" maxlength="200" placeholder="예: 고등 수학 내신, 초등 사고력" value="${esc(n.specialty||'')}"></label>
     <label for="fMemo">메모<textarea id="fMemo" rows="3" maxlength="500" placeholder="상담 후기, 레벨테스트, 시간표 등">${esc(n.memo||'')}</textarea></label>
@@ -618,7 +698,7 @@ function openEdit(a){
   $('#mform').addEventListener('submit', async e => {
     e.preventDefault();
     let site = $('#fSite').value.trim(); if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
-    const body = { name:a.name, gu:a.gu, dong:a.dong, shuttle, shuttleAreas:$('#fAreas').value.trim(), website:site, specialty:$('#fSpec').value.trim(), memo:$('#fMemo').value.trim(), updatedAt:new Date().toISOString() };
+    const body = { name:a.name, gu:a.gu, dong:a.dong, shuttle, shuttleAreas:$('#fAreas').value.trim(), website:site, specialty:$('#fSpec').value.trim(), schools:$('#fSchools').value.trim(), memo:$('#fMemo').value.trim(), updatedAt:new Date().toISOString() };
     $('#mSave').disabled = true;
     try { await db.collection('notes').doc(a.id).set(body); notes.set(a.id, body); close(); render(false); toast('저장했습니다'); }
     catch (err){ const m = $('#mErr'); m.hidden = false; m.textContent = /denied|grant|writer/.test(err?.code || '') ? '이 링크로는 저장 권한이 없습니다. 페이지 주인에게 권한을 요청하세요.' : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. (' + (err?.code || err?.message || err) + ')'; $('#mSave').disabled = false; }
@@ -636,9 +716,9 @@ async function connectNotes(){
 }
 
 /* ---------- Kakao map ---------- */
-let map = null, sdk = null, overlays = [], selKey = null;
+let map = null, sdk = null, overlays = [], selKey = null, ptCircle = null, ptLabel = null;
 function setView(v, init){
-  S.view = v; store.set('nowon-filters', S);
+  S.view = v; store.set('seoul-filters', S);
   $('#vList').setAttribute('aria-pressed', v === 'list'); $('#vMap').setAttribute('aria-pressed', v === 'map');
   $('#mainEl').classList.toggle('view-map', v === 'map');
   if (v === 'map') mapRefresh(true); else if (!init) $('#pinSheet').hidden = true;
@@ -656,7 +736,7 @@ function loadKakao(){
   return sdk;
 }
 async function mapRefresh(refit){
-  if (!A.length) return;
+  if (!meta) return;
   if (!KAKAO_JS_KEY || typeof window.claude?.use === 'function'){
     mapMessage(`<h3>지도는 공개 사이트에서 볼 수 있습니다</h3><p class="note">이 페이지(claude.ai)에서는 보안 정책상 카카오맵을 불러올 수 없습니다.${PUBLIC_URL ? '' : ' 각 학원 카드의 「카카오맵」 버튼으로 위치를 볼 수 있습니다.'}</p>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">지도 사이트 열기</a>` : ''}<button class="btn" type="button" onclick="document.getElementById('vList').click()">목록으로 보기</button>`);
     return;
@@ -664,23 +744,31 @@ async function mapRefresh(refit){
   try { await loadKakao(); } catch { mapMessage('<h3>카카오맵을 불러오지 못했습니다</h3><p class="note">카카오 개발자 콘솔에 이 사이트 도메인이 등록돼 있고, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.</p>'); return; }
   mapMessage('');
   const K = kakao.maps;
+  const base = basePoint();
   if (!map){
-    const c = meta.centers[S.area || '은행사거리'];
-    map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:4 });
+    const c = base || meta.gus[S.gu]?.center || SEOUL;
+    map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    for (const [k, c2] of Object.entries(meta.centers)){
-      new K.Circle({ map, center:new K.LatLng(c2[0], c2[1]), radius:meta.radius, strokeWeight:2, strokeColor:AREA_HEX[k], strokeOpacity:.8, strokeStyle:'dash', fillColor:AREA_HEX[k], fillOpacity:.05 });
-      const el = document.createElement('div'); el.className = 'ctr'; el.style.background = AREA_HEX[k]; el.textContent = k;
-      new K.CustomOverlay({ map, position:new K.LatLng(c2[0], c2[1]), content:el, yAnchor:1.6, zIndex:3 });
-    }
     K.event.addListener(map, 'idle', drawMarkers);
     refit = true;
   }
   map.relayout();
   if (refit){
-    if (S.area){ const c = meta.centers[S.area]; map.setLevel(4); map.setCenter(new K.LatLng(c[0], c[1])); }
-    else { const b = new K.LatLngBounds(); for (const c of Object.values(meta.centers)) b.extend(new K.LatLng(c[0], c[1])); map.setBounds(b, 60, 60, 60, 60); }
+    if (ptCircle){ ptCircle.setMap(null); ptCircle = null; } if (ptLabel){ ptLabel.setMap(null); ptLabel = null; }
+    if (base){
+      const col = PT_HEX[S.pt] || '#13804f', pos = new K.LatLng(base[0], base[1]);
+      ptCircle = new K.Circle({ map, center:pos, radius:S.r, strokeWeight:2, strokeColor:col, strokeOpacity:.8, strokeStyle:'dash', fillColor:col, fillOpacity:.05 });
+      const el = document.createElement('div'); el.className = 'ctr'; el.style.background = col; el.textContent = baseLabel();
+      ptLabel = new K.CustomOverlay({ map, position:pos, content:el, yAnchor:1.6, zIndex:3 });
+      map.setLevel(S.r <= 500 ? 4 : S.r <= 1000 ? 5 : S.r <= 2000 ? 6 : 7); map.setCenter(pos);
+    } else if (S.scope === 'all'){ map.setLevel(9); map.setCenter(new K.LatLng(SEOUL[0], SEOUL[1])); }
+    else {
+      const pts = current.filter(a => a.ll); const b = new K.LatLngBounds();
+      for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 400))) b.extend(new K.LatLng(pts[i].ll[0], pts[i].ll[1]));
+      if (pts.length > 1) map.setBounds(b, 40, 40, 40, 40); else { const c = pts[0]?.ll || meta.gus[S.gu]?.center || SEOUL; map.setLevel(6); map.setCenter(new K.LatLng(c[0], c[1])); }
+    }
   }
+  if (current.length && !current.some(a => a.ll)) mapMessage('<h3>이 지역은 지도 준비 중입니다</h3><p class="note">학원 위치를 확인하는 중이라 아직 지도에 표시할 수 없습니다. 목록에서 먼저 확인해 주세요.</p><button class="btn" type="button" onclick="document.getElementById(\'vList\').click()">목록으로 보기</button>');
   drawMarkers();
 }
 function drawMarkers(){
@@ -719,7 +807,7 @@ function drawMarkers(){
 }
 let pinList = null;
 function pinItems(list){
-  return list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="place" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : ' <span class="badge b-warn">확인 필요</span>'}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
+  return list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="place" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : a.checked ? ' <span class="badge b-warn">확인 필요</span>' : ''}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
 }
 function openPin(list){
   pinList = list;
@@ -746,20 +834,20 @@ function showPlace(a){
     if (tel) rows.push(['전화', `<a class="tel" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">${esc(tel)}</a>`]);
     rows.push(['주소', esc(a.addr)]);
   }
-  const near = a.near.map(([kk, m]) => `<span class="dist"><i style="background:${ac(kk)}"></i>${esc(kk)} ${fmtM(m)}</span>`).join(' ');
   const shared = [];
   if (n.shuttle) shared.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
+  if (n.schools) shared.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) shared.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
   if (n.website && /^https:\/\//i.test(n.website)) shared.push(`<div><b>홈페이지</b> <a href="${esc(n.website)}" target="_blank" rel="noopener">${esc(n.website.replace(/^https:\/\//,''))}</a></div>`);
   p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
     <div class="pl">
       <h3 class="pl-name">${esc(a.name)}</h3>
       <div class="c-meta">
-        ${k ? '<span class="badge b-ok">✓ 운영 확인</span>' : '<span class="badge b-warn">확인 필요</span>'}
-        <span class="badge b-type">${esc(a.type)}</span>${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${near}
+        ${okBadge(a)}
+        <span class="badge b-type">${esc(a.type)}</span>${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}
       </div>
       <div class="pl-sec"><span class="pl-h"><span class="kk">K</span> 카카오맵 정보</span>
-        ${k ? '' : '<p class="note" style="margin:0">카카오맵에서 같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.</p>'}
+        ${k ? '' : a.checked ? '<p class="note" style="margin:0">카카오맵에서 같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.</p>' : '<p class="note" style="margin:0">아직 카카오맵과 대조하지 않은 학원입니다.</p>'}
         <dl class="c-info">${rows.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('')}</dl>
       </div>
       ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
