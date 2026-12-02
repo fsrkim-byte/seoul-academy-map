@@ -401,7 +401,7 @@ details.more div{margin-top:6px;font-size:.83rem;color:var(--muted);display:flex
 footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex-direction:column;gap:4px}
 
 /* modal & toast */
-.rt-from{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:4px}
+.rt-from{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;margin-top:4px}
 .rt-from input{min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;color:var(--fg);font-size:16px}
 .rt-badge{font-size:.75rem;font-weight:800;border-radius:6px;padding:3px 7px;color:#fff}.rt-badge.s{background:#2f6fd6}
 .rt-res{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
@@ -453,6 +453,11 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
 .rt-tl .rhint span.door{background:#fff3d6;color:#7a4b00}.rt-tl .rhint span.exit{background:#e7f6ee;color:#0d5e3a}.rt-tl .rhint span.xw{background:#eef1f7;color:#34425e}
 :root[data-theme="dark"] .rt-tl .rhint span.door{background:#4a3a14;color:#ffd98a}:root[data-theme="dark"] .rt-tl .rhint span.exit{background:#123a28;color:#9be3bd}:root[data-theme="dark"] .rt-tl .rhint span.xw{background:#252c3b;color:#c7d2ec}
 .rt-xw{display:inline-flex;gap:4px;align-items:center}
+.rt-from .btn{padding-left:10px;padding-right:10px;white-space:nowrap}
+.pick-bar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translateX(-50%);z-index:45;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:9px 10px 9px 16px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:.9rem;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.pick-bar button{border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:999px;padding:5px 11px;font-weight:700;cursor:pointer}
+body.pc .pick-bar{left:calc(472px + (100vw - 472px) / 2)}
+body.picking #map{cursor:crosshair}
 .rt-pin{font:800 12px/1 "Gothic A1",sans-serif;color:#fff;padding:6px 9px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}.rt-pin.s{background:#2f6fd6}.rt-pin.e{background:#d6455d}
 .modal-bg{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 @media (min-width:640px){.modal-bg{align-items:center}}
@@ -1050,7 +1055,34 @@ const RT_MODES = { traffic:{ icon:'🚇', label:'대중교통' }, car:{ icon:'�
 let rt = null, rtObjs = [];
 const fmtMin = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ' ' + m%60 + '분' : ''}` : `${m}분`; };
 const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000 ? 1 : 0) + 'km';
-function clearRoute(){ for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
+function clearRoute(){ endPick(); for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
+// 지도에서 출발지 고르기: 버튼을 누른 뒤 지도를 한 번 누르면 그 자리가 출발지가 된다
+function startPick(){
+  if (!map || !rt) return toast('지도가 준비되면 고를 수 있습니다');
+  if (rt.picking) return endPick();
+  rt.picking = true; document.body.classList.add('picking'); $('#rtPick')?.setAttribute('aria-pressed', 'true');
+  const bar = document.createElement('div'); bar.className = 'pick-bar'; bar.id = 'pickBar';
+  bar.innerHTML = '📍 지도를 눌러 출발지를 고르세요 <button type="button">취소</button>';
+  bar.querySelector('button').onclick = endPick; document.body.append(bar);
+  if (isMob() && S.view === 'map') setSnap('peek');
+}
+function endPick(){
+  if (rt) rt.picking = false;
+  document.body.classList.remove('picking'); $('#pickBar')?.remove(); $('#rtPick')?.setAttribute('aria-pressed', 'false');
+}
+function pickAt(ll){
+  const r0 = rt; endPick();
+  if (isMob() && S.view === 'map') setSnap('half');
+  const done = name => { if (rt === r0) setFrom(name || '지도에서 고른 곳', ll); };
+  const G = window.kakao?.maps?.services?.Geocoder;
+  if (!G) return done();
+  try {
+    new G().coord2Address(ll[1], ll[0], (res, st) => {
+      const x = st === kakao.maps.services.Status.OK && res[0];
+      done(x ? (x.road_address?.building_name || x.road_address?.address_name || x.address?.address_name || '').replace(/^서울(특별시)?\s*/, '') : '');
+    });
+  } catch { done(); }
+}
 // ODsay 호출: 하루 한도가 있으므로 같은 요청은 브라우저에 저장해 두고 다시 쓴다(성공한 응답만)
 const odsayPathQ = (f, t) => `searchPubTransPathT?lang=0&SX=${(+f[1]).toFixed(3)}&SY=${(+f[0]).toFixed(3)}&EX=${(+t[1]).toFixed(5)}&EY=${(+t[0]).toFixed(5)}`;   // 출발지는 약 100m 단위로 묶어 재사용
 const odsayCached = (f, t) => { try { const c = JSON.parse(localStorage.getItem('od:' + odsayPathQ(f, t)) || 'null'); return !!c && c.exp > Date.now(); } catch { return false; } };
@@ -1083,7 +1115,7 @@ function routePanel(a){
   const p = sheetOpen('half'); sheetMode = 'route'; syncRail();
   const quick = Object.keys(meta.presets || {}).map(k => `<button type="button" class="chip" data-from="${esc(k)}">${esc(k)}</button>`).join('');
   p.innerHTML = `<header><h3 class="rt-h">길찾기 <span>→ ${esc(rt.dest)}</span></h3><button class="btn" type="button" id="rtClose">닫기</button></header>
-    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe">📍 내 위치</button></div>
+    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe">📍 내 위치</button><button class="btn" type="button" id="rtPick" aria-pressed="false">🗺️ 지도에서</button></div>
     <div class="rt-res" id="rtRes" hidden></div>
     <div class="chips rt-quick" id="rtQuick">${quick}</div>
     <div class="rt-tabs" id="rtTabs">${Object.entries(RT_MODES).map(([k, m]) => `<button type="button" data-mode="${k}" aria-pressed="false" aria-label="${m.label}"><span>${m.icon}</span><small id="rtT-${k}">${m.label}</small></button>`).join('')}</div>
@@ -1095,6 +1127,7 @@ function routePanel(a){
     navigator.geolocation.getCurrentPosition(pos => { me = [pos.coords.latitude, pos.coords.longitude]; setFrom('내 위치', me); },
       () => { toast('위치 권한이 없어 내 위치를 찾지 못했습니다'); $('#rtOut').innerHTML = '<p class="note">출발지를 검색해 주세요.</p>'; }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   };
+  $('#rtPick').onclick = startPick;
   $('#rtQuick').onclick = e => { const b = e.target.closest('[data-from]'); if (b) setFrom(b.dataset.from, meta.presets[b.dataset.from]); };
   $('#rtTabs').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && rt){ rt.mode = b.dataset.mode; rt.pick = 0; if (rt.from && !(rt.mode in rt.res)){ rt.res[rt.mode] = null; fetchMode(rt.mode); } showMode(); } };
   const inp = $('#rtFrom');
@@ -1584,6 +1617,7 @@ async function mapRefresh(refit){
     map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
     K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); });
+    K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); });
     $('#hereBtn').addEventListener('click', () => {
       const c = map.getCenter(), lv = map.getLevel();
       S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)];
