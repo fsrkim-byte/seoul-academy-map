@@ -424,6 +424,9 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
 .rp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rp-top b{font-size:1.15rem}.rp-top span{font-size:.82rem;color:var(--muted)}
 .rp-segs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:.8rem}.rp-segs .arr{color:var(--muted)}
 .sg{font-style:normal;border-radius:6px;padding:2px 6px;background:var(--surface-2)}.sg.tsub{background:#e3ecfb;color:#1d4fa3}.sg.tbus{background:var(--ok-soft);color:#0d5e3a}
+.rt-sum .live{color:#e0413a;font-weight:800}
+.rt-fare{font-size:.84rem;color:var(--muted)}.rt-fare:empty{display:none}
+.rt-legend{display:flex;gap:10px;font-size:.78rem;color:var(--muted)}.rt-legend i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
 .rt-card{flex:none;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;transition:border-color .2s,box-shadow .2s}
 .rt-card.open{border-color:var(--ink-2);box-shadow:0 0 0 2px var(--ink-soft)}
 .rt-card .rt-path{border:0;border-radius:0;box-shadow:none;width:100%;background:transparent}
@@ -1048,9 +1051,11 @@ let rt = null, rtObjs = [];
 const fmtMin = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ' ' + m%60 + '분' : ''}` : `${m}분`; };
 const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000 ? 1 : 0) + 'km';
 function clearRoute(){ for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
-async function getJSON(url, ms = 15000){
+async function getJSON(url, ms = 15000, opt = {}){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { signal:c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  // ODsay 웹 키는 등록한 사이트 주소(Referer)를 확인하므로 페이지 전체 주소를 보낸다
+  if (url.startsWith('https://api.odsay.com/')) opt = { referrerPolicy:'unsafe-url', ...opt };
+  try { const r = await fetch(url, { signal:c.signal, ...opt }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 function openRoute(a){
@@ -1125,6 +1130,15 @@ async function fetchMode(k){
       const paths = (j.result?.path || []).slice(0, 5).map(pa => ({ min:pa.info.totalTime, pay:pa.info.payment, walk:pa.info.totalWalk, transfers:(pa.info.busTransitCount || 0) + (pa.info.subwayTransitCount || 0) - 1, mapObj:pa.info.mapObj, subs:pa.subPath }));
       return set(paths.length ? { paths } : { err:'fail' });
     }
+    if (k === 'car' && SB_URL){   // 실시간 교통: 카카오모빌리티(Supabase Edge Function 중계). 안 되면 OSRM으로
+      try {
+        const j = await getJSON(`${SB_URL}/functions/v1/car-route?o=${(+f[1]).toFixed(6)},${(+f[0]).toFixed(6)}&d=${(+t[1]).toFixed(6)},${(+t[0]).toFixed(6)}`, 12000, { headers:{ apikey:SB_KEY } });
+        if (j.duration){
+          const segs = j.roads.map(r => { const line = []; for (let i = 0; i + 1 < r.v.length; i += 2) line.push([r.v[i + 1], r.v[i]]); return { line, s:r.s }; });
+          return set({ live:true, min:j.duration / 60, dist:j.distance, toll:j.toll, taxi:j.taxi, segs, guides:j.guides });
+        }
+      } catch {}
+    }
     const prof = k === 'car' ? 'routed-car/route/v1/driving' : 'routed-foot/route/v1/foot';
     const j = await getJSON(`${OSRM}/${prof}/${f[1]},${f[0]};${t[1]},${t[0]}?overview=full&geometries=geojson&steps=true${k === 'walk' ? '&annotations=nodes' : ''}`);
     const r = j.routes?.[0]; if (!r) return set({ err:'fail' });
@@ -1168,6 +1182,16 @@ function showMode(){
     if (P[rt.pick]){ drawTransit(P[rt.pick]); loadWalkXw(P[rt.pick], rt.pick); }
     return;
   }
+  if (v.live){
+    const jam = v.segs.reduce((a, g) => (a[g.s] = (a[g.s] || 0) + 1, a), {});
+    out.innerHTML = `<div class="rt-sum"><b>${fmtMin(v.min)}</b><span>${fmtDist(v.dist)} · <span class="live">● 실시간 교통 반영</span></span></div>
+      <div class="rt-fare">${v.taxi ? `택시비 약 ${v.taxi.toLocaleString()}원` : ''}${v.toll ? ` · 통행료 ${v.toll.toLocaleString()}원` : ''}</div>
+      <div class="rt-legend">${[[4,'원활'],[3,'서행'],[2,'지체'],[1,'정체']].map(([s, l]) => `<span><i style="background:${TRAFFIC_HEX[s]}"></i>${l}</span>`).join('')}</div>
+      <ol class="rt-steps">${v.guides.filter(g => g.g).map(g => `<li><span>${esc(g.g)}</span>${g.d > 15 ? `<small>${fmtDist(g.d)}</small>` : ''}</li>`).join('')}</ol>
+      <p class="note">경로·교통: 카카오모빌리티 (지금 출발 기준)</p>`;
+    drawRoute(v.segs.map(g => ({ line:g.line, color:TRAFFIC_HEX[g.s] || TRAFFIC_HEX[0] })));
+    return;
+  }
   const steps = v.steps.filter(s => s.distance > 15 || s.maneuver.type === 'arrive' || s.maneuver.type === 'depart');
   out.innerHTML = `<div class="rt-sum"><b>${fmtMin(v.min)}</b><span>${fmtDist(v.dist)}${k === 'car' ? ' · 실시간 교통 미반영' : ''}</span>${k === 'walk' ? '<span class="rt-xw" id="rtXw">🦓 횡단보도 확인 중…</span>' : ''}</div>
     <ol class="rt-steps">${steps.map(s => `<li><span>${esc(stepText(s))}</span>${s.distance > 15 ? `<small>${fmtDist(s.distance)}</small>` : ''}</li>`).join('')}</ol>
@@ -1175,6 +1199,8 @@ function showMode(){
   drawRoute([{ line:v.line, color:k === 'car' ? '#2f6fd6' : '#13804f', dash:k === 'walk' }]);
   if (v.xw) v.xw.then(n => { const el = $('#rtXw'); if (el) el.textContent = n == null ? '' : n ? `🦓 횡단보도 약 ${n}번` : '🦓 횡단보도 없음'; });
 }
+// 도로 혼잡도 색 (카카오모빌리티 traffic_state: 0 정보없음, 1 정체, 2 지체, 3 서행, 4 원활, 6 사고)
+const TRAFFIC_HEX = { 0:'#2f6fd6', 1:'#e0413a', 2:'#f08a24', 3:'#f2c40a', 4:'#23a15b', 6:'#8b1a1a' };
 // 지하철 노선색 (ODsay subwayCode), 버스 종류색 (ODsay bus type)
 const SUBWAY_HEX = { 1:'#0052A4', 2:'#00A84D', 3:'#EF7C1C', 4:'#00A5DE', 5:'#996CAC', 6:'#CD7C2F', 7:'#747F00', 8:'#E6186C', 9:'#BDB092', 101:'#0090D2', 104:'#77C4A3', 107:'#A17800', 108:'#0C8E72', 109:'#D4003B', 110:'#FDA600', 112:'#003DA5', 113:'#B0CE18', 114:'#8FC31F', 115:'#AD8605', 116:'#F5A200', 117:'#6789CA' };
 const BUS_HEX = { 11:'#3d5bab', 12:'#5bb025', 3:'#5bb025', 13:'#f2b70a', 14:'#e60012', 4:'#e60012', 15:'#e60012', 6:'#8a4fd1' };
