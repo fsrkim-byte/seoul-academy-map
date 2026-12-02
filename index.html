@@ -1146,7 +1146,7 @@ async function fetchMode(k){
     }
     if (k === 'car' && SB_URL){   // 실시간 교통: 카카오모빌리티(Supabase Edge Function 중계). 안 되면 OSRM으로
       try {
-        const j = await getJSON(`${SB_URL}/functions/v1/car-route?o=${(+f[1]).toFixed(6)},${(+f[0]).toFixed(6)}&d=${(+t[1]).toFixed(6)},${(+t[0]).toFixed(6)}`, 12000, { headers:{ apikey:SB_KEY } });
+        const j = await getJSON(`${SB_URL}/functions/v1/car-route?o=${(+f[1]).toFixed(6)},${(+f[0]).toFixed(6)}&d=${(+t[1]).toFixed(6)},${(+t[0]).toFixed(6)}`, 12000, { headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY } });
         if (j.duration){
           const segs = j.roads.map(r => { const line = []; for (let i = 0; i + 1 < r.v.length; i += 2) line.push([r.v[i + 1], r.v[i]]); return { line, s:r.s }; });
           return set({ live:true, min:j.duration / 60, dist:j.distance, toll:j.toll, taxi:j.taxi, segs, guides:j.guides });
