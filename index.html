@@ -200,6 +200,17 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
   .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
   .pin-sheet{left:8px;right:8px;bottom:8px}
 }
+.fs-btn{position:absolute;right:10px;bottom:10px;z-index:9;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fs-btn .i-close,.map-full .fs-btn .i-open{display:none}
+.map-full .fs-btn .i-close{display:block}
+.pin-sheet:not([hidden]) ~ .fs-btn{display:none}
+@media (min-width:1101px){.pin-sheet:not([hidden]) ~ .fs-btn{display:flex}}
+body.map-full{overflow:hidden}
+.map-full .mapcol{position:relative!important;z-index:50}
+.map-full .mapbox{position:fixed;inset:0;z-index:50;height:auto!important;min-height:0;border-radius:0;border:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.map-full .fs-btn{bottom:calc(14px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px))}
+.map-full .map-filters{top:env(safe-area-inset-top,0px)}
+.map-full .map-legend{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
 .pl{display:flex;flex-direction:column;gap:10px}
 .pl-name{font-family:var(--font-display);font-size:1.12rem;margin:0;line-height:1.35}
@@ -383,6 +394,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
             <div class="map-legend" id="mapLegend" hidden></div>
             <button class="btn here-btn" id="hereBtn" type="button" hidden>↻ 이 지역에서 찾기</button>
             <div class="pin-sheet" id="pinSheet" hidden></div>
+            <button class="fs-btn" id="fsBtn" type="button" aria-label="지도 전체화면" aria-pressed="false"><svg class="i-open" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="i-close" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
         </div>
       </div>
@@ -791,8 +803,15 @@ function setView(v, init){
   $('#vList').setAttribute('aria-pressed', v === 'list'); $('#vMap').setAttribute('aria-pressed', v === 'map');
   $('#mainEl').classList.toggle('view-map', v === 'map');
   if (v === 'map'){ mapRefresh(true); if (!init && matchMedia('(max-width:1100px)').matches){ const t = $('#mainEl').getBoundingClientRect().top + scrollY - $('.toolbar').offsetHeight; if (scrollY < t) scrollTo({ top:t, behavior:'smooth' }); } }
-  else if (!init) $('#pinSheet').hidden = true;
+  else { if (!init) $('#pinSheet').hidden = true; if (document.body.classList.contains('map-full')) setFull(false); }
 }
+function setFull(on){
+  document.body.classList.toggle('map-full', on);
+  $('#fsBtn').setAttribute('aria-pressed', on); $('#fsBtn').setAttribute('aria-label', on ? '전체화면 닫기' : '지도 전체화면');
+  if (map) requestAnimationFrame(() => { const c = map.getCenter(); map.relayout(); map.setCenter(c); });
+}
+$('#fsBtn').addEventListener('click', () => setFull(!document.body.classList.contains('map-full')));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('map-full')) setFull(false); });
 function mapMessage(html){ const m = $('#mapMsg'); m.hidden = !html; m.innerHTML = html ? `<div>${html}</div>` : ''; }
 function loadKakao(){
   if (window.kakao?.maps?.Map) return Promise.resolve();
