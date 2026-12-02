@@ -1,7 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b5444">
 <title>서울 학원 지도</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<meta name="description" content="서울시교육청 등록 학원·교습소를 구·동, 지점 반경, 과목, 학년, 내신 대비 학교로 찾는 지도">
 <style>
 /* Layout: ink-green band (title, search, area tabs) → sticky toolbar (count, list/map, sort) → filter rail + results; map view splits list | Kakao map. School-bus yellow = shuttle, green check = 운영 확인. */
 :root{
@@ -127,7 +134,8 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 
 /* results */
 .results{min-width:0;display:flex;flex-direction:column;gap:14px}
-.summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:block}
+.summary[open] .bars{margin-top:10px}
 .summary h2{font-size:.8rem;letter-spacing:.04em;color:var(--muted);margin:0;font-weight:700;display:inline}
 .summary>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
 .summary>summary::-webkit-details-marker{display:none}
@@ -173,9 +181,37 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 @media (min-width:1101px){.pin-sheet{top:58px;max-height:calc(100% - 68px)}}
 @media (max-width:1100px){
   .view-map .summary,.view-map .active-f{display:none}
+  .view-map.main{padding-top:0}
   .view-map .mapcol{top:calc(env(safe-area-inset-top,0px) + 58px)}
   .view-map .mapbox{height:calc(100dvh - 74px - env(safe-area-inset-top,0px));min-height:360px}
   .view-map .split{gap:0}
+}
+.tabbar{display:none}
+/* 모바일 구성(휴대폰·태블릿 세로, 900px 이하): 아래 탭 바(목록·지도·조건), 큰 글자·버튼, 지도 전체 화면 */
+@media (max-width:900px){
+  body{font-size:16px;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+  .tabbar button{position:relative;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;font-size:.78rem;font-weight:500;cursor:pointer;min-height:56px}
+  .tabbar button[aria-pressed="true"]{color:var(--ink-2);font-weight:800}
+  .tabbar button[aria-pressed="true"]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--bus)}
+  .tabbar .n{position:absolute;top:4px;left:calc(50% + 8px);background:var(--bus);color:#2a1f00;border-radius:999px;font-size:.7rem;font-weight:800;padding:0 6px;line-height:1.5}
+  .toolbar .seg,.toolbar .fbtn{display:none}
+  .toolbar .inner{padding-block:12px}
+  .count{font-size:1.1rem}
+  .count small{font-size:.84rem}
+  .view-map .mapbox{height:calc(100dvh - 58px - 64px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:320px;border-radius:0;border-inline:0}
+  .view-map .mapcol{margin-inline:-16px}
+  .map-filters .fb{display:none}
+  .map-filters .chip{min-height:38px;font-size:.88rem}
+  .c-name{font-size:1.15rem}
+  .chip{min-height:38px;font-size:.9rem;padding:6px 13px}
+  .tag{font-size:.84rem}
+  .c-info{font-size:.95rem}
+  .card .actions .btn{min-height:48px;font-size:.92rem}
+  .filters.open ~ .sheet-foot .btn{min-height:50px;font-size:1rem}
+  .pin-item b{font-size:1rem}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  .pin-sheet{left:8px;right:8px;bottom:8px}
 }
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
 .pl{display:flex;flex-direction:column;gap:10px}
@@ -260,6 +296,8 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:.88rem;z-index:70}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+</head>
+<body>
 
 <section class="hero gut">
   <div class="inner">
@@ -369,6 +407,11 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
     <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있습니다. 등록 전에 학원에 꼭 확인하세요.</span>
   </footer>
 </div>
+<nav class="tabbar" aria-label="보기 전환">
+  <button type="button" data-tab="list" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>목록</button>
+  <button type="button" data-tab="map" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg>지도</button>
+  <button type="button" data-tab="filter" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="fN2" hidden>0</span></button>
+</nav>
 <div id="modalRoot"></div>
 <datalist id="schoolList"></datalist>
 
@@ -489,6 +532,11 @@ function buildControls(){
   $('#fOpen').addEventListener('click', () => $('#filters').classList.add('open'));
   const closeF = () => $('#filters').classList.remove('open');
   $('#fClose').addEventListener('click', closeF); $('#fApply').addEventListener('click', closeF);
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.tab;
+    if (t === 'filter'){ $('#filters').classList.add('open'); return; }
+    if (S.view === t) scrollTo({ top:0, behavior:'smooth' }); else setView(t);
+  }));
   $('#vList').addEventListener('click', () => setView('list'));
   $('#vMap').addEventListener('click', () => setView('map'));
   syncControls(); setView(S.view, true);
@@ -505,7 +553,6 @@ function syncControls(){
   if (S.scope === 'gu'){ const ds = gus[S.gu]?.dongs || {}; dg.innerHTML = `<option value="">동 전체</option>` + Object.entries(ds).map(([d, n]) => `<option value="${esc(d)}">${esc(d)} (${n})</option>`).join(''); dg.value = S.dong; }
   else if (S.scope === 'pt'){ dg.innerHTML = [500, 1000, 2000, 3000].map(r => `<option value="${r}">반경 ${fmtM(r)}</option>`).join(''); dg.disabled = false; dg.value = String(S.r); }
   else dg.innerHTML = '<option>동 전체</option>';
-  dg.onchange = null;
   const pts = $('#pts'); pts.replaceChildren();
   const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '바로가기'; pts.append(lbl);
   for (const k of [...Object.keys(meta.presets), 'me']){
@@ -519,12 +566,15 @@ function syncControls(){
   $('#types').replaceChildren(...['학원','교습소'].map(t => chip(t, S.types.includes(t), () => { toggleIn(S.types, t); update(); })));
   renderMapFilters();
   $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav);
-  $('#fN').textContent = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
+  const nAll = filterCount();
+  $('#fN2').textContent = nAll; $('#fN2').hidden = !nAll;
+  $('#fN').textContent = nAll;
 }
 
+const filterCount = () => S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
 function renderMapFilters(){
   const el = $('#mapF'); if (!el) return;
-  const nF = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
+  const nF = filterCount();
   const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'chip fb'; fb.setAttribute('aria-pressed', nF > 0);
   fb.innerHTML = `조건 <span class="n">${nF}</span>`; fb.addEventListener('click', () => $('#filters').classList.add('open'));
   const sep = () => { const d = document.createElement('span'); d.className = 'sep'; return d; };
@@ -761,6 +811,7 @@ async function connectNotes(){
 let map = null, sdk = null, overlays = [], selKey = null, ptCircle = null, ptLabel = null;
 function setView(v, init){
   S.view = v; store.set('seoul-filters', S);
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === v));
   $('#vList').setAttribute('aria-pressed', v === 'list'); $('#vMap').setAttribute('aria-pressed', v === 'map');
   $('#mainEl').classList.toggle('view-map', v === 'map');
   if (v === 'map'){ mapRefresh(true); if (!init && matchMedia('(max-width:1100px)').matches){ const t = $('#mainEl').getBoundingClientRect().top + scrollY - $('.toolbar').offsetHeight; if (scrollY < t) scrollTo({ top:t, behavior:'smooth' }); } }
@@ -931,3 +982,5 @@ load().catch(err => { $('#list').innerHTML = `<div class="empty">데이터를 �
 connectNotes();
 })();
 </script>
+</body>
+</html>
