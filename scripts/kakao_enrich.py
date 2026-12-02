@@ -107,7 +107,7 @@ place = load("cache_place.json")
 
 def match(item):
     r, ll, _ = item
-    if r[0] in place:
+    if place.get(r[0]):
         return r[0], place[r[0]]
     best = None
     queries = [r[1], re.sub(r"(학원|교습소)$", "", r[1])]
@@ -124,7 +124,50 @@ def match(item):
                         "sim": round(sim, 2), "tel_match": same_tel}
         if best and best["sim"] >= 0.85:
             break
+    if not best:
+        best = building_match(r, ll)
     return r[0], best or {}
+
+_bcache = {}
+def building_docs(ll):
+    """같은 건물(반경 80m)의 학원 카테고리(AC5) 장소 전부."""
+    key = f"{ll[0]:.5f},{ll[1]:.5f}"
+    if key not in _bcache:
+        docs = []
+        for page in (1, 2, 3):
+            d = call("category", category_group_code="AC5", x=ll[1], y=ll[0], radius=80, sort="distance", page=page, size=15)
+            docs += d.get("documents") or []
+            if (d.get("meta") or {}).get("is_end", True):
+                break
+        _bcache[key] = docs
+    return _bcache[key]
+
+GENERIC = r"(수학|영어|국어|과학|사회|미술|음악|피아노|바이올린|논술|독서|토론|전문|영재|입시|보습|종합|초등|중등|고등|센터|본관|신관|분원|지점|캠퍼스|[0-9]+관|제?[0-9]+|중계|노원|상계|창동|은행사거리|본점|점$|관$)"
+
+def core(s):
+    return re.sub(GENERIC, "", norm(s))
+
+def building_match(r, ll):
+    tel = re.sub(r"\D", "", r[6] or "")
+    if tel in ("020000000", "0200000000"):
+        tel = ""
+    nn = norm(r[1])
+    best = None
+    for doc in building_docs(ll):
+        dn = norm(doc["place_name"])
+        same_tel = bool(tel) and tel == re.sub(r"\D", "", doc.get("phone") or "")
+        ca, cb = core(r[1]), core(doc["place_name"])
+        short, long_ = sorted((ca, cb), key=len)
+        contain = len(short) >= 2 and short in long_ and (len(short) >= 3 or long_.startswith(short))
+        sim = difflib.SequenceMatcher(None, nn, dn).ratio()
+        csim = difflib.SequenceMatcher(None, ca, cb).ratio() if len(ca) >= 2 and len(cb) >= 2 else 0
+        if same_tel or contain or csim >= 0.8:
+            score = sim + (1 if same_tel else 0) + (0.5 if contain else 0)
+            if not best or score > best["score"]:
+                best = {"score": round(score, 3), "id": doc["id"], "name": doc["place_name"], "url": doc["place_url"],
+                        "phone": doc.get("phone") or "", "cat": doc.get("category_name") or "", "ll": [float(doc["y"]), float(doc["x"])],
+                        "sim": round(sim, 2), "tel_match": same_tel, "how": "building"}
+    return best
 
 with ThreadPoolExecutor(6) as ex:
     for i, (aid, res) in enumerate(ex.map(match, target), 1):
@@ -141,6 +184,8 @@ for r, ll, near in target:
     rec = r[:16] + [ll, near, ({"id": p["id"], "url": p["url"], "name": p["name"], "phone": p["phone"], "cat": p["cat"]} if p.get("id") else None)]
     if p.get("ll"):
         rec[16] = p["ll"]          # 카카오 장소 좌표가 더 정확
+    if re.fullmatch(r"0\d{1,2}-?0{3,4}-?0{4}", rec[6] or ""):
+        rec[6] = ""
     if not rec[6] and p.get("phone"):
         rec[6] = p["phone"]
     out.append(rec)
