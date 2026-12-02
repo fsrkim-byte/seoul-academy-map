@@ -960,7 +960,7 @@ function placeRows(a){   // 도서관·스터디카페 정보 줄
   if (i.books) r.push(['장서', `${Number(i.books).toLocaleString()}권`]);
   if (i.op) r.push(['운영', esc(i.op)]);
   if (i.cat) r.push(['분류', esc(i.cat)]);
-  if (i.web && /^https?:\/\//i.test(i.web)) r.push(['홈페이지', `<a href="${esc(i.web.replace(/^http:/i, 'https:'))}" target="_blank" rel="noopener">${esc(i.web.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>`]);
+  if (i.web && /^https?:\/\//i.test(i.web)) r.push(['홈페이지', `<a href="${esc(i.web.replace(/^http:/i, 'https:'))}" target="_blank" rel="noopener">${esc(i.web.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>${i.webNote ? ` <span class="note">(${esc(i.webNote)})</span>` : ''}`]);
   r.push(['출처', a.src === 'std' ? '전국도서관표준데이터(공공데이터포털)' : '카카오 로컬 장소 정보']);
   return r;
 }

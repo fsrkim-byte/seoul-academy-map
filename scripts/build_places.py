@@ -148,6 +148,35 @@ for p in out:
     if not any(q["kind"] == p["kind"] and norm(q["name"]) == norm(p["name"]) and dist(q["ll"], p["ll"]) < 150 for q in ded):
         ded.append(p)
 out = ded
+# 홈페이지 보충
+#  - 국립: 대표 사이트가 확실한 곳만
+#  - 구립: 같은 구의 다른 구립도서관들이 공통으로 쓰는 통합 홈페이지(표준데이터에 실제로 나온 주소)
+NATIONAL_WEB = {"국립중앙도서관": "https://www.nl.go.kr", "국회도서관": "https://www.nanet.go.kr",
+                "국립어린이청소년도서관": "https://www.nlcy.go.kr", "국립장애인도서관": "https://www.nld.go.kr"}
+from urllib.parse import urlparse
+from collections import Counter
+portal = {}
+for gu in {p["gu"] for p in out}:
+    c = Counter()
+    for p in out:
+        w = p["info"].get("web")
+        if p["gu"] == gu and p["kind"] == "도서관" and p["sub"] == "구립" and w:
+            u = urlparse(w if "://" in w else "http://" + w)
+            if u.hostname:
+                c[f"{u.scheme}://{u.hostname}"] += 1
+    if c:
+        origin, n = c.most_common(1)[0]
+        if n >= 3 and n >= sum(c.values()) * 0.6:   # 그 구에서 대부분이 같은 사이트를 쓸 때만
+            portal[gu] = origin
+for p in out:
+    if p["kind"] != "도서관" or p["info"].get("web"):
+        continue
+    if p["name"].replace(" ", "") in NATIONAL_WEB:
+        p["info"]["web"] = NATIONAL_WEB[p["name"].replace(" ", "")]
+    elif p["sub"] == "구립" and p["gu"] in portal:
+        p["info"]["web"] = portal[p["gu"]]
+        p["info"]["webNote"] = "구립도서관 통합 홈페이지"
+
 # id가 겹치면(같은 건물의 다른 도서관 등) 뒤에 번호를 붙여 하나뿐이게 한다
 seen = set()
 for p in out:
