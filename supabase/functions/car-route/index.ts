@@ -33,11 +33,19 @@ Deno.serve(async (req) => {
   if (!o || !d) return new Response(JSON.stringify({ error: "bad_point" }), { status: 400, headers: h });
   if (!KEY) return new Response(JSON.stringify({ error: "no_key" }), { status: 500, headers: h });
 
-  const r = await fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${o}&destination=${d}&priority=RECOMMEND&car_fuel=GASOLINE`, {
-    headers: { Authorization: `KakaoAK ${KEY}` },
-  });
-  if (!r.ok) return new Response(JSON.stringify({ error: "upstream", status: r.status }), { status: 502, headers: h });
-  const j = await r.json(), rt = j.routes?.[0];
+  // 카카오 쪽 오류·시간 초과도 CORS 헤더를 붙인 JSON으로 돌려준다
+  let j;
+  try {
+    const r = await fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${o}&destination=${d}&priority=RECOMMEND&car_fuel=GASOLINE`, {
+      headers: { Authorization: `KakaoAK ${KEY}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return new Response(JSON.stringify({ error: "upstream", status: r.status }), { status: 502, headers: h });
+    j = await r.json();
+  } catch (e) {
+    return new Response(JSON.stringify({ error: "upstream", msg: String(e) }), { status: 502, headers: h });
+  }
+  const rt = j.routes?.[0];
   if (!rt || rt.result_code !== 0) return new Response(JSON.stringify({ error: "no_route", code: rt?.result_code, msg: rt?.result_msg }), { status: 200, headers: h });
 
   // 브라우저에 필요한 것만: 요약, 도로별 혼잡도와 좌표, 안내 문구

@@ -737,7 +737,7 @@ function chip(label, pressed, onClick, opt = {}){
   b.append(label); b.setAttribute('aria-pressed', String(!!pressed)); b.addEventListener('click', onClick); return b;
 }
 const debounce = (f, ms) => { let t; return (...x) => { clearTimeout(t); t = setTimeout(() => f(...x), ms); }; };
-function toggleIn(arr, v){ const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); }
+function toggleIn(arr, v){ const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); if (arr === S.types && S.types.length && !S.types.includes('도서관')) S.libs.length = 0; }   // 도서관을 빼면 운영 주체 조건도 지운다
 function update(){ syncControls(); render(true); syncRail(); }
 function setPoint(k){
   if (k !== 'me'){ S.scope = 'pt'; S.pt = k; refreshScope(); return; }
@@ -896,7 +896,7 @@ function render(reset, refit){
   renderActive();
   const list = $('#list');
   const wide = S.q.trim() && S.scope !== 'all';
-  const hint = wide ? `<div class="rhint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았습니다. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
+  const hint = wide ? `<div class="hint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았습니다. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
   if (!current.length){
     list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.${wide ? `<br><br><button type="button" class="btn primary" data-scope="all">서울 전체에서 「${esc(S.q.trim())}」 찾기</button>` : '<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.'}${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}${S.school ? '<br><br>내신 대비 학교는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
     $('#moreBtn').hidden = true;
@@ -1159,9 +1159,9 @@ async function fetchMode(k){
     const r = j.routes?.[0]; if (!r) return set({ err:'fail' });
     const min = k === 'walk' ? r.distance / 67 : r.duration / 60 * 1.3;   // 도보 분당 67m, 자동차는 신호·정체 감안 1.3배
     const v = { min, dist:r.distance, line:r.geometry.coordinates.map(c => [c[1], c[0]]), steps:r.legs[0].steps };
-    if (k === 'walk') v.xw = countCrossings(r.legs.flatMap(l => l.annotation?.nodes || []));
+    if (k === 'walk') v.nodes = r.legs.flatMap(l => l.annotation?.nodes || []);   // 횡단보도는 도보 탭을 볼 때 센다
     set(v);
-  } catch (e){ set({ err:'fail', msg:e.message }); }
+  } catch (e){ set({ err: k === 'traffic' && /HTTP 429/.test(e.message) ? 'quota' : 'fail', msg:e.message }); }
 }
 const TURN = { left:'좌회전', right:'우회전', 'slight left':'왼쪽 방향', 'slight right':'오른쪽 방향', 'sharp left':'급좌회전', 'sharp right':'급우회전', straight:'직진', uturn:'유턴' };
 function stepText(s){
@@ -1198,7 +1198,6 @@ function showMode(){
     return;
   }
   if (v.live){
-    const jam = v.segs.reduce((a, g) => (a[g.s] = (a[g.s] || 0) + 1, a), {});
     out.innerHTML = `<div class="rt-sum"><b>${fmtMin(v.min)}</b><span>${fmtDist(v.dist)} · <span class="live">● 실시간 교통 반영</span></span></div>
       <div class="rt-fare">${v.taxi ? `택시비 약 ${v.taxi.toLocaleString()}원` : ''}${v.toll ? ` · 통행료 ${v.toll.toLocaleString()}원` : ''}</div>
       <div class="rt-legend">${[[4,'원활'],[3,'서행'],[2,'지체'],[1,'정체']].map(([s, l]) => `<span><i style="background:${TRAFFIC_HEX[s]}"></i>${l}</span>`).join('')}</div>
@@ -1212,6 +1211,7 @@ function showMode(){
     <ol class="rt-steps">${steps.map(s => `<li><span>${esc(stepText(s))}</span>${s.distance > 15 ? `<small>${fmtDist(s.distance)}</small>` : ''}</li>`).join('')}</ol>
     <p class="note">경로: OpenStreetMap 기여자 · OSRM</p>`;
   drawRoute([{ line:v.line, color:k === 'car' ? '#2f6fd6' : '#13804f', dash:k === 'walk' }]);
+  if (k === 'walk' && v.nodes && !v.xw) v.xw = countCrossings(v.nodes);
   if (v.xw) v.xw.then(n => { const el = $('#rtXw'); if (el) el.textContent = n == null ? '' : n ? `🦓 횡단보도 약 ${n}번` : '🦓 횡단보도 없음'; });
 }
 // 도로 혼잡도 색 (카카오모빌리티 traffic_state: 0 정보없음, 1 정체, 2 지체, 3 서행, 4 원활, 6 사고)
@@ -1226,7 +1226,9 @@ function walkEnds(pa, idx){
   const subs = pa.subs, prev = subs.slice(0, idx).reverse().find(s => s.trafficType !== 3), next = subs.slice(idx + 1).find(s => s.trafficType !== 3);
   const a = prev ? (prev.endExitY ? [+prev.endExitY, +prev.endExitX] : [prev.endY, prev.endX]) : rt.from.ll;
   const b = next ? (next.startExitY ? [+next.startExitY, +next.startExitX] : [next.startY, next.startX]) : rt.a.ll;
-  return { a, b, inStation: prev?.trafficType === 1 && next?.trafficType === 1 };
+  // 같은 이름의 역에서 가까이 갈아탈 때만 역 안 환승으로 본다(다른 역으로 걸어서 갈아타면 바깥 도보)
+  const sameSt = prev && next && String(prev.endName).replace(/역$/, '') === String(next.startName).replace(/역$/, '') && hav([+prev.endY, +prev.endX], [+next.startY, +next.startX]) < 300;
+  return { a, b, inStation: prev?.trafficType === 1 && next?.trafficType === 1 && sameSt };
 }
 function transitDetail(pa, pi){
   const subs = pa.subs, rides = subs.filter(s => s.trafficType !== 3);
@@ -1240,11 +1242,11 @@ function transitDetail(pa, pi){
       return;
     }
     const sub = s.trafficType === 1, hex = laneHex(s), name = s.lane?.map(l => l.name || l.busNo).filter(Boolean).join(', ') || '';
-    const last = rides[rides.length - 1] === s, door = /^\d+-\d+$/.test(String(s.door || '')) ? String(s.door).split('-') : null;
+    const nextRide = rides[rides.indexOf(s) + 1], door = /^\d+-\d+$/.test(String(s.door || '')) ? String(s.door).split('-') : null;
     const inEx = sub ? exitNo(s.startExitNo) : '', outEx = sub ? exitNo(s.endExitNo) : '';
     const hints = [
       sub && inEx ? `<span class="exit">${esc(s.startName)}역 ${esc(inEx)}번 출구로 들어가기</span>` : '',
-      door ? `<span class="door">🚪 ${last ? '빠른 하차' : '빠른 환승'} ${door[0]}번째 칸 ${door[1]}번 문</span>` : '',
+      door ? `<span class="door">🚪 ${nextRide?.trafficType === 1 ? '빠른 환승' : '빠른 하차'} ${door[0]}번째 칸 ${door[1]}번 문</span>` : '',
     ].filter(Boolean).join('');
     li.push(`<li style="--lc:${hex}"><span class="dot"></span>
       <div class="t"><span class="ln">${sub ? '🚇' : '🚌'} ${esc(name)}</span>${esc(s.startName)}${sub ? '역' : ''} 승차</div>
@@ -1274,14 +1276,20 @@ function walkXw(a, b){
     .then(j => j.routes?.[0] ? countCrossings(j.routes[0].legs.flatMap(l => l.annotation?.nodes || [])) : null).catch(() => null));
   return XW.get(key);
 }
+// Overpass는 IP당 동시 요청이 2개 정도로 제한되므로 한 번에 하나씩 보낸다
+let overpassTail = Promise.resolve();
+function overpassQ(job){ const p = overpassTail.then(job, job); overpassTail = p.catch(() => {}); return p; }
 async function countCrossings(ids){
   ids = [...new Set(ids)]; if (!ids.length) return 0;
   try {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
-    const res = await fetch('https://overpass-api.de/api/interpreter', { method:'POST', signal:ctl.signal,
-      body:new URLSearchParams({ data:`[out:json][timeout:15];node(id:${ids.join(',')})[highway=crossing];out skel;` }) });
-    clearTimeout(tm); if (!res.ok) return null;
-    const pts = ((await res.json()).elements || []).map(e => [e.lat, e.lon]), kept = [];
+    const els = await overpassQ(async () => {   // 대기 시간은 빼고, 보내는 순간부터 20초
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+      try { const res = await fetch('https://overpass-api.de/api/interpreter', { method:'POST', signal:ctl.signal,
+        body:new URLSearchParams({ data:`[out:json][timeout:15];node(id:${ids.join(',')})[highway=crossing];out skel;` }) });
+        return res.ok ? await res.json() : null; } finally { clearTimeout(tm); }
+    });
+    if (!els) return null;
+    const pts = (els.elements || []).map(e => [e.lat, e.lon]), kept = [];
     for (const p of pts) if (!kept.some(q => hav(p, q) < 15)) kept.push(p);   // 중앙섬으로 나뉜 한 횡단보도는 한 번으로
     return kept.length;
   } catch { return null; }

@@ -148,6 +148,14 @@ for p in out:
     if not any(q["kind"] == p["kind"] and norm(q["name"]) == norm(p["name"]) and dist(q["ll"], p["ll"]) < 150 for q in ded):
         ded.append(p)
 out = ded
+# id가 겹치면(같은 건물의 다른 도서관 등) 뒤에 번호를 붙여 하나뿐이게 한다
+seen = set()
+for p in out:
+    base, n = p["id"], 2
+    while p["id"] in seen:
+        p["id"] = f"{base[:17]}-{n}"
+        n += 1
+    seen.add(p["id"])
 for p in out:
     if not p["dong"] and p["gu"]:
         p["dong"] = near_dong(p["ll"], p["gu"])
