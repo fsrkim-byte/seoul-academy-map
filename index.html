@@ -1052,7 +1052,7 @@ const fmtMin = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.f
 const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000 ? 1 : 0) + 'km';
 function clearRoute(){ for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
 // ODsay 호출: 하루 한도가 있으므로 같은 요청은 브라우저에 저장해 두고 다시 쓴다(성공한 응답만)
-const odsayPathQ = (f, t) => `searchPubTransPathT?lang=0&SX=${(+f[1]).toFixed(5)}&SY=${(+f[0]).toFixed(5)}&EX=${(+t[1]).toFixed(5)}&EY=${(+t[0]).toFixed(5)}`;
+const odsayPathQ = (f, t) => `searchPubTransPathT?lang=0&SX=${(+f[1]).toFixed(3)}&SY=${(+f[0]).toFixed(3)}&EX=${(+t[1]).toFixed(5)}&EY=${(+t[0]).toFixed(5)}`;   // 출발지는 약 100m 단위로 묶어 재사용
 const odsayCached = (f, t) => { try { const c = JSON.parse(localStorage.getItem('od:' + odsayPathQ(f, t)) || 'null'); return !!c && c.exp > Date.now(); } catch { return false; } };
 async function odsay(q, ttl){
   const key = 'od:' + q;
@@ -1138,6 +1138,7 @@ async function fetchMode(k){
   try {
     if (k === 'traffic'){
       if (!ODSAY_KEY) return set({ err:'nokey' });
+      if (hav(f, t) < 700) return set({ err:'near' });   // 이 거리는 ODsay도 경로 없음(-98)으로 답하므로 호출하지 않는다
       const j = await odsay(odsayPathQ(f, t), 6 * 3600e3);
       if (j.error){ const e0 = Array.isArray(j.error) ? j.error[0] : j.error, code = String(e0?.code ?? ''), m = e0?.message || e0?.msg || '';
         return set({ err: code === '-98' ? 'near' : code === '429' || /quota/i.test(m) ? 'quota' : 'fail', msg:`ODsay ${code} ${m}`.trim() }); }
@@ -1287,10 +1288,12 @@ async function countCrossings(ids){
 }
 async function drawTransit(pa){
   const r0 = rt, f = rt.from.ll, t = rt.a.ll, segs = [];
-  let lanes = [];
-  try { const j = await odsay(`loadLane?mapObject=0:0@${encodeURIComponent(pa.mapObj)}`, 30 * 86400e3); lanes = j.result?.lane || []; } catch {}
+  // 노선 모양은 따로 부르지 않고(ODsay 호출 절약) 검색 결과에 들어 있는 정류장 좌표를 이어서 그린다
+  for (const s of pa.subs) if (s.trafficType !== 3){
+    const st = s.passStopList?.stations || [];
+    segs.push({ line:st.length > 1 ? st.map(x => [+x.y, +x.x]) : [[s.startY, s.startX], [s.endY, s.endX]], color:laneHex(s) });
+  }
   if (rt !== r0) return;
-  for (const ln of lanes) for (const sec of ln.section || []) segs.push({ line:sec.graphPos.map(g => [g.y, g.x]), color:ln.class === 2 ? '#2f6fd6' : '#13804f' });
   // 걷는 구간: 출발→첫 승차, 하차→다음 승차, 마지막 하차→도착
   let prev = f;
   for (const s of pa.subs) if (s.trafficType !== 3){ segs.push({ line:[prev, [s.startY, s.startX]], color:'#5a6a62', dash:true }); prev = [s.endY, s.endX]; }
