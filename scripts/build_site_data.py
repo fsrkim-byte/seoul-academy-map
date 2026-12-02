@@ -29,6 +29,10 @@ for r in rows:
     rec = r[:16] + [ll, kk, 1 if r[0] in place else 0]
     if re.fullmatch(r"0\d{1,2}-?0{3,4}-?0{4}", rec[6] or ""):
         rec[6] = ""
+    if not rec[4]:   # 동이 비어 있으면 주소 괄호나 카카오 지번 주소에서 채운다
+        m = re.search(r"\((\S+?(?:동|가)\d*)[,)]", r[5]) or (kk and re.match(r"서울\S*\s+\S+구\s+(\S+?(?:동|가)\d*)\s", kk["addr"] + " "))
+        if m:
+            rec[4] = m.group(1)
     if not rec[6] and kk and kk["phone"]:
         rec[6] = kk["phone"]
     by_gu.setdefault(r[3], []).append(rec)
@@ -37,8 +41,8 @@ for r in rows:
     g["ok"] += bool(kk)
     g["geo"] += bool(ll)
     g["checked"] += r[0] in place
-    if r[4]:
-        g["dongs"][r[4]] = g["dongs"].get(r[4], 0) + 1
+    if rec[4]:
+        g["dongs"][rec[4]] = g["dongs"].get(rec[4], 0) + 1
 
 os.makedirs(os.path.join(data_dir, "gu"), exist_ok=True)
 for gu, recs in by_gu.items():

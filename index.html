@@ -70,6 +70,9 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
   .hero .inner{gap:10px}
   .logo svg{width:30px;height:30px}
   .sub{font-size:.74rem}
+  .brand{flex-wrap:nowrap;align-items:flex-start}
+  .icon-btn{padding:6px 10px;flex:none}
+  .icon-btn .t-txt{display:none}
   #q{padding:11px 14px 11px 42px;font-size:.95rem}
   .rg-sel select{font-size:.92rem;padding:9px 30px 9px 11px}
   .pt{font-size:.8rem;padding:5px 10px;min-height:34px}
@@ -158,6 +161,20 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1100px){.pin-sheet{max-height:72%}}
 @media (min-width:1101px){.pin-sheet{left:auto;width:380px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
+.map-filters{position:absolute;left:0;right:0;top:0;z-index:8;display:flex;gap:6px;overflow-x:auto;padding:10px 54px 10px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 24px))}
+.map-filters::-webkit-scrollbar{display:none}
+.map-filters .chip{box-shadow:0 2px 8px rgba(0,0,0,.16);flex:none}
+.map-filters .sep{flex:none;width:1px;margin:6px 2px;background:var(--line-2)}
+.map-filters .fb .n{background:var(--ink-2);color:var(--on-ink);border-radius:999px;font-size:.72rem;padding:0 7px;font-weight:700}
+.map-filters .fb[aria-pressed="true"] .n{background:var(--bus);color:#2a1f00}
+@media (min-width:901px){.map-filters .fb{display:none}}
+@media (min-width:1101px){.pin-sheet{top:58px;max-height:calc(100% - 68px)}}
+@media (max-width:1100px){
+  .view-map .summary,.view-map .active-f{display:none}
+  .view-map .mapcol{top:calc(env(safe-area-inset-top,0px) + 58px)}
+  .view-map .mapbox{height:calc(100dvh - 74px - env(safe-area-inset-top,0px));min-height:360px}
+  .view-map .split{gap:0}
+}
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
 .pl{display:flex;flex-direction:column;gap:10px}
 .pl-name{font-family:var(--font-display);font-size:1.12rem;margin:0;line-height:1.35}
@@ -252,7 +269,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
           <p class="sub" id="src">서울시교육청 등록 학원 불러오는 중…</p>
         </div>
       </div>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐ 테마</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span></button>
     </div>
     <label class="searchbox" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -336,6 +353,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
           <div class="mapbox">
             <div id="map"></div>
             <div class="map-msg" id="mapMsg" hidden></div>
+            <div class="map-filters" id="mapF" role="group" aria-label="지도 필터"></div>
             <div class="map-legend" id="mapLegend" hidden></div>
             <div class="pin-sheet" id="pinSheet" hidden></div>
           </div>
@@ -474,6 +492,7 @@ function buildControls(){
 }
 function syncControls(){
   $('#q').value = S.q; $('#sort').value = S.sort; $('#sort2').value = S.sort; $('#okOnly').checked = S.ok; $('#gradeUnknown').checked = S.gradeUnknown;
+  for (const o of document.querySelectorAll('#sort option[value=dist], #sort2 option[value=dist]')) o.textContent = S.scope === 'pt' ? '가까운 순' : '동네별';
   if (document.activeElement !== $('#schoolF')) $('#schoolF').value = S.school;
   const gus = meta.gus;
   $('#gu').innerHTML = (S.scope === 'pt' ? `<option value="">📍 ${esc(baseLabel())} 주변</option>` : '') + `<option value="*">서울 전체 (${meta.total.toLocaleString()})</option>` +
@@ -495,8 +514,25 @@ function syncControls(){
   $('#subjects').replaceChildren(...meta.subjects.map(s => chip(s, S.subjects.includes(s), () => { toggleIn(S.subjects, s); update(); }, { dot:sc(s) })));
   $('#grades').replaceChildren(...meta.grades.map(g => chip(GL[g] || g, S.grades.includes(g), () => { toggleIn(S.grades, g); update(); })));
   $('#types').replaceChildren(...['학원','교습소'].map(t => chip(t, S.types.includes(t), () => { toggleIn(S.types, t); update(); })));
+  renderMapFilters();
   $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav);
   $('#fN').textContent = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
+}
+
+function renderMapFilters(){
+  const el = $('#mapF'); if (!el) return;
+  const nF = S.subjects.length + S.grades.length + S.types.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
+  const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'chip fb'; fb.setAttribute('aria-pressed', nF > 0);
+  fb.innerHTML = `조건 <span class="n">${nF}</span>`; fb.addEventListener('click', () => $('#filters').classList.add('open'));
+  const sep = () => { const d = document.createElement('span'); d.className = 'sep'; return d; };
+  const items = [fb,
+    chip('✓ 운영 확인', S.ok, () => { S.ok = !S.ok; update(); }),
+    chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
+    chip('★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }), sep(),
+    ...meta.grades.map(g => chip(GL[g] || g, S.grades.includes(g), () => { toggleIn(S.grades, g); update(); })), sep(),
+    ...meta.subjects.map(x => chip(x, S.subjects.includes(x), () => { toggleIn(S.subjects, x); update(); }, { dot:sc(x) }))];
+  if (S.school) items.splice(4, 0, chip(`내신 ${S.school} ×`, true, () => { S.school = ''; update(); }));
+  const x = el.scrollLeft; el.replaceChildren(...items); el.scrollLeft = x;
 }
 
 /* ---------- filter ---------- */
@@ -524,7 +560,7 @@ function filtered(){
   const cmp = { dist:(x,y) => (x._d ?? 1e9) - (y._d ?? 1e9) || (x.dong||'').localeCompare(y.dong||'','ko') || byName(x,y), name:byName, cap:(x,y) => y.cap - x.cap, new:(x,y) => y.reg.localeCompare(x.reg) }[S.sort];
   return out.sort(cmp);
 }
-const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : `<span class="dist">${esc(a.gu)} ${esc(a.dong || '')}</span>`;
+const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : (S.scope === 'gu' ? (a.dong ? `<span class="dist">${esc(a.dong)}</span>` : '') : `<span class="dist">${esc(a.gu)}${a.dong ? ' ' + esc(a.dong) : ''}</span>`);
 const okBadge = a => a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
   : a.checked ? '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'
   : '<span class="badge b-pend" title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
@@ -619,7 +655,7 @@ function cardHTML(a){
         ${okBadge(a)}
         <span class="badge b-type">${esc(a.type)}</span>
         ${bus ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}
-        ${distHTML(a)}${a.cap ? `<span>· 정원 ${a.cap}명</span>` : ''}
+        ${distHTML(a)}${a.cap ? `<span class="cap">정원 ${a.cap}명</span>` : ''}
       </div>
     </div>
     ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s => `<span class="tag"><span class="dot" style="background:${sc(s)}"></span>${esc(s)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
@@ -721,7 +757,8 @@ function setView(v, init){
   S.view = v; store.set('seoul-filters', S);
   $('#vList').setAttribute('aria-pressed', v === 'list'); $('#vMap').setAttribute('aria-pressed', v === 'map');
   $('#mainEl').classList.toggle('view-map', v === 'map');
-  if (v === 'map') mapRefresh(true); else if (!init) $('#pinSheet').hidden = true;
+  if (v === 'map'){ mapRefresh(true); if (!init && matchMedia('(max-width:1100px)').matches){ const t = $('#mainEl').getBoundingClientRect().top + scrollY - $('.toolbar').offsetHeight; if (scrollY < t) scrollTo({ top:t, behavior:'smooth' }); } }
+  else if (!init) $('#pinSheet').hidden = true;
 }
 function mapMessage(html){ const m = $('#mapMsg'); m.hidden = !html; m.innerHTML = html ? `<div>${html}</div>` : ''; }
 function loadKakao(){
