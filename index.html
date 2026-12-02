@@ -454,6 +454,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
 :root[data-theme="dark"] .rt-tl .rhint span.door{background:#4a3a14;color:#ffd98a}:root[data-theme="dark"] .rt-tl .rhint span.exit{background:#123a28;color:#9be3bd}:root[data-theme="dark"] .rt-tl .rhint span.xw{background:#252c3b;color:#c7d2ec}
 .rt-xw{display:inline-flex;gap:4px;align-items:center}
 .rt-from .btn{padding-left:10px;padding-right:10px;white-space:nowrap}
+.gps-i{vertical-align:-3px;margin-right:4px;flex:none}
 .pick-bar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translateX(-50%);z-index:45;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:9px 10px 9px 16px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:.9rem;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
 .pick-bar button{border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:999px;padding:5px 11px;font-weight:700;cursor:pointer}
 body.pc .pick-bar{left:calc(472px + (100vw - 472px) / 2)}
@@ -658,6 +659,7 @@ const KIND_HEX = { '학원':'#1d8a5f', '교습소':'#13a37a', '도서관':'#2f6f
 const SUBJ = () => (meta?.subjects || []).filter(x => x !== '독서실');
 const PT_HEX = { '대치동':'#d6455d', '목동':'#2f6fd6', '중계동':'#8a4fd1', '반포동':'#d17a1f', 'me':'#13804f', 'map':'#0e8fa3' };
 const SEOUL = [37.5665, 126.978];
+const GPS_I = '<svg class="gps-i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const GL = { '유아':'유아','초등저':'초등 저학년','초등고':'초등 고학년','중등':'중학생','고등':'고등학생','성인':'재수·성인' };
 const fmtDate = d => d && d.length >= 8 ? `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}` : (d || '-');
 const fmtM = m => m >= 1000 ? (m/1000).toFixed(1) + 'km' : m + 'm';
@@ -803,7 +805,7 @@ function syncControls(){
   for (const k of [...Object.keys(meta.presets), 'me']){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pt';
     b.setAttribute('aria-pressed', S.scope === 'pt' && S.pt === k);
-    b.innerHTML = k === 'me' ? '📍 내 위치' : `<i style="background:${PT_HEX[k] || '#888'}"></i>${esc(k)}`;
+    b.innerHTML = k === 'me' ? GPS_I + '내 위치' : `<i style="background:${PT_HEX[k] || '#888'}"></i>${esc(k)}`;
     b.addEventListener('click', () => setPoint(k)); pts.append(b);
   }
   $('#subjects').replaceChildren(...SUBJ().map(s => chip(s, S.subjects.includes(s), () => { toggleIn(S.subjects, s); update(); }, { dot:sc(s) })));
@@ -1055,25 +1057,37 @@ const RT_MODES = { traffic:{ icon:'🚇', label:'대중교통' }, car:{ icon:'�
 let rt = null, rtObjs = [];
 const fmtMin = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ' ' + m%60 + '분' : ''}` : `${m}분`; };
 const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000 ? 1 : 0) + 'km';
-function clearRoute(){ endPick(); for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
+function clearRoute(){ endPick(); removePin(); for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
 // 지도에서 출발지 고르기: 버튼을 누른 뒤 지도를 한 번 누르면 그 자리가 출발지가 된다
+// 직접 선택: 지도에 출발 핀을 놓고, 끌어다 놓거나 지도를 누른 곳이 출발지가 된다. 핀은 남아 있어 다시 끌면 출발지가 바뀐다
+const PIN_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="56" viewBox="0 0 44 56"><path d="M22 54S3 37 3 23a19 19 0 0 1 38 0c0 14-19 31-19 31z" fill="#2f6fd6" stroke="#fff" stroke-width="3"/><text x="22" y="28" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="800" fill="#fff">출발</text></svg>');
 function startPick(){
   if (!map || !rt) return toast('지도가 준비되면 고를 수 있습니다');
-  if (rt.picking) return endPick();
-  rt.picking = true; document.body.classList.add('picking'); $('#rtPick')?.setAttribute('aria-pressed', 'true');
-  const bar = document.createElement('div'); bar.className = 'pick-bar'; bar.id = 'pickBar';
-  bar.innerHTML = '📍 지도를 눌러 출발지를 고르세요 <button type="button">취소</button>';
-  bar.querySelector('button').onclick = endPick; document.body.append(bar);
+  if (rt.picking) return endPick(true);
   if (isMob() && S.view === 'map') setSnap('peek');
+  rt.picking = true; document.body.classList.add('picking'); $('#rtPick')?.setAttribute('aria-pressed', 'true');
+  const K = kakao.maps;
+  if (!rt.pin){
+    const c = map.getCenter();
+    rt.pin = new K.Marker({ position:c, draggable:true, zIndex:30,
+      image:new K.MarkerImage(PIN_SRC, new K.Size(44, 56), { offset:new K.Point(22, 54) }) });
+    K.event.addListener(rt.pin, 'dragend', () => { const q = rt?.pin?.getPosition(); if (q) pickAt([q.getLat(), q.getLng()]); });
+  }
+  rt.pin.setMap(map);
+  const bar = document.createElement('div'); bar.className = 'pick-bar'; bar.id = 'pickBar';
+  bar.innerHTML = '📍 출발 핀을 끌어다 놓거나 지도를 누르세요 <button type="button">취소</button>';
+  bar.querySelector('button').onclick = () => endPick(true); document.body.append(bar);
 }
-function endPick(){
-  if (rt) rt.picking = false;
+function endPick(cancel){
+  if (rt){ rt.picking = false; if (cancel && rt.pin && !rt.from?.pin){ rt.pin.setMap(null); rt.pin = null; } }
   document.body.classList.remove('picking'); $('#pickBar')?.remove(); $('#rtPick')?.setAttribute('aria-pressed', 'false');
 }
+function removePin(){ if (rt?.pin){ rt.pin.setMap(null); rt.pin = null; } }
 function pickAt(ll){
   const r0 = rt; endPick();
+  if (rt?.pin) rt.pin.setPosition(new kakao.maps.LatLng(ll[0], ll[1]));
   if (isMob() && S.view === 'map') setSnap('half');
-  const done = name => { if (rt === r0) setFrom(name || '지도에서 고른 곳', ll); };
+  const done = name => { if (rt === r0) setFrom(name || '직접 고른 곳', ll, true); };
   const G = window.kakao?.maps?.services?.Geocoder;
   if (!G) return done();
   try {
@@ -1115,7 +1129,7 @@ function routePanel(a){
   const p = sheetOpen('half'); sheetMode = 'route'; syncRail();
   const quick = Object.keys(meta.presets || {}).map(k => `<button type="button" class="chip" data-from="${esc(k)}">${esc(k)}</button>`).join('');
   p.innerHTML = `<header><h3 class="rt-h">길찾기 <span>→ ${esc(rt.dest)}</span></h3><button class="btn" type="button" id="rtClose">닫기</button></header>
-    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe">📍 내 위치</button><button class="btn" type="button" id="rtPick" aria-pressed="false">🗺️ 직접 선택</button></div>
+    <div class="rt-from"><span class="rt-badge s">출발</span><input id="rtFrom" type="search" enterkeyhint="search" placeholder="출발지 검색 (역·건물·주소)" autocomplete="off"><button class="btn" type="button" id="rtMe"><svg class="gps-i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>내 위치</button><button class="btn" type="button" id="rtPick" aria-pressed="false">🗺️ 직접 선택</button></div>
     <div class="rt-res" id="rtRes" hidden></div>
     <div class="chips rt-quick" id="rtQuick">${quick}</div>
     <div class="rt-tabs" id="rtTabs">${Object.entries(RT_MODES).map(([k, m]) => `<button type="button" data-mode="${k}" aria-pressed="false" aria-label="${m.label}"><span>${m.icon}</span><small id="rtT-${k}">${m.label}</small></button>`).join('')}</div>
@@ -1155,9 +1169,10 @@ function searchFrom(q, pickFirst){
     new S2.Geocoder().addressSearch(q, (d2, st2) => show(st2 === S2.Status.OK ? d2.map(d => ({ name:d.address_name, addr:d.road_address?.address_name || '', ll:[+d.y, +d.x] })) : []));
   }, { location:new kakao.maps.LatLng(ll[0], ll[1]), sort:kakao.maps.services.SortBy.ACCURACY });
 }
-function setFrom(name, ll){
+function setFrom(name, ll, byPin){
   if (!rt || !ll) return;
-  rt.from = { name, ll }; rt.res = {}; rt.pick = 0;
+  if (!byPin){ endPick(); removePin(); }   // 검색·내 위치·바로가기로 정하면 직접 선택 핀은 치운다
+  rt.from = { name, ll, pin:!!byPin }; rt.res = {}; rt.pick = 0;
   $('#rtFrom').value = name; $('#rtRes').hidden = true; $('#rtFrom').blur(); $('#rtQuick').hidden = true;
   document.querySelectorAll('#rtQuick [data-from]').forEach(b => b.setAttribute('aria-pressed', b.dataset.from === name));
   const d = hav(ll, rt.a.ll);
@@ -1351,7 +1366,7 @@ function drawRoute(segs){
     const pl = new K.Polyline({ path, strokeWeight:sg.dash ? 4 : 6, strokeColor:sg.color, strokeOpacity:.95, strokeStyle:sg.dash ? 'shortdash' : 'solid' });
     pl.setMap(map); rtObjs.push(pl);
   }
-  for (const [ll, cls, txt] of [[rt.from.ll, 's', '출발'], [rt.a.ll, 'e', '도착']]){
+  for (const [ll, cls, txt] of [rt.pin ? null : [rt.from.ll, 's', '출발'], [rt.a.ll, 'e', '도착']].filter(Boolean)){   // 직접 선택 핀이 있으면 그 핀이 출발 표시
     const el = document.createElement('div'); el.className = 'rt-pin ' + cls; el.textContent = txt;
     const o = new K.CustomOverlay({ position:new K.LatLng(ll[0], ll[1]), content:el, yAnchor:1.2, zIndex:20 }); o.setMap(map); rtObjs.push(o);
     bounds.extend(new K.LatLng(ll[0], ll[1]));
