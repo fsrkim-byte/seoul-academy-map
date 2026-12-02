@@ -157,6 +157,8 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .map-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--surface-2);z-index:7}
 .map-msg div{max-width:440px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .map-msg h3{font-family:var(--font-display);margin:0;font-size:1.1rem}
+.here-btn{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:8;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.2);border-radius:999px;font-weight:700;color:var(--ink-2)}
+.hint{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;font-size:.86rem;color:var(--muted);margin-bottom:12px}
 .map-legend{position:absolute;left:10px;bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.76rem;color:var(--muted);box-shadow:var(--shadow);z-index:5}
 .pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1100px){.pin-sheet{max-height:72%}}
@@ -355,6 +357,7 @@ footer{color:var(--muted);font-size:.78rem;padding-bottom:32px;display:flex;flex
             <div class="map-msg" id="mapMsg" hidden></div>
             <div class="map-filters" id="mapF" role="group" aria-label="지도 필터"></div>
             <div class="map-legend" id="mapLegend" hidden></div>
+            <button class="btn here-btn" id="hereBtn" type="button" hidden>↻ 이 지역에서 찾기</button>
             <div class="pin-sheet" id="pinSheet" hidden></div>
           </div>
         </div>
@@ -383,7 +386,7 @@ const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v == nu
 const PAGE = 40;
 const SUBJ_COLOR = { '영어':'--s1','수학':'--s2','국어':'--s3','과학':'--s6','사회·역사':'--s8','논술·독서':'--s4','코딩·컴퓨터':'--s6','제2외국어':'--s1','음악':'--s7','미술':'--s5','체육·무용':'--s5','입시·컨설팅':'--s4','독서실':'--s8','직업·자격':'--s8','보습(종합)':'--s3' };
 const sc = s => `var(${SUBJ_COLOR[s] || '--s8'})`;
-const PT_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1', 'me':'#13804f' };
+const PT_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1', 'me':'#13804f', 'map':'#0e8fa3' };
 const SEOUL = [37.5665, 126.978];
 const GL = { '유아':'유아','초등저':'초등 저학년','초등고':'초등 고학년','중등':'중학생','고등':'고등학생','성인':'재수·성인' };
 const fmtDate = d => d && d.length >= 8 ? `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}` : (d || '-');
@@ -399,7 +402,7 @@ $('#themeBtn').addEventListener('click', () => {
 const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'은행사거리', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, school:'', sort:'dist', view:'list' };
 const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
 let S = fresh(store.get('seoul-filters', {}));
-if (S.scope === 'pt' && S.pt === 'me') S.pt = '은행사거리';
+if (S.scope === 'pt' && (S.pt === 'me' || (S.pt === 'map' && !S.mp))) S.pt = '은행사거리';
 let favs = new Set(store.get('favs', []));
 let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [], me = null, scopeTok = 0;
 const GU = new Map();
@@ -425,8 +428,8 @@ async function load(){
   fetch('data/schools.json').then(r => r.json()).then(list => { $('#schoolList').innerHTML = [...new Set(list.map(x => sn(x[0])))].map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
   await refreshScope();
 }
-function basePoint(){ return S.scope === 'pt' ? (S.pt === 'me' ? me : meta.presets[S.pt]) : null; }
-const baseLabel = () => S.pt === 'me' ? '내 위치' : S.pt;
+function basePoint(){ return S.scope === 'pt' ? (S.pt === 'me' ? me : S.pt === 'map' ? S.mp : meta.presets[S.pt]) : null; }
+const baseLabel = () => S.pt === 'me' ? '내 위치' : S.pt === 'map' ? '지도 중심' : S.pt;
 function scopeGus(){
   if (S.scope === 'all') return Object.keys(meta.gus);
   if (S.scope === 'gu') return [S.gu];
@@ -575,11 +578,13 @@ function render(reset, refit){
   $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>운영 확인 ${okN.toLocaleString()}</small>`;
   renderSummary(); renderActive();
   const list = $('#list');
+  const wide = S.q.trim() && S.scope !== 'all';
+  const hint = wide ? `<div class="hint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았습니다. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
   if (!current.length){
-    list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
+    list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.${wide ? `<br><br><button type="button" class="btn primary" data-scope="all">서울 전체에서 「${esc(S.q.trim())}」 찾기</button>` : '<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.'}${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}${S.school ? '<br><br>내신 대비 학교는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
     $('#moreBtn').hidden = true;
   } else {
-    list.innerHTML = `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
+    list.innerHTML = hint + `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
     $('#moreBtn').hidden = current.length <= shown;
     $('#moreBtn').textContent = `더 보기 · 남은 ${(current.length - shown).toLocaleString()}곳`;
   }
@@ -594,6 +599,7 @@ function renderSummary(){
   $('#sumTitle').textContent = `${scopeLabel()} · 과목별 학원 수`;
   $('#bars').innerHTML = top.map(([s,v]) => `<button type="button" class="bar" data-s="${esc(s)}" aria-pressed="${S.subjects.includes(s)}"><span>${esc(s)}</span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%;background:${sc(s)}"></i></span><span class="v">${v}</span></button>`).join('');
 }
+$('#list').addEventListener('click', e => { if (e.target.closest('[data-scope="all"]')){ S.scope = 'all'; refreshScope(); } });
 $('#bars').addEventListener('click', e => { const b = e.target.closest('.bar'); if (b){ toggleIn(S.subjects, b.dataset.s); update(); } });
 function renderActive(){
   const f = [];
@@ -786,7 +792,13 @@ async function mapRefresh(refit){
     const c = base || meta.gus[S.gu]?.center || SEOUL;
     map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    K.event.addListener(map, 'idle', drawMarkers);
+    K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); });
+    $('#hereBtn').addEventListener('click', () => {
+      const c = map.getCenter(), lv = map.getLevel();
+      S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)];
+      S.r = lv <= 4 ? 500 : lv === 5 ? 1000 : lv === 6 ? 2000 : 3000;
+      $('#hereBtn').hidden = true; refreshScope();
+    });
     refit = true;
   }
   map.relayout();
@@ -807,6 +819,14 @@ async function mapRefresh(refit){
   }
   if (current.length && !current.some(a => a.ll)) mapMessage('<h3>이 지역은 지도 준비 중입니다</h3><p class="note">학원 위치를 확인하는 중이라 아직 지도에 표시할 수 없습니다. 목록에서 먼저 확인해 주세요.</p><button class="btn" type="button" onclick="document.getElementById(\'vList\').click()">목록으로 보기</button>');
   drawMarkers();
+}
+function checkHere(){
+  const btn = $('#hereBtn'); if (!map) return;
+  const c = map.getCenter(), pt = [c.getLat(), c.getLng()], base = basePoint();
+  let away = false;
+  if (S.scope === 'pt' && base) away = hav(pt, base) > Math.max(400, S.r * 0.6);
+  else if (S.scope === 'gu'){ let best = null, bd = 1e12; for (const [k, g] of Object.entries(meta.gus)) if (g.center){ const d = hav(pt, g.center); if (d < bd){ bd = d; best = k; } } away = best !== S.gu; }
+  btn.hidden = !away || map.getLevel() > 8;
 }
 function drawMarkers(){
   if (!map) return;
