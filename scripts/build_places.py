@@ -1,0 +1,173 @@
+"""도서관·스터디카페를 사이트용 구별 파일로 만든다.
+
+사용법: python3 build_places.py DATA_DIR
+  입력: DATA_DIR/raw/libraries_all.json (전국도서관표준데이터, fetch_libraries.py)
+        DATA_DIR/raw/kakao_도서관.json, DATA_DIR/raw/kakao_스터디카페.json (collect_places.py)
+        DATA_DIR/cache_place.json (학원과 같은 카카오 장소는 스터디카페 목록에서 뺀다)
+        DATA_DIR/gu/*.json (동 이름을 못 구한 도서관은 가장 가까운 학원의 동을 쓴다)
+  결과: DATA_DIR/places/<구>.json, DATA_DIR/places/summary.json
+
+도서관 운영 주체 구분
+  국립: 이름에 국립·국회
+  시립: 서울도서관, 서울시교육청 소속 도서관·평생학습관
+  구립: 구청·구 문화재단·구 시설공단 등이 운영하거나, 카카오 분류가 국공립도서관인 곳, 'OO동 작은도서관'처럼 동 이름을 단 곳
+  사립: 그 밖의 작은도서관(아파트·교회·법인·개인 등)
+"""
+import json, math, os, re, sys, glob, difflib
+
+D = sys.argv[1]
+J = lambda p: json.load(open(os.path.join(D, p))) if os.path.exists(os.path.join(D, p)) else {}
+
+EDU = {"강남도서관", "강동도서관", "강서도서관", "개포도서관", "고덕학습관", "고덕평생학습관", "고척도서관", "구로도서관", "남산도서관",
+       "노원평생학습관", "도봉도서관", "동대문도서관", "동작도서관", "마포평생학습관", "서대문도서관", "송파도서관", "양천도서관",
+       "영등포평생학습관", "용산도서관", "정독도서관", "종로도서관", "서울시교육청어린이도서관", "서울특별시교육청어린이도서관", "마포평생학습관아현분관"}
+EXCLUDE = re.compile(r"대학|학교|초등|중학|고등|연구|병원|법원|기업|회사|주식회사|사내|본사")
+GU_OP = re.compile(r"구청|구립|문화재단|시설관리공단|도시관리공단|구시설|문화원|주민센터|구\s*도서관|구립도서관|자치회관")
+
+
+def dist(a, b):
+    return math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 88000)
+
+
+def norm(s):
+    return re.sub(r"[^0-9a-z가-힣]", "", re.sub(r"\(.*?\)", "", s.lower())).replace("서울특별시", "").replace("서울시", "")
+
+
+def lib_type(name, op="", kcat="", se=""):
+    n = name.replace(" ", "")
+    if re.search(r"국립|국회도서관", n) or "국립" in op:
+        return "국립"
+    if n in EDU or any(n.startswith(e) for e in EDU if len(e) > 5) or "교육청" in op or "교육청" in n or n.startswith("서울도서관") or "시립" in n \
+            or op.replace(" ", "") in ("서울특별시", "서울특별시청", "서울시"):
+        return "시립"
+    if "구립" in n or GU_OP.search(op) or re.search(r"구청|^\S+구\s", name):
+        return "구립"
+    if se in ("공공도서관", "어린이도서관") or kcat.endswith("국공립도서관"):
+        return "구립"
+    if re.search(r"(동|가)\d*\s*작은도서관$|주민센터|자치회관|구\s*작은도서관", name):
+        return "구립"
+    return "사립"
+
+
+def addr_parts(addr):
+    m = re.match(r"서울\S*\s+(\S+구)\s+(\S+?(?:동|가)\d*)\s", addr + " ")
+    return (m.group(1), m.group(2)) if m else (re.match(r"서울\S*\s+(\S+구)", addr).group(1) if re.match(r"서울\S*\s+(\S+구)", addr) else "", "")
+
+
+# 학원 좌표·동 (동 이름 보충용)
+acad = []
+for f in glob.glob(os.path.join(D, "gu", "*.json")):
+    for r in json.load(open(f)):
+        if r[16] and r[4]:
+            acad.append((r[16], r[3], r[4]))
+
+
+def near_dong(ll, gu):
+    best, bd = "", 600
+    for a, g, d in acad:
+        if g == gu and abs(a[0] - ll[0]) < 0.006 and abs(a[1] - ll[1]) < 0.007:
+            x = dist(a, ll)
+            if x < bd:
+                best, bd = d, x
+    return best
+
+
+def hhmm(a, b):
+    a, b = (a or "").strip(), (b or "").strip()
+    return f"{a}~{b}" if a and b and a != "00:00" and a != b else ""
+
+
+out = []
+# 1) 카카오 도서관
+kl = J("raw/kakao_도서관.json")
+klibs = []
+for v in kl.values():
+    if "학습시설 > 도서관" not in v["category_name"] or not v["address_name"].startswith("서울") or EXCLUDE.search(v["place_name"]):
+        continue
+    klibs.append(v)
+
+# 2) 표준데이터(서울) — 카카오와 같은 곳은 합친다
+std = [x for x in (J("raw/libraries_all.json").get("rows") or []) if x["CTPRVN_NM"].startswith("서울") and x["LBRRY_SE"] != "학교도서관"]
+used = set()
+for x in std:
+    try:
+        ll = [round(float(x["LATITUDE"]), 6), round(float(x["LONGITUDE"]), 6)]
+    except ValueError:
+        continue
+    nm = x["LBRRY_NM"].strip()
+    match = None
+    for v in klibs:
+        if v["id"] in used:
+            continue
+        kll = (float(v["y"]), float(v["x"]))
+        if dist(ll, kll) < 250 and (difflib.SequenceMatcher(None, norm(nm), norm(v["place_name"])).ratio() >= 0.6
+                                    or (x["PHONE_NUMBER"] and re.sub(r"\D", "", x["PHONE_NUMBER"]) == re.sub(r"\D", "", v["phone"]))):
+            match = v
+            break
+    if match:
+        used.add(match["id"])
+    gu = (x["SIGNGU_NM"].split() or [""])[-1] or addr_parts(x["RDNMADR"])[0]
+    dong = addr_parts(match["address_name"])[1] if match else ""
+    hours = " · ".join(t for t in (
+        ("평일 " + hhmm(x["WEEKDAY_OPER_OPEN_HHMM"], x["WEEKDAY_OPER_COLSE_HHMM"])) if hhmm(x["WEEKDAY_OPER_OPEN_HHMM"], x["WEEKDAY_OPER_COLSE_HHMM"]) else "",
+        ("토 " + hhmm(x["SAT_OPER_OPER_OPEN_HHMM"], x["SAT_OPER_CLOSE_HHMM"])) if hhmm(x["SAT_OPER_OPER_OPEN_HHMM"], x["SAT_OPER_CLOSE_HHMM"]) else "",
+        ("공휴일 " + hhmm(x["HOLIDAY_OPER_OPEN_HHMM"], x["HOLIDAY_CLOSE_OPEN_HHMM"])) if hhmm(x["HOLIDAY_OPER_OPEN_HHMM"], x["HOLIDAY_CLOSE_OPEN_HHMM"]) else "") if t)
+    info = {k: v for k, v in {"hours": hours, "close": x["CLOSE_DAY"].strip(), "seats": x["SEAT_CO"] if x["SEAT_CO"] not in ("", "0") else "",
+                              "books": x["BOOK_CO"] if x["BOOK_CO"] not in ("", "0") else "", "op": x["OPER_INSTITUTION_NM"].strip(),
+                              "web": x["HOMEPAGE_URL"].strip(), "cat": x["LBRRY_SE"]}.items() if v}
+    out.append({"id": ("L" + match["id"]) if match else ("LS" + re.sub(r"\D", "", f"{ll[0]:.5f}{ll[1]:.5f}")[-12:]), "kind": "도서관",
+                "sub": lib_type(nm, x["OPER_INSTITUTION_NM"], match["category_name"] if match else "", x["LBRRY_SE"]),
+                "name": nm, "gu": gu, "dong": dong, "addr": x["RDNMADR"].replace("서울특별시 ", ""),
+                "tel": x["PHONE_NUMBER"].strip() or (match["phone"] if match else ""), "ll": ll, "info": info, "src": "std"})
+
+for v in klibs:
+    if v["id"] in used:
+        continue
+    gu, dong = addr_parts(v["address_name"])
+    out.append({"id": "L" + v["id"], "kind": "도서관", "sub": lib_type(v["place_name"], kcat=v["category_name"]), "name": v["place_name"],
+                "gu": gu, "dong": dong, "addr": (v["road_address_name"] or v["address_name"]).replace("서울 ", "", 1), "tel": v["phone"],
+                "ll": [round(float(v["y"]), 6), round(float(v["x"]), 6)], "info": {"cat": v["category_name"].split(" > ")[-1]}, "src": "kakao"})
+
+# 3) 스터디카페 — 교육청에 독서실로 등록돼 학원 목록에 이미 있는 곳은 뺀다
+acad_ids = {v.get("id") for v in J("cache_place.json").values() if v.get("id")}
+for v in J("raw/kakao_스터디카페.json").values():
+    cat = v["category_name"]
+    if not v["address_name"].startswith("서울") or v["id"] in acad_ids:
+        continue
+    if "스터디카페" not in cat and not ("독서실" in cat and re.search(r"스터디", v["place_name"])):
+        continue
+    gu, dong = addr_parts(v["address_name"])
+    out.append({"id": "C" + v["id"], "kind": "스터디카페", "sub": "", "name": v["place_name"], "gu": gu, "dong": dong,
+                "addr": (v["road_address_name"] or v["address_name"]).replace("서울 ", "", 1), "tel": v["phone"],
+                "ll": [round(float(v["y"]), 6), round(float(v["x"]), 6)], "info": {"cat": cat.split(" > ")[-1]}, "src": "kakao"})
+
+# 문 열기 전(예정)·운영 안 하는 곳은 빼고, 같은 도서관의 자료실별 중복은 하나로
+out = [p for p in out if not re.search(r"예정\)|미운영|폐관|휴관중", p["name"])]
+ded = []
+for p in out:
+    if not any(q["kind"] == p["kind"] and norm(q["name"]) == norm(p["name"]) and dist(q["ll"], p["ll"]) < 150 for q in ded):
+        ded.append(p)
+out = ded
+for p in out:
+    if not p["dong"] and p["gu"]:
+        p["dong"] = near_dong(p["ll"], p["gu"])
+
+by_gu = {}
+for p in out:
+    if p["gu"].endswith("구"):
+        by_gu.setdefault(p["gu"], []).append(p)
+os.makedirs(os.path.join(D, "places"), exist_ok=True)
+for f in glob.glob(os.path.join(D, "places", "*.json")):
+    os.remove(f)
+summary = {"도서관": {}, "스터디카페": 0}
+for gu, ps in by_gu.items():
+    ps.sort(key=lambda p: (p["kind"], p["name"]))
+    with open(os.path.join(D, "places", gu + ".json"), "w") as f:
+        f.write("[\n" + ",\n".join(json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in ps) + "\n]\n")
+    for p in ps:
+        if p["kind"] == "도서관":
+            summary["도서관"][p["sub"]] = summary["도서관"].get(p["sub"], 0) + 1
+        else:
+            summary["스터디카페"] += 1
+json.dump(summary, open(os.path.join(D, "places", "summary.json"), "w"), ensure_ascii=False)
+print("도서관", sum(summary["도서관"].values()), summary["도서관"], "· 스터디카페", summary["스터디카페"], "· 구", len(by_gu))

@@ -1,3 +1,4 @@
 data/cache_building.json
 *.tmp
 logs/
+data/raw/

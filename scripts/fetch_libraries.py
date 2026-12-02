@@ -15,14 +15,14 @@ def get(url, tries=6):
     raise SystemExit("다운로드 실패")
 
 
-h = get(f"{BASE}columList.json?pk={PK}&ext=JSON")
+h = get(f"{BASE}columList.json?pk={PK}&ext=CSV")
 tv = h["tableVO"]
 cols = [c["columCode"] for c in h["columList"]]
 names = [c["columNm"] for c in h["columList"]]
 print("total", h["totalCount"], names, file=sys.stderr)
-recs, page = [], 0
+recs, page = [], 1
 while len(recs) < h["totalCount"]:
-    q = urllib.parse.urlencode({"publicDataPk": PK, "svcTableNm": tv["svcTableNm"], "perPage": 10000, "page": page,
+    q = urllib.parse.urlencode({"publicDataPk": PK, "svcTableNm": tv["svcTableNm"], "perPage": 10000, "page": page, "totalCount": h["totalCount"],
                                 "colNmList": tv["colNmList"]}, doseq=True)
     d = get(f"{BASE}standard.json?{q}")
     rows = d if isinstance(d, list) else d.get("data") or d.get("records") or d.get("list") or []
