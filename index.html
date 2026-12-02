@@ -154,8 +154,17 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .map-msg h3{font-family:var(--font-display);margin:0;font-size:1.1rem}
 .map-legend{position:absolute;left:10px;bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.76rem;color:var(--muted);box-shadow:var(--shadow);z-index:5}
 .pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
-@media (min-width:1101px){.pin-sheet{left:auto;width:340px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
+@media (max-width:1100px){.pin-sheet{max-height:72%}}
+@media (min-width:1101px){.pin-sheet{left:auto;width:380px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
+.pl{display:flex;flex-direction:column;gap:10px}
+.pl-name{font-family:var(--font-display);font-size:1.12rem;margin:0;line-height:1.35}
+.pl-sec{display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.pl-h{font-size:.76rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+.pl-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pl-actions .btn{min-height:42px;white-space:normal;text-align:center}
+.pl-actions .kakao{grid-column:1/-1}
+.btn.kakao{background:#fee500;border-color:#fee500;color:#191600;font-weight:700}
 .pin-sheet h3{margin:0;font-size:.95rem;font-family:var(--font-display)}
 .pin-item{border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:8px 0 4px;cursor:pointer;display:flex;flex-direction:column;gap:2px;width:100%}
 .pin-item b{font-size:.92rem}
@@ -566,6 +575,7 @@ document.addEventListener('click', e => {
   else if (act === 'edit') openEdit(a);
   else if (act === 'map'){ setView('map'); focusOnMap(a); }
   else if (act === 'card') showCard(a);
+  else if (act === 'place') showPlace(a);
 });
 function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 function showCard(a){
@@ -699,23 +709,76 @@ function drawMarkers(){
   }
   for (const [k, list] of bld){
     const bus = list.some(a => notes.get(a.id)?.shuttle === 'Y');
-    const label = list.length > 1 ? `${list.length}곳` : (list[0].name.length > 9 ? list[0].name.slice(0, 9) + '…' : list[0].name);
+    const nm = list[0].kakao?.name || list[0].name;
+    const label = list.length > 1 ? `${list.length}곳` : (nm.length > 9 ? nm.slice(0, 9) + '…' : nm);
     const el = document.createElement('div'); el.className = `mk${bus ? ' bus' : ''}${k === selKey ? ' sel' : ''}`;
     const b = document.createElement('b'); b.textContent = label; el.append(b, document.createElement('i'));
     el.addEventListener('click', () => { selKey = k; openPin(list); drawMarkers(); });
     overlays.push(new K.CustomOverlay({ map, position:new K.LatLng(list[0].ll[0], list[0].ll[1]), content:el, yAnchor:1, zIndex: k === selKey ? 10 : (bus ? 8 : 6) }));
   }
 }
+let pinList = null;
+function pinItems(list){
+  return list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="place" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : ' <span class="badge b-warn">확인 필요</span>'}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
+}
 function openPin(list){
-  const p = $('#pinSheet'); p.hidden = false;
-  p.innerHTML = `<header><div><h3>${esc(list[0].addr.split(' ').slice(0, 3).join(' '))}</h3><span class="note">이 건물 학원 ${list.length}곳</span></div><button class="btn" type="button" id="pinClose">닫기</button></header>` +
-    list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="card" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : ' <span class="badge b-warn">확인 필요</span>'}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
-  $('#pinClose').onclick = () => { p.hidden = true; selKey = null; drawMarkers(); };
+  pinList = list;
+  if (list.length === 1) return showPlace(list[0]);
+  const p = $('#pinSheet'); p.hidden = false; p.scrollTop = 0;
+  p.innerHTML = `<header><div><h3>${esc(list[0].addr.split(' ').slice(0, 3).join(' '))}</h3><span class="note">이 건물 학원 ${list.length}곳 · 눌러서 카카오맵 정보 보기</span></div><button class="btn" type="button" id="pinClose">닫기</button></header>` + pinItems(list);
+  $('#pinClose').onclick = closePin;
+}
+function closePin(){ $('#pinSheet').hidden = true; selKey = null; pinList = null; drawMarkers(); }
+function showPlace(a){
+  const p = $('#pinSheet'); p.hidden = false; p.scrollTop = 0;
+  const k = a.kakao, n = notes.get(a.id) || {};
+  const tel = (k && k.phone) || a.tel;
+  const cat = k?.cat ? k.cat.split('>').map(x => x.trim()).slice(-2).join(' · ') : '';
+  const back = pinList && pinList.length > 1 ? `<button class="btn" type="button" id="pinBack">‹ 이 건물 ${pinList.length}곳</button>` : '<span></span>';
+  const rows = [];
+  if (k){
+    rows.push(['카카오맵 이름', esc(k.name)]);
+    if (cat) rows.push(['분류', esc(cat)]);
+    if (tel) rows.push(['전화', `<a class="tel" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">${esc(tel)}</a>`]);
+    if (k.road) rows.push(['도로명', esc(k.road)]);
+    if (k.addr) rows.push(['지번', esc(k.addr)]);
+  } else {
+    if (tel) rows.push(['전화', `<a class="tel" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">${esc(tel)}</a>`]);
+    rows.push(['주소', esc(a.addr)]);
+  }
+  const near = a.near.map(([kk, m]) => `<span class="dist"><i style="background:${ac(kk)}"></i>${esc(kk)} ${fmtM(m)}</span>`).join(' ');
+  const shared = [];
+  if (n.shuttle) shared.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
+  if (n.specialty) shared.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
+  if (n.website && /^https:\/\//i.test(n.website)) shared.push(`<div><b>홈페이지</b> <a href="${esc(n.website)}" target="_blank" rel="noopener">${esc(n.website.replace(/^https:\/\//,''))}</a></div>`);
+  p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
+    <div class="pl">
+      <h3 class="pl-name">${esc(a.name)}</h3>
+      <div class="c-meta">
+        ${k ? '<span class="badge b-ok">✓ 운영 확인</span>' : '<span class="badge b-warn">확인 필요</span>'}
+        <span class="badge b-type">${esc(a.type)}</span>${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${near}
+      </div>
+      <div class="pl-sec"><span class="pl-h"><span class="kk">K</span> 카카오맵 정보</span>
+        ${k ? '' : '<p class="note" style="margin:0">카카오맵에서 같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.</p>'}
+        <dl class="c-info">${rows.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('')}</dl>
+      </div>
+      ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
+      ${a.fee ? `<p class="note" style="margin:0">교육청 신고 수강료(월): ${esc(fmtFee(a.fee))}</p>` : ''}
+      ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 입력 정보</span>${shared.join('')}</div>` : ''}
+      <div class="pl-actions">
+        <a class="btn kakao" href="${esc(kakaoLink(a))}" target="_blank" rel="noopener">${k ? '카카오맵 상세 보기 · 사진·후기·영업시간' : '카카오맵에서 검색'}</a>
+        ${tel ? `<a class="btn call" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">📞 전화</a>` : ''}
+        <a class="btn" href="https://map.kakao.com/link/to/${encodeURIComponent(k ? k.name : a.name)},${a.ll[0]},${a.ll[1]}" target="_blank" rel="noopener">길찾기</a>
+        <button class="btn" type="button" data-act="card" data-id="${esc(a.id)}">목록에서 보기</button>
+      </div>
+    </div>`;
+  $('#pinClose').onclick = closePin;
+  const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
 }
 function focusOnMap(a){
   if (!a?.ll) return;
   const go = () => { if (!map) return setTimeout(go, 300); const K = kakao.maps; map.setLevel(2); map.setCenter(new K.LatLng(a.ll[0], a.ll[1]));
-    selKey = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); openPin(current.filter(x => x.ll && x.ll[0].toFixed(5) + ',' + x.ll[1].toFixed(5) === selKey)); drawMarkers(); };
+    selKey = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); pinList = current.filter(x => x.ll && x.ll[0].toFixed(5) + ',' + x.ll[1].toFixed(5) === selKey); showPlace(a); drawMarkers(); };
   go();
 }
 

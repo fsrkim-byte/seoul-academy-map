@@ -121,6 +121,7 @@ def match(item):
             if (sim >= 0.6 or same_tel) and dd <= 250 and (not best or score > best["score"]):
                 best = {"score": round(score, 3), "id": doc["id"], "name": doc["place_name"], "url": doc["place_url"],
                         "phone": doc.get("phone") or "", "cat": doc.get("category_name") or "", "ll": [float(doc["y"]), float(doc["x"])],
+                        "addr": doc.get("address_name") or "", "road": doc.get("road_address_name") or "",
                         "sim": round(sim, 2), "tel_match": same_tel}
         if best and best["sim"] >= 0.85:
             break
@@ -166,6 +167,7 @@ def building_match(r, ll):
             if not best or score > best["score"]:
                 best = {"score": round(score, 3), "id": doc["id"], "name": doc["place_name"], "url": doc["place_url"],
                         "phone": doc.get("phone") or "", "cat": doc.get("category_name") or "", "ll": [float(doc["y"]), float(doc["x"])],
+                        "addr": doc.get("address_name") or "", "road": doc.get("road_address_name") or "",
                         "sim": round(sim, 2), "tel_match": same_tel, "how": "building"}
     return best
 
@@ -181,9 +183,11 @@ out = []
 stat = {"total": 0, "kakao": 0}
 for r, ll, near in target:
     p = place.get(r[0]) or {}
-    rec = r[:16] + [ll, near, ({"id": p["id"], "url": p["url"], "name": p["name"], "phone": p["phone"], "cat": p["cat"]} if p.get("id") else None)]
-    if p.get("ll"):
-        rec[16] = p["ll"]          # 카카오 장소 좌표가 더 정확
+    kk = None
+    if p.get("id"):
+        kk = {"id": p["id"], "url": p["url"].replace("http://", "https://"), "name": p["name"], "phone": p["phone"], "cat": p["cat"],
+              "road": p.get("road", ""), "addr": p.get("addr", "")}
+    rec = r[:16] + [ll, near, kk]
     if re.fullmatch(r"0\d{1,2}-?0{3,4}-?0{4}", rec[6] or ""):
         rec[6] = ""
     if not rec[6] and p.get("phone"):
