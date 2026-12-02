@@ -218,6 +218,22 @@ body.map-full{overflow:hidden}
 .map-full .map-legend{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
 .pl{display:flex;flex-direction:column;gap:10px}
+.sh-item{position:relative}
+.si-star{margin-left:auto;border:0;background:none;font-size:1.15rem;color:var(--line-2);cursor:pointer;padding:0 2px;line-height:1}
+.si-star[aria-pressed="true"]{color:#e5a500}
+.si-top{width:100%}
+.si-d{font-weight:700}
+.si-g{font-size:.8rem;color:var(--ink-2)}
+.sh-item:hover{background:linear-gradient(90deg,transparent,var(--surface-2) 8%,var(--surface-2) 92%,transparent)}
+.pl-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pl-quick{display:flex;justify-content:space-around;border-block:1px solid var(--line);padding:10px 0}
+.pl-quick>*{border:0;background:none;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78rem;cursor:pointer;text-decoration:none;min-width:52px}
+.pl-quick .qi{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink-2)}
+.pl-quick [aria-pressed="true"] .qi{background:#fff4c9;border-color:#e5a500;color:#e5a500}
+.pl-info{row-gap:8px}.pl-info dd{display:flex;flex-direction:column;gap:2px}.pl-sub{font-size:.76rem}
+.pl-wiki-empty{border:1px dashed var(--line-2);background:none;border-radius:10px;padding:10px 12px;text-align:left;color:var(--muted);cursor:pointer;font-size:.84rem}
+.pl-wiki-empty b{color:var(--link);white-space:nowrap}
+.pl-src{margin:0}
 .pl-name{font-family:var(--font-display);font-size:1.12rem;margin:0;line-height:1.35}
 .pl-sec{display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border-radius:10px;padding:10px 12px}
 .pl-h{font-size:.76rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
@@ -562,7 +578,7 @@ const KAKAO_JS_KEY = '4f293fee5ec6d977fd6eaf23bb4a4a21';  // 카카오 JavaScrip
 const PUBLIC_URL = 'https://fsrkim-byte.github.io/seoul-academy-map/';    // 공개 지도 사이트 주소 (GitHub Pages)
 const SHARED_URL = 'https://claude.ai/artifact/4nmYBe8mm4UcGBRe4JqayX'; // 셔틀 정보 공유 입력 페이지
 const SB_URL = 'https://vpalbvprwljzuicgxtlj.supabase.co';  // Supabase Project URL (https://xxxx.supabase.co) — 위키·리뷰 저장소
-const ODSAY_KEY = '';  // ODsay 웹 키(대중교통 길찾기). lab.odsay.com 에서 무료 발급, 사이트 주소를 URI로 등록
+const ODSAY_KEY = 'lrSCdkzoifi9jT7baTCAj1iatr1e/zf1fOTy+ffvd/Q';  // ODsay 웹 키(대중교통 길찾기). lab.odsay.com 에서 무료 발급, 사이트 주소를 URI로 등록
 const OSRM = 'https://routing.openstreetmap.de';  // 자동차·도보 경로(OpenStreetMap, 키 없음)
 const SB_KEY = 'sb_publishable_fSnyHifwTRaWfIufu9nHBA_M_eJ04Es';  // Supabase Publishable key(sb_publishable_…, 예전 이름 anon public). Secret/service_role 키는 절대 넣지 마세요
 
@@ -747,9 +763,9 @@ function renderMapFilters(){
   fb.innerHTML = `조건 <span class="n">${nF}</span>`; fb.addEventListener('click', () => $('#filters').classList.add('open'));
   const sep = () => { const d = document.createElement('span'); d.className = 'sep'; return d; };
   const items = [fb,
-    chip('✓ 운영 확인', S.ok, () => { S.ok = !S.ok; update(); }),
+    chip(isMob() ? '✓ 운영중' : '✓ 운영 확인', S.ok, () => { S.ok = !S.ok; update(); }),
     chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
-    chip('★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }), sep(),
+    chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }), sep(),
     dropChip('학년', S.grades.map(g => GL[g] || g), () => mapPop('grades')),
     dropChip('과목', S.subjects, () => mapPop('subjects'))];
   if (S.school) items.splice(4, 0, chip(`내신 ${S.school} ×`, true, () => { S.school = ''; update(); }));
@@ -1437,10 +1453,14 @@ function sheetOpen(snap){
 }
 function sheetItemHTML(a){
   const n = notes.get(a.id) || {}, r = rstats.get(a.id);
-  return `<button type="button" class="sh-item" data-act="place" data-id="${esc(a.id)}"><span class="si-top"><b>${esc(a.name)}</b><span class="si-cat">${esc(a.subj.slice(0, 3).join('·') || a.type)}</span></span>
-    <span class="si-meta">${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} (${r.n})</span>` : ''}${a._d != null ? `<span>${fmtM(a._d)}</span>` : a.dong ? `<span>${esc(a.dong)}</span>` : ''}${a.kakao ? '<span class="si-ok">✓ 운영 확인</span>' : ''}${n.shuttle === 'Y' ? '<span class="si-bus">🚌 셔틀</span>' : ''}${a.grades.length ? `<span class="note">${esc(a.grades.map(g => GL[g] || g).join('·'))}</span>` : ''}</span>
-    <span class="si-addr">${esc(a.addr)}</span></button>`;
+  return `<div class="sh-item" role="button" tabindex="0" data-act="place" data-id="${esc(a.id)}">
+    <span class="si-top"><b>${esc(a.name)}</b><span class="si-cat">${esc(a.subj.slice(0, 3).join('·') || a.type)}</span>
+      <button type="button" class="si-star" data-act="fav" aria-label="즐겨찾기" aria-pressed="${favs.has(a.id)}">★</button></span>
+    <span class="si-meta">${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)}</span><span>리뷰 ${r.n}</span>` : ''}${a._d != null ? `<span class="si-d">${fmtM(a._d)}</span>` : a.dong ? `<span>${esc(a.dong)}</span>` : ''}${a.kakao ? '<span class="si-ok">✓ 운영 확인</span>' : ''}${n.shuttle === 'Y' ? '<span class="si-bus">🚌 셔틀</span>' : ''}</span>
+    ${a.grades.length ? `<span class="si-g">${esc(a.grades.map(g => GL[g] || g).join(' · '))}</span>` : ''}
+    <span class="si-addr">${esc(a.addr)}</span></div>`;
 }
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('sh-item')){ e.preventDefault(); e.target.click(); } });
 function renderSheetList(){
   if (S.view !== 'map') return;
   sheetMode = 'list';
@@ -1527,27 +1547,33 @@ function showPlace(a){
   if (n.schools) shared.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) shared.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
   if (n.website && /^https:\/\//i.test(n.website)) shared.push(`<div><b>홈페이지</b> <a href="${esc(n.website)}" target="_blank" rel="noopener">${esc(n.website.replace(/^https:\/\//,''))}</a></div>`);
+  if (n.memo) shared.push(`<div><b>메모</b> ${esc(n.memo)}</div>`);
+  const telD = tel ? `<span class="nw"><a class="tel" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">${esc(tel)}</a><button class="mini" type="button" data-act="copy" data-v="${esc(tel)}" aria-label="전화번호 복사">복사</button></span>` : '<span class="note">자료에 없음</span>';
+  const course = [a.realm, a.course, a.courses].filter(Boolean).join(' · ');
+  const r = rstats.get(a.id);
   p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
-    <div class="pl">
-      <h3 class="pl-name">${esc(a.name)}</h3>
-      <div class="c-meta">
-        ${okBadge(a)}
-        <span class="badge b-type">${esc(a.type)}</span>${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${rvBadge(a)}
+    <div class="pl" data-id="${esc(a.id)}">
+      <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(cat || a.type)}</span></div>
+      <div class="c-meta">${okBadge(a)}${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>
+      <div class="pl-quick">
+        ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi">📞</span>전화</a>` : ''}
+        <button type="button" data-act="route"><span class="qi">↗</span>길찾기</button>
+        <button type="button" data-act="fav" aria-pressed="${favs.has(a.id)}"><span class="qi">★</span>저장</button>
+        <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
+        <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
-      <div class="pl-sec"><span class="pl-h"><span class="kk">K</span> 카카오맵 정보</span>
-        ${k ? '' : a.checked ? '<p class="note" style="margin:0">카카오맵에서 같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.</p>' : '<p class="note" style="margin:0">아직 카카오맵과 대조하지 않은 학원입니다.</p>'}
-        <dl class="c-info">${rows.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('')}</dl>
-      </div>
-      ${(a.subj.length || a.grades.length) ? `<div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div>` : ''}
-      ${a.fee ? `<p class="note" style="margin:0">교육청 신고 수강료(월): ${esc(fmtFee(a.fee))}</p>` : ''}
-      ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 입력 정보</span>${shared.join('')}</div>` : ''}
-      <div class="pl-actions">
-        ${tel ? `<a class="btn call" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">📞 전화</a>` : ''}
-        <button class="btn primary" type="button" data-act="route" data-id="${esc(a.id)}">길찾기</button>
-        <button class="btn" type="button" data-act="reviews" data-id="${esc(a.id)}">★ 리뷰${rstats.get(a.id) ? ' ' + rstats.get(a.id).n : ''}</button>
-        <button class="btn" type="button" data-act="edit" data-id="${esc(a.id)}">✎ 정보 입력·수정</button>
-        <button class="btn mob-only" type="button" data-act="card" data-id="${esc(a.id)}">목록에서 보기</button>
-      </div>
+      <dl class="c-info pl-info">
+        <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
+        <dt>전화</dt><dd>${telD}</dd>
+        ${(a.subj.length || a.grades.length) ? `<dt>대상</dt><dd><div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div></dd>` : ''}
+        ${course ? `<dt>교습과정</dt><dd>${esc(course)}</dd>` : ''}
+        ${a.fee ? `<dt>수강료</dt><dd>${esc(fmtFee(a.fee))} <span class="note">(교육청 신고, 월)</span></dd>` : ''}
+        <dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>
+      </dl>
+      ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
+        : `<button type="button" class="pl-wiki-empty" data-act="edit">🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요 <b>+ 입력하기</b></button>`}
+      <p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS)</p>
+      <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
     </div>`;
   $('#pinClose').onclick = closePin;
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
