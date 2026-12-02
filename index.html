@@ -614,7 +614,7 @@ const PAGE = 40;
 const isMob = () => matchMedia('(max-width:900px)').matches;
 const SUBJ_COLOR = { '영어':'--s1','수학':'--s2','국어':'--s3','과학':'--s6','사회·역사':'--s8','논술·독서':'--s4','코딩·컴퓨터':'--s6','제2외국어':'--s1','음악':'--s7','미술':'--s5','체육·무용':'--s5','입시·컨설팅':'--s4','독서실':'--s8','직업·자격':'--s8','보습(종합)':'--s3' };
 const sc = s => `var(${SUBJ_COLOR[s] || '--s8'})`;
-const PT_HEX = { '은행사거리':'#d6455d', '노원역':'#2f6fd6', '창동역':'#8a4fd1', 'me':'#13804f', 'map':'#0e8fa3' };
+const PT_HEX = { '대치동':'#d6455d', '목동':'#2f6fd6', '중계동':'#8a4fd1', '반포동':'#d17a1f', 'me':'#13804f', 'map':'#0e8fa3' };
 const SEOUL = [37.5665, 126.978];
 const GL = { '유아':'유아','초등저':'초등 저학년','초등고':'초등 고학년','중등':'중학생','고등':'고등학생','성인':'재수·성인' };
 const fmtDate = d => d && d.length >= 8 ? `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}` : (d || '-');
@@ -627,10 +627,10 @@ $('#themeBtn').addEventListener('click', () => {
   r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme);
 });
 
-const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'은행사거리', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, school:'', sort:'dist', view:'list' };
+const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'대치동', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], bus:false, tel:false, fav:false, school:'', sort:'dist', view:'list' };
 const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
 let S = fresh(store.get('seoul-filters', {}));
-if (S.scope === 'pt' && (S.pt === 'me' || (S.pt === 'map' && !S.mp))) S.pt = '은행사거리';
+if (S.scope === 'pt' && (S.pt === 'me' || (S.pt === 'map' && !S.mp))) S.pt = '대치동';
 let favs = new Set(store.get('favs', []));
 let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [], me = null, scopeTok = 0;
 const GU = new Map();
@@ -649,6 +649,7 @@ function loadGu(g){
 }
 async function load(){
   meta = await fetch('data/meta.json').then(r => r.json());
+  if (S.scope === 'pt' && !['me', 'map'].includes(S.pt) && !meta.presets[S.pt]) S.pt = ['은행사거리', '노원역', '창동역'].includes(S.pt) ? '중계동' : Object.keys(meta.presets)[0];
   if (!meta.gus[S.gu]) S.gu = '노원구';
   $('#src').textContent = `서울시교육청 등록 학원·교습소 ${meta.total.toLocaleString()}곳 · 운영 확인 ${meta.kakao.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
   $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}). 학교 목록: NEIS 학교기본정보.`;
@@ -744,7 +745,7 @@ function syncControls(){
   else if (S.scope === 'pt'){ dg.innerHTML = [500, 1000, 2000, 3000].map(r => `<option value="${r}">반경 ${fmtM(r)}</option>`).join(''); dg.disabled = false; dg.value = String(S.r); }
   else dg.innerHTML = '<option>동 전체</option>';
   const pts = $('#pts'); pts.replaceChildren();
-  const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '바로가기'; pts.append(lbl);
+  const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '4대 학원가'; pts.append(lbl);
   for (const k of [...Object.keys(meta.presets), 'me']){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pt';
     b.setAttribute('aria-pressed', S.scope === 'pt' && S.pt === k);
