@@ -894,6 +894,8 @@ async function openHistory(a){
   });
 }
 const GRADE_OPTS = ['', '유아', '초등 저학년', '초등 고학년', '중학생', '고등학생', '재수·성인'];
+const rvTokens = () => store.get('rvTokens', {});
+const newToken = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
 async function openReviews(a){
   if (!a) return;
   if (!sbOn()){
@@ -901,49 +903,81 @@ async function openReviews(a){
       <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">공개 사이트 열기</a>` : ''}</div></div>`);
     return;
   }
-  let rating = 0;
+  let rating = 0, editing = null, rows = [];
   modal(`<div class="modal"><h2>${esc(a.name)} · 리뷰</h2>
     <div id="rvSum"></div>
     <form id="rvForm" class="fgroup" style="gap:10px">
-      <span class="flabel">리뷰 쓰기</span>
+      <span class="flabel" id="rvFormTitle">리뷰 쓰기</span>
       <div class="stars" id="rvStars" role="radiogroup" aria-label="별점">${[1,2,3,4,5].map(i => `<button type="button" data-r="${i}" aria-pressed="false" aria-label="${i}점">★</button>`).join('')}</div>
       <div class="row2"><label for="rvNick">닉네임<input type="text" id="rvNick" maxlength="20" placeholder="예: 중계맘" value="${esc(nickGet())}"></label>
         <label for="rvGrade">아이 학년(선택)<select id="rvGrade">${GRADE_OPTS.map(g => `<option value="${esc(g)}">${g || '선택 안 함'}</option>`).join('')}</select></label></div>
       <label for="rvBody">내용<textarea id="rvBody" rows="4" maxlength="1000" placeholder="수업 방식, 숙제량, 상담, 셔틀 등 직접 경험한 내용을 적어 주세요. 비방·개인정보는 신고되면 숨겨집니다."></textarea></label>
       <input class="hp" id="rvHp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="note" id="rvErr" style="color:var(--danger);margin:0" hidden></p>
-      <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary" id="rvSave">리뷰 등록</button></div>
+      <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" id="rvCancel" hidden>수정 취소</button><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary" id="rvSave">리뷰 등록</button></div>
     </form>
     <div class="rv-list" id="rvList"><div class="loading">리뷰 불러오는 중</div></div></div>`);
   const stars = [...document.querySelectorAll('#rvStars button')];
-  stars.forEach(b => b.addEventListener('click', () => { rating = Number(b.dataset.r); stars.forEach(x => x.setAttribute('aria-pressed', Number(x.dataset.r) <= rating)); }));
+  const setRating = v => { rating = v; stars.forEach(x => x.setAttribute('aria-pressed', Number(x.dataset.r) <= v)); };
+  stars.forEach(b => b.addEventListener('click', () => setRating(Number(b.dataset.r))));
+  const setEditing = r => {
+    editing = r;
+    $('#rvFormTitle').textContent = r ? '내 리뷰 수정' : '리뷰 쓰기';
+    $('#rvSave').textContent = r ? '수정 저장' : '리뷰 등록';
+    $('#rvCancel').hidden = !r; $('#rvNick').disabled = !!r;
+    setRating(r ? r.rating : 0); $('#rvGrade').value = r ? r.grade : ''; $('#rvBody').value = r ? r.body : '';
+    if (r){ $('#rvNick').value = r.nickname; $('#rvForm').scrollIntoView({ behavior:'smooth', block:'start' }); $('#rvBody').focus(); }
+    else $('#rvNick').value = nickGet();
+  };
+  $('#rvCancel').onclick = () => setEditing(null);
   const load = async () => {
-    let rows;
-    try { rows = await sb(`reviews?academy_id=eq.${encodeURIComponent(a.id)}&select=id,nickname,rating,grade,body,created_at&order=id.desc&limit=100`); }
+    const q = `reviews?academy_id=eq.${encodeURIComponent(a.id)}&order=id.desc&limit=100&select=id,nickname,rating,grade,body,created_at`;
+    try { rows = await sb(q + ',updated_at').catch(() => sb(q)); }
     catch (ex){ $('#rvList').innerHTML = `<p class="note">리뷰를 불러오지 못했습니다. (${esc(ex.message)})</p>`; return; }
     if (rows.length){ const avg = rows.reduce((t, r) => t + r.rating, 0) / rows.length; rstats.set(a.id, { n:rows.length, avg:+avg.toFixed(1) }); $('#rvSum').innerHTML = `<div class="rv-sum"><b>★ ${avg.toFixed(1)}</b><span class="note">리뷰 ${rows.length}개</span></div>`; }
-    $('#rvList').innerHTML = rows.length ? rows.map(r => `<div class="rv"><div class="who"><span class="st">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><b>${esc(r.nickname)}</b>${r.grade ? `<span>${esc(r.grade)}</span>` : ''}<span>${fmtDT(r.created_at)}</span><button type="button" class="linkbtn rep" data-rep="${r.id}">신고</button></div><p>${esc(r.body)}</p></div>`).join('') : '<p class="note">아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요.</p>';
+    else { rstats.delete(a.id); $('#rvSum').innerHTML = ''; }
+    const mine = rvTokens();
+    $('#rvList').innerHTML = rows.length ? rows.map(r => `<div class="rv"><div class="who"><span class="st">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><b>${esc(r.nickname)}</b>${r.grade ? `<span>${esc(r.grade)}</span>` : ''}<span>${fmtDT(r.created_at)}${r.updated_at ? ' (수정됨)' : ''}</span>${mine[r.id] ? `<span class="rep"><button type="button" class="linkbtn" data-edit="${r.id}">수정</button> · <button type="button" class="linkbtn" data-del="${r.id}">삭제</button></span>` : `<button type="button" class="linkbtn rep" data-rep="${r.id}">신고</button>`}</div><p>${esc(r.body)}</p></div>`).join('') : '<p class="note">아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요.</p>';
   };
   $('#rvList').addEventListener('click', async e => {
-    const b = e.target.closest('[data-rep]'); if (!b) return;
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), rep = e.target.closest('[data-rep]');
+    if (ed){ setEditing(rows.find(r => String(r.id) === ed.dataset.edit)); return; }
+    if (del){
+      if (!confirm('내 리뷰를 삭제할까요? 되돌릴 수 없습니다.')) return;
+      const t = rvTokens();
+      try { await sb('rpc/delete_review', { method:'POST', body:JSON.stringify({ review_id:Number(del.dataset.del), token:t[del.dataset.del] }) }); delete t[del.dataset.del]; store.set('rvTokens', t); if (editing && String(editing.id) === del.dataset.del) setEditing(null); toast('삭제했습니다'); await load(); render(false); }
+      catch (ex){ toast(/function|schema/.test(ex.message) ? '리뷰 삭제 기능이 아직 준비되지 않았습니다' : ex.message); }
+      return;
+    }
+    if (!rep) return;
     if (!confirm('이 리뷰를 신고할까요? 신고가 3번 쌓이면 숨겨집니다.')) return;
-    const done = store.get('reported', []); if (done.includes(b.dataset.rep)){ toast('이미 신고했습니다'); return; }
-    try { await sb('rpc/report_review', { method:'POST', body:JSON.stringify({ review_id:Number(b.dataset.rep) }) }); store.set('reported', [...done, b.dataset.rep]); toast('신고했습니다'); b.remove(); }
-    catch (ex){ toast('신고하지 못했습니다'); }
+    const done = store.get('reported', []); if (done.includes(rep.dataset.rep)){ toast('이미 신고했습니다'); return; }
+    try { await sb('rpc/report_review', { method:'POST', body:JSON.stringify({ review_id:Number(rep.dataset.rep) }) }); store.set('reported', [...done, rep.dataset.rep]); toast('신고했습니다'); rep.remove(); }
+    catch { toast('신고하지 못했습니다'); }
   });
   $('#rvForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = $('#rvErr'); err.hidden = true;
-    const nick = $('#rvNick').value.trim(), body = $('#rvBody').value.trim();
+    const nick = $('#rvNick').value.trim(), body = $('#rvBody').value.trim(), grade = $('#rvGrade').value;
     const bad = !rating ? '별점을 골라 주세요' : !nick ? '닉네임을 적어 주세요' : body.length < 5 ? '내용을 5자 이상 적어 주세요' : '';
     if (bad){ err.hidden = false; err.textContent = bad; return; }
     if ($('#rvHp').value) return;
-    store.set('nick', nick); $('#rvSave').disabled = true;
+    $('#rvSave').disabled = true;
     try {
-      await sb('reviews', { method:'POST', body:JSON.stringify({ academy_id:a.id, nickname:nick, rating, grade:$('#rvGrade').value, body }) });
-      $('#rvBody').value = ''; rating = 0; stars.forEach(x => x.setAttribute('aria-pressed', false));
-      toast('리뷰를 등록했습니다'); await load(); render(false);
-    } catch (ex){ err.hidden = false; err.textContent = errText(ex); }
+      if (editing){
+        await sb('rpc/update_review', { method:'POST', body:JSON.stringify({ review_id:editing.id, token:rvTokens()[editing.id], new_rating:rating, new_grade:grade, new_body:body }) });
+        toast('리뷰를 수정했습니다');
+      } else {
+        store.set('nick', nick);
+        const token = newToken(), base = { academy_id:a.id, nickname:nick, rating, grade, body };
+        let row = null;
+        try { [row] = await sb('reviews?select=id', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ ...base, edit_token:token }) }); }
+        catch (ex){ if (!/edit_token|column/.test(ex.message)) throw ex; await sb('reviews', { method:'POST', body:JSON.stringify(base) }); }
+        if (row){ const t = rvTokens(); t[row.id] = token; store.set('rvTokens', t); }
+        toast('리뷰를 등록했습니다');
+      }
+      setEditing(null); await load(); render(false);
+    } catch (ex){ err.hidden = false; err.textContent = /function|schema cache/.test(ex.message) ? '리뷰 수정 기능이 아직 준비되지 않았습니다(관리자가 DB 설정 필요).' : /이 기기/.test(ex.message) ? ex.message : errText(ex); }
     $('#rvSave').disabled = false;
   });
   load();
