@@ -880,7 +880,7 @@ function filtered(){
     const n = notes.get(a.id);
     if (S.bus && !(n && n.shuttle === 'Y')) continue;
     if (sch && !schoolsOf(n).some(x => x.includes(sch))) continue;
-    if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo, n.schools].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
+    if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo, n.schools, n.price, n.hours].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
     out.push(a);
   }
   const byName = (x,y) => x.name.localeCompare(y.name,'ko');
@@ -969,6 +969,8 @@ function cardHTML(a){
   const bus = n.shuttle === 'Y';
   const site = n.website && /^https:\/\//i.test(n.website) ? n.website : null;
   const sh = [];
+  if (n.price) sh.push(`<div><b>이용요금</b> ${esc(n.price)}</div>`);
+  if (n.hours) sh.push(`<div><b>영업시간</b> ${esc(n.hours)}</div>`);
   if (n.shuttle) sh.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
   if (n.schools) sh.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) sh.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
@@ -995,7 +997,7 @@ function cardHTML(a){
     ${a.place ? '' : `<details class="more"><summary>교습과정·수강료·확인 근거</summary><div>
       <span>과정: ${esc([a.realm, a.course, a.courses].filter(Boolean).join(' · ') || '-')}</span>
       <span>교육청 등록일: ${fmtDate(a.reg)} · 정원 ${a.cap || '-'}명 · 상태 개원</span>
-      ${a.fee ? `<span>교육청 신고 수강료(월): ${esc(fmtFee(a.fee))}</span>` : ''}
+      ${a.fee ? `<span>교육청 신고 ${hasPrice(a) ? '이용료' : '수강료(월)'}: ${esc(fmtFee(a.fee))}</span>` : ''}
       <span>카카오맵: ${a.kakao ? `「${esc(a.kakao.name)}」 ${esc(a.kakao.cat || '')}${a.kakao.phone ? ' · ' + esc(a.kakao.phone) : ''}` : a.checked ? '같은 위치에서 같은 이름의 장소를 찾지 못함 (이름이 바뀌었거나 폐원했을 수 있음)' : '아직 대조 전'}</span>
     </div></details>`}
     <div class="actions">
@@ -1047,8 +1049,9 @@ async function sbAll(path){
     out.push(...rows); if (rows.length < 1000) return out;
   }
 }
-const fromRow = r => ({ shuttle:r.shuttle, shuttleAreas:r.shuttle_areas, website:r.website, specialty:r.specialty, schools:r.schools, memo:r.memo, nickname:r.nickname, updatedAt:r.created_at, edits:Number(r.edits || 1), rev:r.id });
-const toRow = (id, n, nick, summary) => ({ academy_id:id, shuttle:n.shuttle || '', shuttle_areas:n.shuttleAreas || '', website:n.website || '', specialty:n.specialty || '', schools:n.schools || '', memo:n.memo || '', nickname:nick, summary:summary || '' });
+const fromRow = r => ({ price:r.price || '', hours:r.hours || '', shuttle:r.shuttle, shuttleAreas:r.shuttle_areas, website:r.website, specialty:r.specialty, schools:r.schools, memo:r.memo, nickname:r.nickname, updatedAt:r.created_at, edits:Number(r.edits || 1), rev:r.id });
+const toRow = (id, n, nick, summary) => ({ academy_id:id, shuttle:n.shuttle || '', shuttle_areas:n.shuttleAreas || '', website:n.website || '', specialty:n.specialty || '', schools:n.schools || '', memo:n.memo || '', nickname:nick, summary:summary || '',
+  ...(n.price ? { price:n.price } : {}), ...(n.hours ? { hours:n.hours } : {}) });   // 요금·시간은 값이 있을 때만(003 SQL 실행 전에도 학원 위키 저장이 되도록)
 const nickGet = () => store.get('nick', '');
 const fmtDT = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
 const rvBadge = a => { const r = rstats.get(a.id); return r ? ` <button type="button" class="rv-badge" data-act="reviews" aria-label="리뷰 ${r.n}개 보기">★ ${Number(r.avg).toFixed(1)} <span class="note">(${r.n})</span></button>` : ''; };
@@ -1383,19 +1386,22 @@ function modal(html, onClose){
   return close;
 }
 const errText = err => /잠시 뒤/.test(err?.message || '') ? '같은 학원에 너무 자주 저장했습니다. 1분 뒤 다시 시도해 주세요.' : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. (' + (err?.message || err) + ')';
-function fieldsHTML(n){
-  return `<div class="fgroup"><span class="flabel">셔틀 운행</span><div class="chips" id="shSeg">
+const hasPrice = a => ['스터디카페', '독서실'].includes(a?.kind);   // 이용요금·영업시간을 받는 곳
+function fieldsHTML(n, a){
+  return `${hasPrice(a) ? `<label for="fPrice">이용요금<input type="text" id="fPrice" maxlength="200" placeholder="예: 2시간 3,000원 · 4주 정기권 120,000원" value="${esc(n.price||'')}"></label>
+    <label for="fHours">영업시간<input type="text" id="fHours" maxlength="100" placeholder="예: 24시간 / 평일 08:00~24:00" value="${esc(n.hours||'')}"></label>` : ''}
+    <div ${a?.place ? 'hidden' : ''}><div class="fgroup"><span class="flabel">셔틀 운행</span><div class="chips" id="shSeg">
       ${[['Y','운행'],['N','운행 안 함'],['','모름']].map(([v,l]) => `<button type="button" class="chip ${v==='Y'?'bus':''}" data-v="${v}" aria-pressed="${(n.shuttle||'')===v}">${l}</button>`).join('')}
     </div></div>
     <label for="fAreas">셔틀 운행 지역<input type="text" id="fAreas" maxlength="200" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지" value="${esc(n.shuttleAreas||'')}"></label>
-    <label for="fSchools">내신 대비 학교<input type="text" id="fSchools" list="schoolList" maxlength="200" placeholder="예: 중계중, 을지중, 대진고 (쉼표로 구분)" value="${esc(n.schools||'')}"></label>
+    <label for="fSchools">내신 대비 학교<input type="text" id="fSchools" list="schoolList" maxlength="200" placeholder="예: 중계중, 을지중, 대진고 (쉼표로 구분)" value="${esc(n.schools||'')}"></label></div>
     <label for="fSite">홈페이지·블로그 주소<input type="url" id="fSite" maxlength="300" placeholder="https://" value="${esc(n.website||'')}"></label>
     <label for="fSpec">특화 과목·특징<input type="text" id="fSpec" maxlength="200" placeholder="예: 고등 수학 내신, 초등 사고력" value="${esc(n.specialty||'')}"></label>
     <label for="fMemo">메모<textarea id="fMemo" rows="3" maxlength="500" placeholder="시간표, 레벨테스트, 반 구성 등 사실 정보">${esc(n.memo||'')}</textarea></label>`;
 }
 function readFields(shuttle){
   let site = $('#fSite').value.trim(); if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
-  return { shuttle, shuttleAreas:$('#fAreas').value.trim(), website:site, specialty:$('#fSpec').value.trim(), schools:$('#fSchools').value.trim(), memo:$('#fMemo').value.trim() };
+  return { shuttle, shuttleAreas:$('#fAreas').value.trim(), website:site, specialty:$('#fSpec').value.trim(), schools:$('#fSchools').value.trim(), memo:$('#fMemo').value.trim(), price:$('#fPrice')?.value.trim() || '', hours:$('#fHours')?.value.trim() || '' };
 }
 function openEdit(a){
   if (!a) return;
@@ -1412,7 +1418,7 @@ function openEdit(a){
     <p class="note" style="margin:0">${wiki ? '누구나 고칠 수 있는 위키입니다. 학원에 확인한 사실만 적어 주세요. 고친 내용은 이력에 남고 언제든 되돌릴 수 있습니다.' : '입력한 내용은 이 페이지를 여는 모든 사람에게 보입니다. 학원에 확인한 정보만 적어 주세요.'}</p>
     ${wiki && n.rev ? `<p class="note" style="margin:0">마지막 수정: ${esc(n.nickname || '')} · ${fmtDT(n.updatedAt)}${n.edits ? ` · 수정 ${n.edits}회` : ''} <button type="button" class="linkbtn" id="mHist">이력 보기</button></p>` : ''}
     ${!wiki && !db ? '<p class="note" style="color:var(--danger);margin:0">공유 저장소에 연결되지 않아 저장할 수 없습니다. claude.ai에 로그인한 상태로 열어 주세요.</p>' : ''}
-    ${fieldsHTML(n)}
+    ${fieldsHTML(n, a)}
     ${wiki ? `<div class="row2"><label for="fNick">닉네임<input type="text" id="fNick" maxlength="20" required placeholder="예: 중계맘" value="${esc(nickGet())}"></label>
       <label for="fSum">무엇을 고쳤나요(선택)<input type="text" id="fSum" maxlength="100" placeholder="예: 셔틀 지역 추가"></label></div>
       <input class="hp" id="fHp" tabindex="-1" autocomplete="off" aria-hidden="true">` : ''}
@@ -1431,7 +1437,7 @@ function openEdit(a){
         if ($('#fHp').value) throw new Error('spam');
         const nick = $('#fNick').value.trim(); if (!nick){ throw new Error('닉네임을 적어 주세요'); }
         store.set('nick', nick);
-        const same = ['shuttle','shuttleAreas','website','specialty','schools','memo'].every(k => (f[k] || '') === (n[k] || ''));
+        const same = ['price','hours','shuttle','shuttleAreas','website','specialty','schools','memo'].every(k => (f[k] || '') === (n[k] || ''));
         if (same){ close(); toast('바뀐 내용이 없습니다'); return; }
         const [row] = await sb('wiki_edits', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify(toRow(a.id, f, nick, $('#fSum').value.trim())) });
         notes.set(a.id, fromRow({ ...row, edits:(n.edits || 0) + 1 }));
@@ -1440,15 +1446,16 @@ function openEdit(a){
         await db.collection('notes').doc(a.id).set(body); notes.set(a.id, body);
       }
       close(); render(false); toast('저장했습니다');
+      if ($('#pinSheet .pl')?.dataset.id === a.id) showPlace(a);   // 열려 있는 장소 패널도 새 정보로 다시 그린다
     } catch (ex){
       err.hidden = false;
       err.textContent = ex.message === '닉네임을 적어 주세요' ? ex.message : /denied|grant|writer/.test(ex?.code || '') ? '이 링크로는 저장 권한이 없습니다. 페이지 주인에게 권한을 요청하세요.' : errText(ex);
       $('#mSave').disabled = false;
     }
   });
-  $('#fAreas').focus();
+  ($('#fPrice') || $('#fAreas')).focus();
 }
-const FIELD_LABEL = [['shuttle','셔틀', v => v === 'Y' ? '운행' : v === 'N' ? '운행 안 함' : ''], ['shuttle_areas','셔틀 지역'], ['schools','내신 대비'], ['website','홈페이지'], ['specialty','특화'], ['memo','메모']];
+const FIELD_LABEL = [['price','이용요금'], ['hours','영업시간'], ['shuttle','셔틀', v => v === 'Y' ? '운행' : v === 'N' ? '운행 안 함' : ''], ['shuttle_areas','셔틀 지역'], ['schools','내신 대비'], ['website','홈페이지'], ['specialty','특화'], ['memo','메모']];
 async function openHistory(a){
   if (!sbOn()) return openEdit(a);
   const close = modal(`<div class="modal"><h2>${esc(a.name)} · 수정 이력</h2><div class="hist" id="hList"><div class="loading">불러오는 중</div></div>
@@ -1728,7 +1735,7 @@ function sheetItemHTML(a){
   return `<div class="sh-item" role="button" tabindex="0" data-act="place" data-id="${esc(a.id)}">
     <span class="si-top"><b>${esc(a.name)}</b><span class="si-cat">${esc(a.place ? (a.sub ? a.sub + ' ' : '') + a.kind : a.subj.slice(0, 3).join('·') || a.kind)}</span>
       <button type="button" class="si-star" data-act="fav" aria-label="즐겨찾기" aria-pressed="${favs.has(a.id)}">★</button></span>
-    <span class="si-meta">${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)}</span><span>리뷰 ${r.n}</span>` : ''}${a._d != null ? `<span class="si-d">${fmtM(a._d)}</span>` : a.dong ? `<span>${esc(a.dong)}</span>` : ''}${a.kakao ? '<span class="si-ok">✓ 운영 확인</span>' : ''}${a.place && a.info?.hours ? `<span class="note">${esc(a.info.hours.split(' · ')[0])}</span>` : ''}${n.shuttle === 'Y' ? '<span class="si-bus">🚌 셔틀</span>' : ''}</span>
+    <span class="si-meta">${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)}</span><span>리뷰 ${r.n}</span>` : ''}${a._d != null ? `<span class="si-d">${fmtM(a._d)}</span>` : a.dong ? `<span>${esc(a.dong)}</span>` : ''}${a.kakao ? '<span class="si-ok">✓ 운영 확인</span>' : ''}${n.hours ? `<span class="note">🕒 ${esc(n.hours)}</span>` : a.place && a.info?.hours ? `<span class="note">${esc(a.info.hours.split(' · ')[0])}</span>` : ''}${n.price ? `<span class="note">💰 ${esc(n.price.length > 18 ? n.price.slice(0, 18) + '…' : n.price)}</span>` : ''}${n.shuttle === 'Y' ? '<span class="si-bus">🚌 셔틀</span>' : ''}</span>
     ${a.grades.length ? `<span class="si-g">${esc(a.grades.map(g => GL[g] || g).join(' · '))}</span>` : ''}
     <span class="si-addr">${esc(a.addr)}</span></div>`;
 }
@@ -1859,6 +1866,8 @@ function showPlace(a){
     rows.push(['주소', esc(a.addr)]);
   }
   const shared = [];
+  if (n.price) shared.push(`<div><b>이용요금</b> ${esc(n.price)}</div>`);
+  if (n.hours) shared.push(`<div><b>영업시간</b> ${esc(n.hours)}</div>`);
   if (n.shuttle) shared.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
   if (n.schools) shared.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) shared.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
@@ -1883,11 +1892,11 @@ function showPlace(a){
         <dt>전화</dt><dd>${telD}</dd>
         ${(a.subj.length || a.grades.length) ? `<dt>대상</dt><dd><div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div></dd>` : ''}
         ${course ? `<dt>교습과정</dt><dd>${esc(course)}</dd>` : ''}
-        ${a.fee ? `<dt>수강료</dt><dd>${esc(fmtFee(a.fee))} <span class="note">(교육청 신고, 월)</span></dd>` : ''}
+        ${a.fee ? `<dt>${hasPrice(a) ? '이용료' : '수강료'}</dt><dd>${esc(fmtFee(a.fee))} <span class="note">(교육청 신고${hasPrice(a) ? '' : ', 월'})</span></dd>` : ''}
         ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : `<dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>`}
       </dl>
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
-        : `<button type="button" class="pl-wiki-empty" data-act="edit">${a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
+        : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
       ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS)</p>`}
       <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
     </div>`;
