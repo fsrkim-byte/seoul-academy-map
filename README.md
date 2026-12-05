@@ -30,6 +30,11 @@
   - 중간에 끊겨도 다시 실행하면 이어서 합니다.
   - 하루 호출 한도에 걸리면 종료 코드 2로 멈춥니다.
 - `scripts/build_site_data.py`: 캐시로 `data/gu/`와 `data/meta.json`을 만듭니다.
+- `scripts/collect_places.py`, `scripts/build_places.py`: 도서관·스터디카페·돌봄(지역아동센터·우리동네키움센터)·청소년시설을 카카오 장소 검색으로 모아 `data/places/`를 만듭니다.
+- `scripts/build_schools.py`: 서울 초·중·고 위치(`data/schools_geo.json`, 우리 아이 학교 → 학원 동선용). `NEIS_KEY`, `KAKAO_REST_KEY` 필요
+- `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. 한 달에 한 번쯤 다시 돌립니다. `NEIS_KEY` 필요
+- `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
+- `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A). 번호 순서대로 SQL Editor에서 실행합니다.
 
 ## 갱신
 
@@ -38,6 +43,9 @@ NEIS_KEY=... python3 scripts/fetch_neis.py /tmp/raw
 python3 scripts/build_data.py /tmp/raw data/all
 KAKAO_REST_KEY=... python3 scripts/enrich_seoul.py data/all/academies.json data
 python3 scripts/build_site_data.py data/all/academies.json data
+KAKAO_REST_KEY=... python3 scripts/collect_places.py data/raw && python3 scripts/build_places.py data
+NEIS_KEY=... KAKAO_REST_KEY=... python3 scripts/build_schools.py data
+NEIS_KEY=... python3 scripts/build_schedule.py data
 ```
 
 인증키는 저장소에 넣지 마세요.

@@ -181,7 +181,7 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 /* 모바일 구성(휴대폰·태블릿 세로, 900px 이하): 아래 탭 바(목록·지도·조건), 큰 글자·버튼, 지도 전체 화면 */
 @media (max-width:900px){
   body{font-size:16px;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-  .tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
   .tabbar button{position:relative;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;font-size:.78rem;font-weight:500;cursor:pointer;min-height:56px}
   .tabbar button[aria-pressed="true"]{color:var(--ink-2);font-weight:800}
   .tabbar button[aria-pressed="true"]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--bus)}
@@ -248,10 +248,23 @@ body.map-full{overflow:hidden}
 .mk b{display:flex;align-items:center;gap:5px;background:#fff;color:#15211c;border:2px solid #1d8a5f;border-radius:999px;font:700 12px/1 "Noto Sans KR",sans-serif;padding:4px 9px 4px 4px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .12s}
 .mk b::before{content:"";width:15px;height:15px;border-radius:50%;flex:none;background:radial-gradient(circle,#fff 0 3px,#1d8a5f 3.5px)}
 .mk i{width:9px;height:9px;background:#fff;border-right:2px solid #1d8a5f;border-bottom:2px solid #1d8a5f;transform:rotate(45deg);margin-top:-6px}
-.mk.k-lib{--mc:#2f6fd6}.mk.k-rd{--mc:#d17a1f}.mk.k-cafe{--mc:#8a4fd1}
-.mk.k-lib b,.mk.k-rd b,.mk.k-cafe b{border-color:var(--mc)}.mk.k-lib b::before,.mk.k-rd b::before,.mk.k-cafe b::before{background:radial-gradient(circle,#fff 0 3px,var(--mc) 3.5px)}
-.mk.k-lib i,.mk.k-rd i,.mk.k-cafe i{border-color:var(--mc)}
-.mk.sel.k-lib b,.mk.sel.k-rd b,.mk.sel.k-cafe b{background:var(--mc)}.mk.sel.k-lib i,.mk.sel.k-rd i,.mk.sel.k-cafe i{background:var(--mc)}
+.mk.k-lib{--mc:#2f6fd6}.mk.k-rd{--mc:#d17a1f}.mk.k-cafe{--mc:#8a4fd1}.mk.k-care{--mc:#d6455d}.mk.k-youth{--mc:#0e8fa3}
+.mk[class*=" k-"] b{border-color:var(--mc)}.mk[class*=" k-"] b::before{background:radial-gradient(circle,#fff 0 3px,var(--mc) 3.5px)}
+.mk[class*=" k-"] i{border-color:var(--mc)}
+.mk.sel[class*=" k-"] b{background:var(--mc)}.mk.sel[class*=" k-"] i{background:var(--mc)}
+.qa-list{display:flex;flex-direction:column;gap:10px}
+.qa{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.qa p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.qa .who{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.78rem;color:var(--muted)}
+.qa .who b{color:var(--fg)}
+.qa .who .r{margin-left:auto;display:flex;gap:10px}
+.qa .ans{border-left:3px solid var(--line-2);padding-left:10px;display:flex;flex-direction:column;gap:4px}
+.qa form{display:flex;gap:6px}
+.qa form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:7px 10px;color:var(--fg)}
+.aid{display:flex;flex-direction:column;gap:10px}
+.aid a.ai{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);text-decoration:none}
+.aid a.ai:hover{border-color:var(--ink-2)}
+.aid a.ai b{font-size:.95rem}.aid a.ai span{font-size:.84rem;color:var(--muted)}
 .badge.b-kind{background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k);font-weight:700}
 .libs-g{display:flex;flex-direction:column;gap:6px;margin-top:8px}.libs-g[hidden]{display:none}
 .mk.bus b{border-color:#e0a800}.mk.bus b::before{background:radial-gradient(circle,#fff 0 3px,#e0a800 3.5px)}.mk.bus i{border-color:#e0a800}
@@ -485,6 +498,24 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .rv-att{font-size:.76rem;font-weight:700;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--ink-2);border-radius:999px;padding:0 8px}
 .rv-chk{flex-direction:row!important;align-items:center;gap:6px!important;color:var(--fg)!important;font-weight:600!important}
 .rv-chk input{width:auto!important}
+.hd-btns{display:flex;gap:6px}
+.kid-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.kid-box .kb-btns{display:flex;gap:14px;flex-wrap:wrap}
+.kid-card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.kid-card[data-on="true"]{border-color:var(--ink-2);box-shadow:0 0 0 1px var(--ink-2)}
+.kid-card .kc-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.kid-card .kc-btns{display:flex;gap:6px;flex-wrap:wrap}
+.kid-card .kc-btns .btn{padding:6px 12px;font-size:.84rem}
+.sched{margin:0;padding-left:18px;font-size:.84rem;display:flex;flex-direction:column;gap:2px}
+.tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.tt-day{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:70px}
+.tt-day h4{margin:0;font-size:.86rem}
+.tt-b{background:var(--surface-2);border-left:3px solid var(--ink-2);border-radius:6px;padding:5px 7px;font-size:.8rem;display:flex;flex-direction:column;gap:1px}
+.tt-b b{font-size:.82rem;overflow-wrap:anywhere}
+.tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;align-self:flex-end;font-size:.74rem;padding:0;text-decoration:underline}
+.tt-gap{font-size:.74rem;color:var(--muted);text-align:center}
+.tt-warn{color:var(--danger);font-weight:700}
+.daychips .chip{min-width:40px;justify-content:center}
 .chk{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:10px}
 .chk legend{font-size:.84rem;font-weight:800;padding:0 4px}
 .chk .toggles{display:flex;gap:16px;flex-wrap:wrap;font-size:.86rem}
@@ -543,7 +574,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
           <p class="sub" id="src">서울시교육청 등록 학원 불러오는 중…</p>
         </div>
       </div>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span></button>
+      <div class="hd-btns"><button class="icon-btn" id="qnaBtn" type="button" aria-label="우리 동네 질문">💬<span class="t-txt"> 동네 질문</span></button><button class="icon-btn" id="kidBtn" type="button" aria-label="우리 아이">👧<span class="t-txt"> 우리 아이</span></button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span></button></div>
     </div>
     <label class="searchbox" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -609,6 +641,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
           <button type="button" class="chip bus" id="busOnly" aria-pressed="false">🚌 셔틀 운행</button>
           <button type="button" class="chip" id="telOnly" aria-pressed="false">전화번호 있음</button>
           <button type="button" class="chip" id="favOnly" aria-pressed="false">★ 즐겨찾기</button>
+          <button type="button" class="chip" id="vacOnly" aria-pressed="false">🏖 방학·돌봄</button>
         </div>
       </div>
       <button type="button" class="linkbtn" id="reset">조건 모두 지우기</button>
@@ -652,6 +685,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <button type="button" data-rail="home" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg>학원</button>
   <button type="button" data-rail="route" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-7a3 3 0 0 1 3-3h9M14 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>길찾기</button>
   <button type="button" data-rail="fav" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>즐겨찾기</button>
+  <button type="button" data-rail="kid" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>우리 아이</button>
+  <button type="button" data-rail="qna" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>동네 질문</button>
   <button type="button" data-rail="filter" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="railN" hidden>0</span></button>
   <span class="rail-sp"></span>
   <button type="button" data-rail="theme" aria-label="화면 테마 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>테마</button>
@@ -660,6 +695,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <button type="button" data-tab="list" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>목록</button>
   <button type="button" data-tab="map" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg>지도</button>
   <button type="button" data-tab="filter" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="fN2" hidden>0</span></button>
+  <button type="button" data-tab="kid" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>우리 아이</button>
 </nav>
 <div id="modalRoot"></div>
 <datalist id="schoolList"></datalist>
@@ -683,7 +719,7 @@ const PAGE = 40;
 const isMob = () => matchMedia('(max-width:900px)').matches;
 const SUBJ_COLOR = { '영어':'--s1','수학':'--s2','국어':'--s3','과학':'--s6','사회·역사':'--s8','논술·독서':'--s4','코딩·컴퓨터':'--s6','제2외국어':'--s1','음악':'--s7','미술':'--s5','체육·무용':'--s5','입시·컨설팅':'--s4','독서실':'--s8','직업·자격':'--s8','보습(종합)':'--s3' };
 const sc = s => `var(${SUBJ_COLOR[s] || '--s8'})`;
-const KIND_HEX = { '학원':'#1d8a5f', '교습소':'#13a37a', '도서관':'#2f6fd6', '독서실':'#d17a1f', '스터디카페':'#8a4fd1' };
+const KIND_HEX = { '학원':'#1d8a5f', '교습소':'#13a37a', '도서관':'#2f6fd6', '독서실':'#d17a1f', '스터디카페':'#8a4fd1', '돌봄':'#d6455d', '청소년시설':'#0e8fa3' };
 const SUBJ = () => (meta?.subjects || []).filter(x => x !== '독서실');
 const PT_HEX = { '대치동':'#d6455d', '목동':'#2f6fd6', '중계동':'#8a4fd1', '반포동':'#d17a1f', 'me':'#13804f', 'map':'#0e8fa3' };
 const SEOUL = [37.5665, 126.978];
@@ -699,7 +735,7 @@ $('#themeBtn').addEventListener('click', () => {
   r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme);
 });
 
-const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'대치동', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], libs:[], bus:false, tel:false, fav:false, school:'', sort:'dist', view:'list' };
+const DEFAULT = { q:'', scope:'gu', gu:'노원구', dong:'', pt:'대치동', r:1000, ok:false, subjects:[], grades:[], gradeUnknown:true, types:[], libs:[], bus:false, tel:false, fav:false, vac:false, school:'', sort:'dist', view:'list' };
 const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
 let S = fresh(store.get('seoul-filters', {}));
 if (S.scope === 'pt' && (S.pt === 'me' || (S.pt === 'map' && !S.mp))) S.pt = '대치동';
@@ -712,12 +748,14 @@ function hav(a, b){ const R = Math.PI / 180, dl = (b[0]-a[0])*R, dn = (b[1]-a[1]
 
 /* ---------- load ---------- */
 /* 구분: 학원·교습소(교육청 등록) 중 독서실은 따로, 카카오맵에서 스터디카페로 등록된 곳은 스터디카페로 */
-const KINDS = ['학원', '교습소', '도서관', '독서실', '스터디카페'];
+const KINDS = ['학원', '교습소', '도서관', '독서실', '스터디카페', '돌봄', '청소년시설'];
+const EXTRA_KINDS = ['돌봄', '청소년시설'];   // 구분을 고르거나 방학·돌봄 모드일 때만 보인다
 const LIB_TYPES = ['국립', '시립', '구립', '사립'];
 const kindOf = r => /스터디\s*카페/.test(r[17]?.cat || '') || /스터디\s*카페/.test(r[1]) ? '스터디카페' : r[13].includes('독서실') ? '독서실' : r[2];
 const toObj = r => { const kind = kindOf(r); return { id:r[0], name:r[1], type:r[2], kind, gu:r[3], dong:r[4], addr:r[5], tel:r[6], realm:r[7], course:r[8], courses:r[9], fee:r[10], cap:r[11], reg:r[12], subj:r[13].filter(x => x !== '독서실'), grades:r[14],
   ll:r[16], kakao:r[17] || null, checked:!!r[18], _d:null, s:(r[1]+' '+kind+' '+r[3]+' '+r[4]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() }; };
 /* 도서관(공공데이터·카카오)과 스터디카페(카카오): 교육청 등록 대상이 아닌 곳 */
+const plLabel = a => EXTRA_KINDS.includes(a.kind) ? a.sub || a.kind : (a.sub ? a.sub + ' ' : '') + a.kind;
 const toPlace = p => ({ id:p.id, name:p.name, type:p.kind, kind:p.kind, sub:p.sub || '', place:true, gu:p.gu, dong:p.dong || '', addr:p.addr, tel:p.tel || '', ll:p.ll, info:p.info || {}, src:p.src || '',
   kakao:null, official:true, checked:true, subj:[], grades:[], realm:'', course:'', courses:'', fee:'', cap:0, reg:'', _d:null,
   s:(p.name+' '+p.kind+' '+(p.sub || '')+' '+p.gu+' '+(p.dong || '')+' '+p.addr).toLowerCase() });
@@ -737,14 +775,14 @@ async function load(){
   if (!meta.gus[S.gu]) S.gu = '노원구';
   $('#src').textContent = `서울시교육청 등록 학원·교습소 ${meta.total.toLocaleString()}곳 · 운영 확인 ${meta.kakao.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
   fetch('data/places/summary.json').then(r => r.json()).then(x => { const n = Object.values(x['도서관'] || {}).reduce((a, b) => a + b, 0);
-    $('#src').textContent += ` · 도서관 ${n.toLocaleString()}곳 · 스터디카페 ${(x['스터디카페'] || 0).toLocaleString()}곳`; }).catch(() => {});
+    $('#src').textContent += ` · 도서관 ${n.toLocaleString()}곳 · 스터디카페 ${(x['스터디카페'] || 0).toLocaleString()}곳${x['돌봄'] ? ` · 돌봄 ${x['돌봄'].toLocaleString()}곳` : ''}`; }).catch(() => {});
   $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}). 학교 목록: NEIS 학교기본정보.`;
   buildControls();
   fetch('data/schools.json').then(r => r.json()).then(list => { $('#schoolList').innerHTML = [...new Set(list.map(x => sn(x[0])))].map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
   await refreshScope();
 }
 function basePoint(){ return S.scope === 'pt' ? (S.pt === 'me' ? me : S.pt === 'map' ? S.mp : meta.presets[S.pt]) : null; }
-const baseLabel = () => S.pt === 'me' ? '내 위치' : S.pt === 'map' ? '지도 중심' : S.pt;
+const baseLabel = () => S.pt === 'me' ? '내 위치' : S.pt === 'map' ? (S.mpLabel || '지도 중심') : S.pt;
 function scopeGus(){
   if (S.scope === 'all') return Object.keys(meta.gus);
   if (S.scope === 'gu') return [S.gu];
@@ -799,6 +837,7 @@ function buildControls(){
   $('#busOnly').addEventListener('click', () => { S.bus = !S.bus; update(); });
   $('#telOnly').addEventListener('click', () => { S.tel = !S.tel; update(); });
   $('#favOnly').addEventListener('click', () => { S.fav = !S.fav; update(); });
+  $('#vacOnly').addEventListener('click', () => { S.vac = !S.vac; update(); });
   $('#gu').addEventListener('change', e => { const v = e.target.value; if (!v) return; if (v === '*') S.scope = 'all'; else { S.scope = 'gu'; S.gu = v; S.dong = ''; } refreshScope(); });
   $('#dong').addEventListener('change', e => { if (S.scope === 'pt'){ S.r = Number(e.target.value); refreshScope(); } else { S.dong = e.target.value; update(); } });
   const resetAll = () => { S = fresh({ scope:S.scope, gu:S.gu, dong:S.dong, pt:S.pt, r:S.r, view:S.view }); update(); };
@@ -810,6 +849,7 @@ function buildControls(){
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => {
     const t = b.dataset.tab;
     if (t === 'filter'){ $('#filters').classList.add('open'); return; }
+    if (t === 'kid') return openKids();
     if (S.view === t) scrollTo({ top:0, behavior:'smooth' }); else setView(t);
   }));
   $('#vList').addEventListener('click', () => setView('list'));
@@ -844,14 +884,14 @@ function syncControls(){
   $('#libs').replaceChildren(...LIB_TYPES.map(t => chip(t + ' 도서관', S.libs.includes(t), () => { toggleIn(S.libs, t); update(); })));
   $('#libsG').hidden = !(S.types.length === 0 || S.types.includes('도서관'));
   renderMapFilters();
-  $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav);
+  $('#busOnly').setAttribute('aria-pressed', S.bus); $('#telOnly').setAttribute('aria-pressed', S.tel); $('#favOnly').setAttribute('aria-pressed', S.fav); $('#vacOnly').setAttribute('aria-pressed', S.vac);
   const nAll = filterCount();
   $('#fN2').textContent = nAll; $('#fN2').hidden = !nAll;
   $('#fN').textContent = nAll;
   requestAnimationFrame(fitPanel);
 }
 
-const filterCount = () => S.subjects.length + S.grades.length + S.types.length + S.libs.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.ok?1:0) + (S.school?1:0);
+const filterCount = () => S.subjects.length + S.grades.length + S.types.length + S.libs.length + (S.bus?1:0) + (S.tel?1:0) + (S.fav?1:0) + (S.vac?1:0) + (S.ok?1:0) + (S.school?1:0);
 let mapPopKind = null;
 function dropChip(label, sel, onClick){
   const b = chip(sel.length ? (sel.length > 1 ? `${sel[0]} 외 ${sel.length - 1}` : sel[0]) : label, sel.length > 0, onClick, { cls:'drop' });
@@ -882,7 +922,8 @@ function renderMapFilters(){
   const items = [fb,
     chip(isMob() ? '✓ 운영중' : '✓ 운영 확인', S.ok, () => { S.ok = !S.ok; update(); }),
     chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
-    chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }), sep(),
+    chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }),
+    chip('🏖 방학·돌봄', S.vac, () => { S.vac = !S.vac; update(); }), ...(S.vac ? [chip('ℹ️ 무료·지원 안내', false, () => openAid())] : []), sep(),
     dropChip('구분', S.types.concat(S.libs.map(t => t + ' 도서관')), () => mapPop('types')),
     dropChip('학년', S.grades.map(g => GL[g] || g), () => mapPop('grades')),
     dropChip('과목', S.subjects, () => mapPop('subjects'))];
@@ -902,12 +943,14 @@ function filtered(){
     if (S.scope === 'gu' && (a.gu !== S.gu || (S.dong && a.dong !== S.dong))) continue;
     if (S.ok && !(a.kakao || a.official)) continue;
     if (S.types.length && !S.types.includes(a.kind)) continue;
+    if (!S.types.length && !S.vac && EXTRA_KINDS.includes(a.kind)) continue;
     if (S.libs.length && a.kind === '도서관' && !S.libs.includes(a.sub)) continue;
     if (S.subjects.length && !S.subjects.some(s => a.subj.includes(s))) continue;
     if (S.grades.length && (a.grades.length ? !S.grades.some(g => a.grades.includes(g)) : !S.gradeUnknown)) continue;
     if (S.tel && !a.tel) continue;
     if (S.fav && !favs.has(a.id)) continue;
     const n = notes.get(a.id);
+    if (S.vac && !(EXTRA_KINDS.includes(a.kind) || a.kind === '도서관' || n?.extra?.vac || n?.extra?.lunch)) continue;   // 방학·돌봄: 돌봄·청소년시설·도서관과 방학 특강·점심 학원
     if (S.bus && !(n && n.shuttle === 'Y')) continue;
     if (sch && !schoolsOf(n).some(x => x.includes(sch))) continue;
     if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo, n.schools, n.price, n.hours, n.lesson, fmtExtra(n.extra)].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
@@ -918,7 +961,7 @@ function filtered(){
   return out.sort(cmp);
 }
 const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : (S.scope === 'gu' ? (a.dong ? `<span class="dist">${esc(a.dong)}</span>` : '') : `<span class="dist">${esc(a.gu)}${a.dong ? ' ' + esc(a.dong) : ''}</span>`);
-const okBadge = a => a.place ? `<span class="badge b-kind" style="--k:${KIND_HEX[a.kind]}">${esc((a.sub ? a.sub + ' ' : '') + a.kind)}</span>` : a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
+const okBadge = a => a.place ? `<span class="badge b-kind" style="--k:${KIND_HEX[a.kind]}">${esc(plLabel(a))}</span>` : a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
   : a.checked ? '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'
   : '<span class="badge b-pend" title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
 
@@ -954,6 +997,7 @@ function renderActive(){
   if (S.bus) f.push(['셔틀 운행', () => { S.bus = false; }]);
   if (S.tel) f.push(['전화번호 있음', () => { S.tel = false; }]);
   if (S.fav) f.push(['즐겨찾기', () => { S.fav = false; }]);
+  if (S.vac) f.push(['방학·돌봄', () => { S.vac = false; }]);
   if (S.school) f.push([`내신 ${S.school}`, () => { S.school = ''; }]);
   if (S.q) f.push([`"${S.q}"`, () => { S.q = ''; }]);
   const el = $('#activeF'); el.replaceChildren();
@@ -1097,7 +1141,276 @@ document.addEventListener('click', e => {
   else if (act === 'place') showPlace(a);
   else if (act === 'cmp') toggleCmp(a);
   else if (act === 'share') shareA(a);
+  else if (act === 'kids') openKids();
+  else if (act === 'tt-add') addToTimetable(a);
+  else if (act === 'kid-route') routeFromSchool(a);
 });
+/* ---------- 우리 아이: 학년·학교·집, 학교→학원 동선, 학사일정, 주간 시간표 (이 브라우저에만 저장) ---------- */
+let kids = store.get('kids', []).filter(k => k && k.id);
+const saveKids = () => store.set('kids', kids);
+const kidOn = () => kids.find(k => k.id === store.get('kidOn', '')) || null;
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+let SCH = null;   // [코드, 이름, 종류, 구, 위도, 경도]
+const loadSchools = () => SCH ? Promise.resolve(SCH) : fetch('data/schools_geo.json').then(r => r.ok ? r.json() : []).catch(() => []).then(x => (SCH = x));
+const SCHED = new Map();
+const loadSched = gu => { if (!SCHED.has(gu)) SCHED.set(gu, fetch(`data/schedule/${encodeURIComponent(gu)}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}))); return SCHED.get(gu); };
+const md = d => `${+d.slice(4, 6)}/${+d.slice(6, 8)}`;
+async function nextEvents(school, n = 3){
+  if (!school?.code) return [];
+  const m = await loadSched(school.gu), t = new Date(), today = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`;
+  return (m[school.code] || []).filter(e => e[1] >= today).slice(0, n);
+}
+const evText = e => `${e[2]} ${md(e[0])}${e[1] !== e[0] ? '~' + md(e[1]) : ''}`;
+function applyKid(k){
+  store.set('kidOn', k.id);
+  if (k.grade) S.grades = [k.grade];
+  const base = k.home || k.school?.ll;
+  if (base){ S.scope = 'pt'; S.pt = 'map'; S.mp = base.slice(); S.mpLabel = k.home ? `${k.name} 집` : k.school.name; S.r = Math.max(S.r || 1000, 1000); }
+  toast(`${k.name} 기준으로 보여드려요`);
+  refreshScope(); syncControls();
+}
+async function openKids(edit){
+  const on = kidOn();
+  const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
+    <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button></div>
+    <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b></p>
+    <div id="kidList" style="display:flex;flex-direction:column;gap:10px">${kids.length ? kids.map(k => `<div class="kid-card" data-k="${esc(k.id)}" data-on="${on?.id === k.id}">
+      <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? '집 위치 저장됨' : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
+      <ol class="sched" data-sched="${esc(k.id)}"></ol>
+      <div class="kc-btns"><button type="button" class="btn primary" data-kact="apply">이 아이 기준으로 보기</button><button type="button" class="btn" data-kact="tt">📅 시간표${(k.tt || []).length ? ' ' + k.tt.length : ''}</button><button type="button" class="btn" data-kact="edit">수정</button><button type="button" class="btn" data-kact="del">삭제</button></div></div>`).join('') : '<p class="note" style="margin:0">아직 등록한 아이가 없어요.</p>'}</div>
+    <form id="kidForm" class="fgroup" style="gap:10px;border-top:1px solid var(--line);padding-top:12px">
+      <span class="flabel" id="kfTitle">아이 추가</span>
+      <div class="row2"><label for="kfName">별명<input type="text" id="kfName" maxlength="12" required placeholder="예: 첫째"></label>
+        <label for="kfGrade">학년<select id="kfGrade">${Object.entries(GL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
+      <label for="kfSchool">다니는 학교(선택)<input type="text" id="kfSchool" list="kfSchools" autocomplete="off" placeholder="학교 이름을 입력해 고르세요"><datalist id="kfSchools"></datalist></label>
+      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap">🗺️ 지금 지도 중심</button><button type="button" class="chip" id="kfNoHome">지우기</button></div><span class="note" id="kfHome">저장 안 함</span></div>
+      <p class="note" id="kfErr" style="color:var(--danger);margin:0" hidden></p>
+      <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary" id="kfSave">추가</button></div>
+    </form></div>`);
+  for (const k of kids) nextEvents(k.school).then(ev => { const el = document.querySelector(`[data-sched="${CSS.escape(k.id)}"]`); if (el) el.outerHTML = ev.length ? `<ol class="sched">${ev.map(e => `<li>${esc(evText(e))}</li>`).join('')}</ol>` : k.school ? '<p class="note" style="margin:0">다가오는 학사일정 정보가 없어요</p>' : ''; });
+  const list = await loadSchools();
+  const label = x => `${x[1]} (${x[3]})`;
+  $('#kfSchools') && ($('#kfSchools').innerHTML = list.map(x => `<option value="${esc(label(x))}">`).join(''));
+  let home = null, editing = null;
+  const showHome = () => { $('#kfHome').textContent = home ? `저장됨 (${home[0].toFixed(4)}, ${home[1].toFixed(4)})` : '저장 안 함'; };
+  const fill = k => { editing = k; $('#kfTitle').textContent = k ? `${k.name} 수정` : '아이 추가'; $('#kfSave').textContent = k ? '저장' : '추가';
+    $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; home = k?.home || null; showHome(); };
+  fill(edit || null);
+  $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
+    navigator.geolocation.getCurrentPosition(p => { home = [+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]; showHome(); }, () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
+  $('#kfMap').onclick = () => { if (!map) return toast('지도 화면을 한 번 연 뒤 다시 눌러 주세요'); const c = map.getCenter(); home = [+c.getLat().toFixed(5), +c.getLng().toFixed(5)]; showHome(); };
+  $('#kfNoHome').onclick = () => { home = null; showHome(); };
+  $('#kAid').onclick = () => { close(); openAid(); };
+  $('#kQna').onclick = () => { close(); openQna(); };
+  $('#kidList').addEventListener('click', e => {
+    const b = e.target.closest('[data-kact]'); if (!b) return;
+    const k = kids.find(x => x.id === b.closest('[data-k]').dataset.k); if (!k) return;
+    const act = b.dataset.kact;
+    if (act === 'apply'){ close(); applyKid(k); }
+    else if (act === 'tt'){ close(); openTimetable(k); }
+    else if (act === 'edit') fill(k);
+    else if (act === 'del' && confirm(`${k.name} 정보를 지울까요? 시간표도 함께 지워집니다.`)){ kids = kids.filter(x => x !== k); if (store.get('kidOn', '') === k.id) store.set('kidOn', ''); saveKids(); close(); openKids(); }
+  });
+  $('#kidForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#kfName').value.trim(), sv = $('#kfSchool').value.trim(), err = $('#kfErr');
+    const sc = sv ? list.find(x => label(x) === sv) || list.find(x => x[1] === sv) : null;
+    if (!name){ err.hidden = false; err.textContent = '별명을 적어 주세요'; return; }
+    if (sv && !sc){ err.hidden = false; err.textContent = '목록에서 학교를 골라 주세요'; return; }
+    const school = sc ? { code:sc[0], name:sc[1], kind:sc[2], gu:sc[3], ll:[sc[4], sc[5]] } : null;
+    if (editing) Object.assign(editing, { name, grade:$('#kfGrade').value, school, home });
+    else kids.push({ id:newToken().slice(0, 8), name, grade:$('#kfGrade').value, school, home, tt:[] });
+    saveKids(); close(); toast('저장했어요'); openKids();
+  });
+}
+function kidBoxHTML(a){
+  if (a.place || !a.ll) return '';
+  const k = kidOn();
+  if (!kids.length) return `<button type="button" class="pl-wiki-empty" data-act="kids">👧 우리 아이를 등록하면 학교에서 걸어가는 시간과 시간표를 볼 수 있어요 <b>+ 등록</b></button>`;
+  return `<div class="kid-box">${k?.school ? `<div id="kidWalk">🏫 ${esc(k.school.name)}에서 · <span class="note">계산 중…</span></div>` : k ? `<div class="note">${esc(k.name)}의 학교를 등록하면 걸어가는 시간을 보여드려요</div>` : `<div class="note">우리 아이 기준을 고르면 학교에서 걸어가는 시간을 보여드려요</div>`}
+    <div class="kb-btns">${k?.school ? '<button type="button" class="linkbtn" data-act="kid-route">↗ 학교에서 길찾기</button>' : ''}<button type="button" class="linkbtn" data-act="tt-add">📅 시간표에 넣기</button><button type="button" class="linkbtn" data-act="kids">👧 우리 아이</button></div></div>`;
+}
+let SAFE = null;   // 어린이보호구역 [위도, 경도, 이름, 종류, CCTV] — data/safety.json 이 있을 때만
+const loadSafe = () => SAFE ? Promise.resolve(SAFE) : fetch('data/safety.json').then(r => r.ok ? r.json() : []).catch(() => []).then(x => (SAFE = Array.isArray(x) ? x : []));
+async function zonesOn(line){   // 경로 150m 안의 보호구역 수
+  const z = await loadSafe(); if (!z.length || !line?.length) return null;
+  const pts = line.filter((p, i) => i % 2 === 0 || i === line.length - 1);
+  return z.filter(q => pts.some(p => Math.abs(p[0] - q[0]) < 0.002 && Math.abs(p[1] - q[1]) < 0.0025 && hav(p, q) < 150)).length;
+}
+const zoneText = n => n == null ? '' : n ? `🛡 어린이보호구역 ${n}곳 지남` : '🛡 어린이보호구역 없음';
+const WALKC = new Map();
+async function walkInfo(f, t){
+  const key = f.join() + '>' + t.join();
+  if (WALKC.has(key)) return WALKC.get(key);
+  const p = (async () => {
+    const d = hav(f, t);
+    if (d > 3000) return { far:true, d };
+    try {
+      const j = await getJSON(`${OSRM}/routed-foot/route/v1/foot/${f[1]},${f[0]};${t[1]},${t[0]}?overview=simplified&geometries=geojson&annotations=nodes`, 12000);
+      const r = j.routes?.[0]; if (!r) throw 0;
+      const [xw, zn] = await Promise.all([countCrossings(r.legs.flatMap(l => l.annotation?.nodes || [])), zonesOn((r.geometry?.coordinates || []).map(c => [c[1], c[0]]))]);
+      return { min:r.distance / 67, d:r.distance, xw, zn };
+    } catch { return { min:d * 1.3 / 67, d:d * 1.3, est:true }; }
+  })();
+  WALKC.set(key, p); return p;
+}
+async function fillKidWalk(a){
+  const k = kidOn(); if (!k?.school || !a.ll || !$('#kidWalk')) return;
+  const w = await walkInfo(k.school.ll, a.ll), el = $('#kidWalk'); if (!el || lastPlace !== a) return;
+  el.innerHTML = `🏫 ${esc(k.school.name)}에서 · ` + (w.far ? `직선 ${fmtM(Math.round(w.d))} <span class="note">(걸어가기엔 멀어요)</span>` : `<b>걸어서 ${fmtMin(w.min)}</b> · ${fmtM(Math.round(w.d))}${w.xw != null ? ` · 횡단보도 ${w.xw}개` : ''}${w.zn != null ? ' · ' + zoneText(w.zn) : ''}${w.est ? ' <span class="note">(직선거리로 어림)</span>' : ''}`);
+}
+function routeFromSchool(a){
+  const k = kidOn(); if (!k?.school || !a?.ll) return;
+  openRoute(a);
+  const go = (n = 0) => { if (rt?.a === a && $('#rtFrom')) return setFrom(k.school.name, k.school.ll); if (n < 30) setTimeout(() => go(n + 1), 150); };
+  go();
+}
+function addToTimetable(a){
+  if (!a) return;
+  if (!kids.length) return openKids();
+  const k0 = kidOn() || kids[0];
+  const close = modal(`<form class="modal" id="ttForm"><h2>📅 시간표에 넣기</h2><p class="note" style="margin:0">${esc(a.name)}</p>
+    <label for="ttKid">아이<select id="ttKid">${kids.map(k => `<option value="${esc(k.id)}" ${k === k0 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+    <div class="fgroup"><span class="flabel">요일</span><div class="chips daychips" id="ttDays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-d="${d}" aria-pressed="false">${DAYS[d]}</button>`).join('')}</div></div>
+    <div class="row2"><label for="ttS">시작<input type="time" id="ttS" value="16:00" step="600" required></label><label for="ttE">끝<input type="time" id="ttE" value="17:30" step="600" required></label></div>
+    <p class="note" id="ttErr" style="color:var(--danger);margin:0" hidden></p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">넣기</button></div></form>`);
+  document.querySelectorAll('#ttDays .chip').forEach(c => c.addEventListener('click', () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true')));
+  $('#ttForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const days = [...document.querySelectorAll('#ttDays [aria-pressed="true"]')].map(c => +c.dataset.d), s0 = $('#ttS').value, e0 = $('#ttE').value, err = $('#ttErr');
+    if (!days.length){ err.hidden = false; err.textContent = '요일을 골라 주세요'; return; }
+    if (!s0 || !e0 || e0 <= s0){ err.hidden = false; err.textContent = '끝 시간이 시작보다 늦어야 해요'; return; }
+    const k = kids.find(x => x.id === $('#ttKid').value);
+    (k.tt = k.tt || []).push({ id:newToken().slice(0, 8), aid:a.id, g:a.gu, nm:a.name, days, s:s0, e:e0, ll:a.ll });
+    saveKids(); close(); toast(`${k.name} 시간표에 넣었어요`); openTimetable(k);
+  });
+}
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+function ttDaysHTML(tt, home, rm){
+  const used = [1, 2, 3, 4, 5, 6, 0].filter(d => d !== 0 && d !== 6 || tt.some(x => x.days.includes(d)));
+  return `<div class="tt">${used.map(d => {
+    const L = tt.filter(x => x.days.includes(d)).sort((x, y) => x.s.localeCompare(y.s));
+    return `<div class="tt-day"><h4>${DAYS[d]}</h4>${L.map((x, i) => {
+      let gap = '';
+      if (i){
+        const p = L[i - 1], g = toMin(x.s) - toMin(p.e), walk = p.ll && x.ll ? hav(p.ll, x.ll) * 1.3 / 67 : 0;
+        gap = g < 0 ? '<div class="tt-gap tt-warn">⚠ 시간이 겹쳐요</div>' : `<div class="tt-gap${walk > g ? ' tt-warn' : ''}">${g}분 쉬는 시간${walk >= 1 ? ` · 걸어서 약 ${Math.round(walk)}분${walk > g ? ' ⚠ 이동 시간 부족' : ''}` : ''}</div>`;
+      }
+      return `${gap}<div class="tt-b"><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
+    }).join('') || '<span class="note">-</span>'}</div>`;
+  }).join('')}</div>`;
+}
+async function openTimetable(k){
+  const tt = k.tt || [];
+  const ev = await nextEvents(k.school, 4);
+  modal(`<div class="modal wide"><h2>📅 ${esc(k.name)} 주간 시간표</h2>
+    ${ev.length ? `<p class="note" style="margin:0">다가오는 학사일정: ${esc(ev.map(evText).join(' · '))}</p>` : ''}
+    <div id="ttBody">${tt.length ? ttDaysHTML(tt, k.home, true) : '<p class="note" style="margin:0">아직 넣은 학원이 없어요. 학원 상세에서 「📅 시간표에 넣기」를 눌러 주세요.</p>'}</div>
+    <p class="note" style="margin:0">학원 사이 이동 시간은 직선거리로 어림한 도보 시간이에요. 시간표는 이 기기에만 저장돼요.</p>
+    <div class="actions" style="justify-content:flex-end">${tt.length ? '<button type="button" class="btn" id="ttShare">🔗 시간표 공유</button>' : ''}<button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+  $('#ttBody').addEventListener('click', e => { const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
+  $('#ttShare')?.addEventListener('click', () => {
+    const data = { n:k.name, t:tt.map(x => [x.nm, x.days, x.s, x.e, x.ll ? [+x.ll[0].toFixed(5), +x.ll[1].toFixed(5)] : null]) };
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    shareLink(`${PUBLIC_URL}?tt=${b64}`, `${k.name} 학원 시간표`);
+  });
+}
+function openSharedTT(b64){
+  let d; try { d = JSON.parse(decodeURIComponent(escape(atob(b64.replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return toast('시간표 링크가 올바르지 않아요'); }
+  const okT = t => /^\d\d:\d\d$/.test(t);
+  const tt = (Array.isArray(d?.t) ? d.t : []).slice(0, 60).filter(x => Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1]) && okT(x[2]) && okT(x[3]))
+    .map((x, i) => ({ id:'s' + i, nm:x[0].slice(0, 60), days:x[1].filter(n => Number.isInteger(n) && n >= 0 && n <= 6), s:x[2], e:x[3], ll:Array.isArray(x[4]) && x[4].length === 2 && x[4].every(Number.isFinite) ? x[4] : null }));
+  if (!tt.length) return toast('시간표 링크가 비어 있어요');
+  modal(`<div class="modal wide"><h2>📅 공유받은 시간표 · ${esc(String(d.n || '').slice(0, 12))}</h2>${ttDaysHTML(tt, null, false)}
+    <p class="note" style="margin:0">보기 전용이에요. 학원 이름으로 검색해 상세 정보를 볼 수 있어요.</p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+}
+$('#kidBtn').addEventListener('click', () => openKids());
+/* ---------- 우리 동네 질문(Q&A, Supabase qna 표) ---------- */
+const qaTokens = () => store.get('qaTokens', {});
+function curGu(){
+  if (S.scope === 'gu' && S.gu) return S.gu;
+  const b = basePoint() || kidOn()?.home || kidOn()?.school?.ll;
+  if (b && meta) return Object.entries(meta.gus).filter(([, g]) => g.center).sort((x, y) => hav(b, x[1].center) - hav(b, y[1].center))[0]?.[0] || '노원구';
+  return S.gu || '노원구';
+}
+async function openQna(gu){
+  if (!meta) return;
+  gu = gu && meta.gus[gu] ? gu : curGu();
+  if (!sbOn()){ modal(`<div class="modal"><h2>💬 우리 동네 질문</h2><p style="margin:0">동네 질문은 공개 지도 사이트에서 보고 쓸 수 있습니다.</p><div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`); return; }
+  const dongs = Object.keys(meta.gus[gu]?.dongs || {});
+  modal(`<div class="modal wide"><h2>💬 우리 동네 질문</h2>
+    <div class="row2"><label for="qaGu">구<select id="qaGu">${Object.keys(meta.gus).sort().map(g => `<option ${g === gu ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+      <label for="qaDong">동(선택)<select id="qaDong"><option value="">전체</option>${dongs.map(d => `<option ${S.scope === 'gu' && S.dong === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label></div>
+    <form id="qaForm" class="fgroup" style="gap:8px">
+      <label for="qaBody">질문하기<textarea id="qaBody" rows="3" maxlength="1000" placeholder="예: 중계동 초4 수학 학원, 숙제 적당한 곳 있을까요? (학원 홍보·비방·개인정보는 신고되면 숨겨져요)"></textarea></label>
+      <div class="row2"><label for="qaNick">닉네임<input type="text" id="qaNick" maxlength="20" placeholder="예: 중계맘" value="${esc(nickGet())}"></label><div class="actions" style="justify-content:flex-end;align-items:flex-end"><button type="submit" class="btn primary" id="qaSave">질문 올리기</button></div></div>
+      <input class="hp" id="qaHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="note" id="qaErr" style="color:var(--danger);margin:0" hidden></p>
+    </form>
+    <div class="qa-list" id="qaList"><div class="loading">불러오는 중</div></div>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button></div></div>`);
+  let rows = [];
+  const load = async () => {
+    const g = $('#qaGu').value, d = $('#qaDong').value;
+    try { rows = await sb(`qna?gu=eq.${encodeURIComponent(g)}&order=id.desc&limit=300&select=id,gu,dong,parent_id,nickname,body,created_at`); }
+    catch (ex){ $('#qaList').innerHTML = `<p class="note">${/qna|relation|schema/.test(ex.message) ? '동네 질문 기능을 준비 중이에요(관리자가 DB 설정을 하면 열려요).' : '불러오지 못했어요. (' + esc(ex.message) + ')'}</p>`; return; }
+    const mine = qaTokens(), done = store.get('qaReported', []);
+    const who = r => `<div class="who"><b>${esc(r.nickname)}</b>${r.dong ? `<span>${esc(r.dong)}</span>` : ''}<span>${fmtDT(r.created_at)}</span><span class="r">${mine[r.id] ? `<button type="button" class="linkbtn" data-qdel="${r.id}">삭제</button>` : done.includes(String(r.id)) ? '' : `<button type="button" class="linkbtn" data-qrep="${r.id}">신고</button>`}</span></div>`;
+    const qs = rows.filter(r => !r.parent_id && (!d || r.dong === d)).slice(0, 60);
+    $('#qaList').innerHTML = qs.length ? qs.map(q => { const an = rows.filter(r => r.parent_id === q.id).reverse();
+      return `<div class="qa" data-q="${q.id}">${who(q)}<p>${esc(q.body)}</p>${an.length ? `<div class="ans">${an.map(r => `${who(r)}<p>${esc(r.body)}</p>`).join('')}</div>` : ''}
+        <form data-qans="${q.id}"><input type="text" maxlength="1000" placeholder="답글 달기" aria-label="답글"><button type="submit" class="btn">등록</button></form></div>`; }).join('')
+      : `<p class="note" style="margin:0">${esc(g)}${d ? ' ' + esc(d) : ''}에 아직 질문이 없어요. 첫 질문을 남겨 보세요.</p>`;
+  };
+  const post = async (body, parent) => {
+    const nick = $('#qaNick').value.trim();
+    if (!nick) throw new Error('닉네임을 적어 주세요');
+    if (body.length < 2) throw new Error('내용을 2자 이상 적어 주세요');
+    store.set('nick', nick);
+    const token = newToken();
+    const [row] = await sb('qna?select=id', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ gu:$('#qaGu').value, dong:$('#qaDong').value, parent_id:parent || null, nickname:nick, body, edit_token:token }) });
+    if (row){ const t = qaTokens(); t[row.id] = token; store.set('qaTokens', t); }
+  };
+  const fail = ex => /닉네임|2자/.test(ex.message) ? ex.message : /qna|relation|schema/.test(ex.message) ? '동네 질문 기능을 준비 중이에요(관리자가 DB 설정을 하면 열려요).' : errText(ex);
+  $('#qaGu').addEventListener('change', () => { const g = $('#qaGu').value; $('#qaDong').innerHTML = '<option value="">전체</option>' + Object.keys(meta.gus[g]?.dongs || {}).map(x => `<option>${esc(x)}</option>`).join(''); load(); });
+  $('#qaDong').addEventListener('change', load);
+  $('#qaForm').addEventListener('submit', async e => {
+    e.preventDefault(); if ($('#qaHp').value) return;
+    const err = $('#qaErr'); err.hidden = true; $('#qaSave').disabled = true;
+    try { await post($('#qaBody').value.trim()); $('#qaBody').value = ''; toast('질문을 올렸어요'); await load(); }
+    catch (ex){ err.hidden = false; err.textContent = fail(ex); }
+    $('#qaSave').disabled = false;
+  });
+  $('#qaList').addEventListener('submit', async e => {
+    const fm = e.target.closest('[data-qans]'); if (!fm) return; e.preventDefault();
+    const inp = fm.querySelector('input');
+    try { await post(inp.value.trim(), Number(fm.dataset.qans)); toast('답글을 달았어요'); await load(); } catch (ex){ toast(fail(ex)); }
+  });
+  $('#qaList').addEventListener('click', async e => {
+    const del = e.target.closest('[data-qdel]'), rep = e.target.closest('[data-qrep]');
+    if (del){ if (!confirm('이 글을 지울까요? 답글도 함께 지워집니다.')) return;
+      const t = qaTokens();
+      try { await sb('rpc/delete_qna', { method:'POST', body:JSON.stringify({ qna_id:Number(del.dataset.qdel), token:t[del.dataset.qdel] }) }); delete t[del.dataset.qdel]; store.set('qaTokens', t); toast('지웠어요'); load(); } catch (ex){ toast(ex.message); } }
+    if (rep){ if (!confirm('이 글을 신고할까요? 학원 홍보·비방·개인정보가 있으면 신고해 주세요. 신고가 3번 쌓이면 숨겨집니다.')) return;
+      try { await sb('rpc/report_qna', { method:'POST', body:JSON.stringify({ qna_id:Number(rep.dataset.qrep) }) }); store.set('qaReported', [...store.get('qaReported', []), rep.dataset.qrep]); rep.remove(); toast('신고했어요'); } catch { toast('신고하지 못했어요'); } }
+  });
+  load();
+}
+$('#qnaBtn').addEventListener('click', () => openQna());
+const AID = [
+  ['우리동네키움센터', '초등학생 방과 후·방학 돌봄. 아침돌봄·야간 연장돌봄을 하는 곳도 있어요. 서울시 우리동네키움포털에서 예약해요.', 'https://umppa.seoul.go.kr/icare/'],
+  ['아이돌봄서비스', '돌보미가 집으로 찾아오는 정부 돌봄(만 12세 이하). 소득에 따라 비용을 지원해요.', 'https://www.idolbom.go.kr'],
+  ['서울런', '서울시 무료 온라인 학습(인강·1:1 멘토링). 소득·자격 기준이 있어요.', 'https://slearn.seoul.go.kr'],
+  ['교육비 원클릭 (방과후 자유수강권·교육급여)', '방과후학교 자유수강권, 교육정보화비, 교육급여를 연중 신청해요.', 'https://oneclick.neis.go.kr'],
+];
+function openAid(){
+  modal(`<div class="modal"><h2>ℹ️ 무료·지원 교육과 돌봄</h2>
+    <div class="aid">${AID.map(([t, d, u]) => `<a class="ai" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>
+    <p class="note" style="margin:0">지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)을 함께 보여드려요.</p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+}
 /* ---------- 비교함·공유 ---------- */
 const CMP_MAX = 3;
 let cmp = store.get('cmp', []).filter(x => x && x.id && x.g).slice(0, CMP_MAX);
@@ -1133,7 +1446,7 @@ async function openCompare(){
   const dash = '<span class="note">-</span>';
   modal(`<div class="modal wide"><h2>⚖ 학원 비교</h2>
     <div class="cmp-wrap"><table class="cmp-tbl"><thead><tr><th></th>${L.map(a => `<th scope="col" data-id="${esc(a.id)}">${esc(a.name)}<br><button type="button" class="linkbtn" data-cmp-rm="${esc(a.id)}">빼기</button></th>`).join('')}</tr></thead><tbody>
-    ${row('구분', a => esc(a.place && a.sub ? a.sub + ' ' + a.kind : a.kind))}
+    ${row('구분', a => esc(a.place ? plLabel(a) : a.kind))}
     ${row('과목', a => esc(a.subj.join(', ')) || dash)}
     ${row('학년', a => esc(a.grades.map(g => GL[g] || g).join(', ')) || dash)}
     ${row('월 수강료', (a, i) => fr[i] ? `<span class="${fr[i].min === lowFee ? 'best' : ''}">${esc(fmtRange(fr[i]))}</span>${fr[i].n > 1 ? `<br><span class="note">과정 ${fr[i].n}개</span>` : ''}` : N(a).price ? esc(N(a).price) : '<span class="note">교육청 신고 없음</span>')}
@@ -1164,6 +1477,7 @@ async function shareLink(url, title, text){
 const shareA = a => a && shareLink(`${PUBLIC_URL}?a=${encodeURIComponent(a.id)}&g=${encodeURIComponent(a.gu)}`, a.name, `${a.name} · ${a.addr}`);
 async function openLink(){   // ?a=아이디&g=구  /  ?cmp=아이디,아이디&g=구,구
   const q = new URLSearchParams(location.search), gs = (q.get('g') || '').split(',').filter(Boolean);
+  if (q.has('tt')){ history.replaceState(null, '', location.pathname); return openSharedTT(q.get('tt')); }
   if (!q.has('a') && !q.has('cmp')) return;
   history.replaceState(null, '', location.pathname);
   if (q.has('cmp')){
@@ -1409,12 +1723,13 @@ function showMode(){
     return;
   }
   const steps = v.steps.filter(s => s.distance > 15 || s.maneuver.type === 'arrive' || s.maneuver.type === 'depart');
-  out.innerHTML = `<div class="rt-sum"><b>${fmtMin(v.min)}</b><span>${fmtDist(v.dist)}${k === 'car' ? ' · 실시간 교통 미반영' : ''}</span>${k === 'walk' ? '<span class="rt-xw" id="rtXw">🦓 횡단보도 확인 중…</span>' : ''}</div>
+  out.innerHTML = `<div class="rt-sum"><b>${fmtMin(v.min)}</b><span>${fmtDist(v.dist)}${k === 'car' ? ' · 실시간 교통 미반영' : ''}</span>${k === 'walk' ? '<span class="rt-xw" id="rtXw">🦓 횡단보도 확인 중…</span><span class="rt-xw" id="rtZn"></span>' : ''}</div>
     <ol class="rt-steps">${steps.map(s => `<li><span>${esc(stepText(s))}</span>${s.distance > 15 ? `<small>${fmtDist(s.distance)}</small>` : ''}</li>`).join('')}</ol>
     <p class="note">경로: OpenStreetMap 기여자 · OSRM</p>`;
   drawRoute([{ line:v.line, color:k === 'car' ? '#2f6fd6' : '#13804f', dash:k === 'walk' }]);
   if (k === 'walk' && v.nodes && !v.xw) v.xw = countCrossings(v.nodes);
   if (v.xw) v.xw.then(n => { const el = $('#rtXw'); if (el) el.textContent = n == null ? '' : n ? `🦓 횡단보도 약 ${n}번` : '🦓 횡단보도 없음'; });
+  if (k === 'walk') zonesOn(v.line).then(n => { const el = $('#rtZn'); if (el) el.textContent = zoneText(n); });
 }
 // 도로 혼잡도 색 (카카오모빌리티 traffic_state: 0 정보없음, 1 정체, 2 지체, 3 서행, 4 원활, 6 사고)
 const TRAFFIC_HEX = { 0:'#2f6fd6', 1:'#e0413a', 2:'#f08a24', 3:'#f2c40a', 4:'#23a15b', 6:'#8b1a1a' };
@@ -1846,7 +2161,7 @@ async function mapRefresh(refit){
     K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); });
     $('#hereBtn').addEventListener('click', () => {
       const c = map.getCenter(), lv = map.getLevel();
-      S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)];
+      S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)]; S.mpLabel = '';
       S.r = lv <= 4 ? 500 : lv === 5 ? 1000 : lv === 6 ? 2000 : 3000;
       $('#hereBtn').hidden = true; refreshScope();
     });
@@ -1907,7 +2222,7 @@ function drawMarkers(){
     const bus = list.some(a => notes.get(a.id)?.shuttle === 'Y');
     const nm = list[0].kakao?.name || list[0].name;
     const label = list.length > 1 ? `${list.length}곳` : (nm.length > 9 ? nm.slice(0, 9) + '…' : nm);
-    const kc = { '도서관':' k-lib', '독서실':' k-rd', '스터디카페':' k-cafe' }[list[0].kind] || '';
+    const kc = { '도서관':' k-lib', '독서실':' k-rd', '스터디카페':' k-cafe', '돌봄':' k-care', '청소년시설':' k-youth' }[list[0].kind] || '';
     const el = document.createElement('div'); el.className = `mk${kc}${bus ? ' bus' : ''}${k === selKey ? ' sel' : ''}`;
     const b = document.createElement('b'); b.textContent = label; el.append(b, document.createElement('i'));
     el.addEventListener('click', () => { selKey = k; openPin(list); drawMarkers(); });
@@ -1937,7 +2252,7 @@ function sheetOpen(snap){
 function sheetItemHTML(a){
   const n = notes.get(a.id) || {}, r = rstats.get(a.id);
   return `<div class="sh-item" role="button" tabindex="0" data-act="place" data-id="${esc(a.id)}">
-    <span class="si-top"><b>${esc(a.name)}</b><span class="si-cat">${esc(a.place ? (a.sub ? a.sub + ' ' : '') + a.kind : a.subj.slice(0, 3).join('·') || a.kind)}</span>
+    <span class="si-top"><b>${esc(a.name)}</b><span class="si-cat">${esc(a.place ? plLabel(a) : a.subj.slice(0, 3).join('·') || a.kind)}</span>
       <button type="button" class="si-star" data-act="fav" aria-label="즐겨찾기" aria-pressed="${favs.has(a.id)}">★</button></span>
     <span class="si-meta">${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)}</span><span>리뷰 ${r.n}</span>` : ''}${a._d != null ? `<span class="si-d">${fmtM(a._d)}</span>` : a.dong ? `<span>${esc(a.dong)}</span>` : ''}${a.kakao ? '<span class="si-ok">✓ 운영 확인</span>' : ''}${n.hours ? `<span class="note">🕒 ${esc(n.hours)}</span>` : a.place && a.info?.hours ? `<span class="note">${esc(a.info.hours.split(' · ')[0])}</span>` : ''}${n.price ? `<span class="note">💰 ${esc(n.price.length > 18 ? n.price.slice(0, 18) + '…' : n.price)}</span>` : ''}${n.shuttle === 'Y' ? '<span class="si-bus">🚌 셔틀</span>' : ''}</span>
     ${a.grades.length ? `<span class="si-g">${esc(a.grades.map(g => GL[g] || g).join(' · '))}</span>` : ''}
@@ -1964,6 +2279,8 @@ $('#rail').addEventListener('click', e => {
   const b = e.target.closest('[data-rail]'); if (!b) return;
   const k = b.dataset.rail;
   if (k === 'theme') return $('#themeBtn').click();
+  if (k === 'kid') return openKids();
+  if (k === 'qna') return openQna();
   if (k !== 'filter') $('#filters').classList.remove('open');
   if (k === 'home'){ if (S.fav){ S.fav = false; update(); } closePin(); }
   else if (k === 'fav'){ S.fav = !S.fav; update(); closePin(); }
@@ -2084,7 +2401,7 @@ function showPlace(a){
   const r = rstats.get(a.id);
   p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
     <div class="pl" data-id="${esc(a.id)}">
-      <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? (a.sub ? a.sub + ' ' : '') + a.kind : cat || a.kind)}</span></div>
+      <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
       <div class="c-meta">${okBadge(a)}${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
       <div class="pl-quick">
         ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi">📞</span>전화</a>` : ''}
@@ -2094,6 +2411,7 @@ function showPlace(a){
         <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
       <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}</div>
+      ${kidBoxHTML(a)}
       <dl class="c-info pl-info">
         <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
         <dt>전화</dt><dd>${telD}</dd>
@@ -2109,6 +2427,7 @@ function showPlace(a){
       <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
     </div>`;
   $('#pinClose').onclick = closePin;
+  fillKidWalk(a);
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
   $('#pinBack2')?.addEventListener('click', closePin);
 }

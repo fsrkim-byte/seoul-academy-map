@@ -1,4 +1,4 @@
-"""도서관·스터디카페를 사이트용 구별 파일로 만든다.
+"""도서관·스터디카페·돌봄·청소년시설을 사이트용 구별 파일로 만든다.
 
 사용법: python3 build_places.py DATA_DIR
   입력: DATA_DIR/raw/libraries_all.json (전국도서관표준데이터, fetch_libraries.py)
@@ -141,6 +141,31 @@ for v in J("raw/kakao_스터디카페.json").values():
                 "addr": (v["road_address_name"] or v["address_name"]).replace("서울 ", "", 1), "tel": v["phone"],
                 "ll": [round(float(v["y"]), 6), round(float(v["x"]), 6)], "info": {"cat": cat.split(" > ")[-1]}, "src": "kakao"})
 
+# 4) 돌봄(지역아동센터·우리동네키움센터·다함께돌봄센터)과 청소년시설(수련관·문화의집·청소년센터) — 카카오 장소
+def care_sub(nm):
+    if re.search(r"주차장|본부|사무국|협의회|연합회", nm): return ""
+    if re.search(r"키움센터", nm): return "키움센터"
+    if re.search(r"다함께\s*돌봄", nm): return "다함께돌봄"
+    if re.search(r"지역\s*아동\s*센[터타]", nm): return "지역아동센터"
+    return ""
+def youth_sub(nm, cat):
+    if re.search(r"상담|복지센터|쉼터|자립|심리|마음|성문화|지원센터|꿈드림|주차장|수영장|극장|점핑|수련원", nm): return ""   # 상담·보호 시설, 부속 시설은 뺀다
+    if re.search(r"수련관|수련원", nm): return "수련관"
+    if re.search(r"문화의\s*집", nm): return "문화의집"
+    if re.search(r"청소년.*(센터|문화센터|활동센터|공간)", nm) and re.search(r"청소년|수련|문화", cat): return "청소년센터"
+    return ""
+for kind, fn in (("돌봄", lambda v: care_sub(v["place_name"])), ("청소년시설", lambda v: youth_sub(v["place_name"], v["category_name"]))):
+    for v in J(f"raw/kakao_{kind}.json").values():
+        if not v["address_name"].startswith("서울"):
+            continue
+        sub = fn(v)
+        if not sub:
+            continue
+        gu, dong = addr_parts(v["address_name"])
+        out.append({"id": ("K" if kind == "돌봄" else "Y") + v["id"], "kind": kind, "sub": sub, "name": v["place_name"], "gu": gu, "dong": dong,
+                    "addr": (v["road_address_name"] or v["address_name"]).replace("서울 ", "", 1), "tel": v["phone"],
+                    "ll": [round(float(v["y"]), 6), round(float(v["x"]), 6)], "info": {"cat": v["category_name"].split(" > ")[-1]}, "src": "kakao"})
+
 # 문 열기 전(예정)·운영 안 하는 곳은 빼고, 같은 도서관의 자료실별 중복은 하나로
 out = [p for p in out if not re.search(r"예정\)|미운영|폐관|휴관중", p["name"])]
 ded = []
@@ -196,7 +221,7 @@ for p in out:
 os.makedirs(os.path.join(D, "places"), exist_ok=True)
 for f in glob.glob(os.path.join(D, "places", "*.json")):
     os.remove(f)
-summary = {"도서관": {}, "스터디카페": 0}
+summary = {"도서관": {}, "스터디카페": 0, "돌봄": 0, "청소년시설": 0}
 for gu, ps in by_gu.items():
     ps.sort(key=lambda p: (p["kind"], p["name"]))
     with open(os.path.join(D, "places", gu + ".json"), "w") as f:
@@ -205,6 +230,6 @@ for gu, ps in by_gu.items():
         if p["kind"] == "도서관":
             summary["도서관"][p["sub"]] = summary["도서관"].get(p["sub"], 0) + 1
         else:
-            summary["스터디카페"] += 1
+            summary[p["kind"]] += 1
 json.dump(summary, open(os.path.join(D, "places", "summary.json"), "w"), ensure_ascii=False)
-print("도서관", sum(summary["도서관"].values()), summary["도서관"], "· 스터디카페", summary["스터디카페"], "· 구", len(by_gu))
+print("도서관", sum(summary["도서관"].values()), summary["도서관"], "· 스터디카페", summary["스터디카페"], "· 돌봄", summary["돌봄"], "· 청소년시설", summary["청소년시설"], "· 구", len(by_gu))
