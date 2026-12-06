@@ -38,7 +38,9 @@ jobs:
 
       - name: 학교 자료 받기
         if: inputs.mode != 'probe'
-        run: python3 scripts/build_schoolinfo.py data
+        run: |
+          python3 scripts/build_schoolinfo.py data
+          python3 scripts/build_pages.py .
 
       - name: 바뀐 데이터 커밋
         if: inputs.mode != 'probe'
@@ -48,7 +50,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/schoolinfo.json
+          git add data/schoolinfo.json p sitemap.xml
           git commit -m "동네 학교 자료 갱신 $(TZ=Asia/Seoul date +%Y-%m)"
           for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
           exit 1

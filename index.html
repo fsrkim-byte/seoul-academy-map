@@ -888,6 +888,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
     <span id="footSrc">공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청). 위치·운영 확인: 카카오 로컬.</span>
     <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있어요. 등록 전에 학원에 꼭 확인하세요.</span>
     <span class="civil"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스예요.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니며, 어린이보호구역·학사일정·환불 계산 등은 참고용이에요.</span>
+    <span><a href="p/index.html">동네별·과목별 학원 목록</a></span>
   </footer>
 </div>
 <nav class="rail" id="rail" aria-label="메뉴">
@@ -991,7 +992,13 @@ function loadGu(g){
 async function load(){
   meta = await fetch('data/meta.json').then(r => r.json());
   { const q = new URLSearchParams(location.search), g = (q.get('g') || '').split(',')[0];   // 공유 링크로 들어오면 그 구를 보여준다
-    if (q.has('a') && meta.gus[g]){ S.scope = 'gu'; S.gu = g; S.dong = ''; S.q = ''; } }
+    if (q.has('a') && meta.gus[g]){ S.scope = 'gu'; S.gu = g; S.dong = ''; S.q = ''; }
+    // 동·과목 페이지(p/)의 「지도에서 보기」: ?g=구&d=동&s=과목
+    else if (meta.gus[g] && !q.has('cmp') && !q.has('tt')){
+      const d = q.get('d') || '', sj = q.get('s') || '';
+      S.scope = 'gu'; S.gu = g; S.dong = meta.gus[g].dongs?.[d] ? d : ''; S.q = '';
+      if (sj && meta.subjects.includes(sj)) S.subjects = [sj];
+    } }
   if (S.scope === 'pt' && !['me', 'map'].includes(S.pt) && !meta.presets[S.pt]) S.pt = ['은행사거리', '노원역', '창동역'].includes(S.pt) ? '중계동' : Object.keys(meta.presets)[0];
   if (!meta.gus[S.gu]) S.gu = '노원구';
   $('#src').textContent = `학원 ${meta.total.toLocaleString()}곳 · ${String(meta.verifiedAt).slice(5).replace('-', '/')} 기준`;
@@ -3164,7 +3171,7 @@ function openReport(){
   const cell = (s, b) => { const v = g[s + '|' + b] || []; if (v.length < PH_MIN_N) return '<td class="na">—</td>'; const md = median(v), se = seoul[s + '|' + b];
     return `<td><b>${esc(wonH(md))}</b>${se ? `<small>${(t => t === '비슷' ? '서울과 비슷' : '서울보다 ' + t)(vsTxt(md, se[0]))}</small>` : ''}</td>`; };
   modal(`<div class="modal rp"><h2>📊 ${esc(scopeLabel())} 동네 리포트</h2>
-    <p class="rp-sum">학원·교습소 <b>${n.toLocaleString()}</b>곳 · 운영 확인 <b>${Math.round(ok / n * 100)}%</b></p>
+    <p class="rp-sum">학원·교습소 <b>${n.toLocaleString()}</b>곳 · 운영 확인 <b>${Math.round(ok / n * 100)}%</b>${S.scope === 'gu' ? ` · <a href="p/${encodeURIComponent(S.gu)}/${S.dong ? encodeURIComponent(S.dong) + '.html' : 'index.html'}" target="_blank" rel="noopener">목록 페이지</a>` : ''}</p>
     ${hs.length ? `<section><h3>학원이 모인 곳</h3><div class="rp-hubs">${hs.map((h, i) => `<button type="button" class="rp-hub" data-hub="${i}"><b>${esc(h.k.includes(',') ? '같은 건물' : h.k)}</b><span>학원 ${h.n}곳 · ${esc(Object.entries(h.subj).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]).join('·'))}</span><i aria-hidden="true">지도 ›</i></button>`).join('')}</div></section>` : ''}
     <section><h3>과목별 학원 수 <span class="note">누르면 그 과목만 보기</span></h3><div class="rp-bars">${top.map(([s, c]) => `<button type="button" class="rp-b" data-subj="${esc(s)}"><span class="rp-bl">${esc(s)}</span><span class="rp-bt"><i style="width:${Math.max(4, Math.round(c / mx * 100))}%;background:${sc(s)}"></i></span><span class="rp-bn">${c.toLocaleString()}</span></button>`).join('')}</div></section>
     ${subjRows.length ? `<section><h3>시간당 교습비 중간값</h3><table class="rp-t"><thead><tr><th></th>${BANDS.map(b => `<th>${b}</th>`).join('')}</tr></thead><tbody>${subjRows.map(s => `<tr><th>${esc(s)}</th>${BANDS.map(b => cell(s, b)).join('')}</tr>`).join('')}</tbody></table>

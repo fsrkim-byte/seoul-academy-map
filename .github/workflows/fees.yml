@@ -32,6 +32,7 @@ jobs:
           python3 scripts/build_fees.py --fetch "$RUNNER_TEMP/fees"
           python3 scripts/build_fees.py "$RUNNER_TEMP/fees" data
           python3 scripts/build_report.py data
+          python3 scripts/build_pages.py .
 
       - name: 바뀐 데이터 커밋
         run: |
@@ -40,7 +41,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fees data/gu data/meta.json
+          git add data/fees data/gu data/meta.json p sitemap.xml robots.txt
           git commit -m "교습비 자동 갱신 $(TZ=Asia/Seoul date +%Y-%m)"
           for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
           exit 1

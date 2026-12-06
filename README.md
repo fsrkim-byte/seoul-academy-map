@@ -39,6 +39,7 @@
 - `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. GitHub Actions가 매달 1일 자동으로 돌립니다(아래 「학사일정 자동 갱신」). 받아오지 못한 학교는 기존 일정을 남기고, 실패가 20%를 넘으면 파일을 바꾸지 않습니다. `NEIS_KEY` 필요
 - `scripts/build_fees.py`: 교습비 정보공개 엑셀로 `data/fees/<구>.json`(반별 교습비 표, 학원 상세를 열 때 불러옴)을 만들고, `data/gu`의 빈 수강료·학년 칸을 채웁니다. `--fetch DIR`로 게시판에서 가장 최근 파일을 받습니다. `pip install xlrd` 필요. GitHub Actions가 매년 2월·3월 10일에 자동으로 돌립니다(`.github/workflows/fees.yml`).
 - `scripts/build_report.py`: 동네 리포트용. `data/fees`의 1개월 반으로 학원별 시간당 교습비 중간값(`ph` 칸)을 `data/gu`에 넣고, 서울 전체 과목×학년대 중간값(`phSeoul`)을 `data/meta.json`에 넣습니다. `build_fees.py` 다음에 실행(GitHub Actions도 같은 순서).
+- `scripts/build_pages.py`: 검색엔진용 동·과목별 정적 페이지(`p/구/index.html`, `p/구/동.html`, `p/구/과목.html`, `p/구/동-과목.html`(학원 8곳 이상))와 `sitemap.xml`·`robots.txt`. `build_report.py` 다음에 실행(GitHub Actions 교습비·동네 학교 갱신 때도 다시 만듭니다). 주소는 `index.html`의 `PUBLIC_URL`(GitHub Pages)을 대표 주소(canonical)로 씁니다. 각 페이지의 「지도에서 보기」는 `index.html?g=구&d=동&s=과목`으로 엽니다.
 - `scripts/build_schoolinfo.py`: 동네 리포트의 「동네 학교」. 학교알리미 공시정보 Open API(학교기본정보·학교 현황)로 서울 초·중·고의 위치, 학생 수, 학급당 학생 수를 받아 `data/schoolinfo.json`을 만듭니다. 인증키는 GitHub 비밀값 `SCHOOLINFO_KEY`로만 쓰고, `.github/workflows/schoolinfo.yml`이 6월·10월에 다시 받습니다. 학업성취도·졸업생 진로는 Open API로 서울 자료가 나오지 않아 학교알리미 링크로 안내합니다.
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
