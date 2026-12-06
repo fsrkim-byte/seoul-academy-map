@@ -541,6 +541,13 @@ body.picking #map{cursor:crosshair}
 .ev-row .ev-del{padding:6px 0}
 .ev-row+.ev-row{border-top:1px dashed var(--line);padding-top:6px}
 .ev-hd{font-size:.72rem;color:var(--muted)}
+.pl-blog{display:flex;flex-direction:column;gap:6px}
+.bl-list{list-style:none;margin:0;padding:0}
+.bl-list li{padding:8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.bl-list li:first-child{border-top:0}
+.bl-list a{font-weight:700;color:var(--link)}
+.bl-list p{margin:0;font-size:.82rem;color:var(--fg);opacity:.85}
+.bl-meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:.76rem;color:var(--muted)}
 .si-tabs{display:flex;gap:6px}
 .si-tabs button{flex:1;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--fg);padding:6px 4px;font-size:.82rem;cursor:pointer}
 .si-tabs button[aria-pressed="true"]{background:var(--link);border-color:var(--link);color:var(--surface);font-weight:700}
@@ -1420,6 +1427,7 @@ document.addEventListener('click', e => {
   else if (act === 'copy'){ const v = b.dataset.v; const p = navigator.clipboard?.writeText(v); p ? p.then(() => toast('복사했어요'), () => toast(v)) : toast(v); }
   else if (act === 'edit') openEdit(a);
   else if (act === 'reviews') openReviews(a);
+  else if (act === 'blog') loadBlog(a, b.closest('.pl-blog'));
   else if (act === 'history') openHistory(a);
   else if (act === 'route') openRoute(a);
   else if (act === 'map'){ setView('map'); focusOnMap(a); }
@@ -3217,6 +3225,35 @@ function phLine(a){
   const cmp = v.length >= PH_MIN_N ? ` · ${esc(a.gu)} ${b} ${esc(s)} 중간값${(t => t === '비슷' ? '과 비슷' : '보다 ' + t)(vsTxt(a.ph, median(v), 10))}` : '';
   return `<span class="ph-line">시간당 약 ${esc(wonH(a.ph))}${cmp}</span>`;
 }
+// 블로그 후기: Supabase 함수 blog(카카오 블로그 검색 중계). 광고 문구는 검색 요약에서만 확인한다
+const blogCache = new Map();
+async function loadBlog(a, box){
+  if (!a || !box) return;
+  box.innerHTML = '<div class="loading">찾는 중</div>';
+  const area = a.dong || a.gu || '';
+  let v = blogCache.get(a.id);
+  if (!v){
+    try {
+      const r = await fetch(`${SB_URL}/functions/v1/blog?name=${encodeURIComponent(a.name)}&area=${encodeURIComponent(area)}`, { headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY }, signal:AbortSignal.timeout?.(15000) });
+      const j = await r.json().catch(() => ({}));
+      v = r.ok ? j : { error:j.error || 'http' };
+    } catch { v = { error:'down' }; }
+    if (!v.error) blogCache.set(a.id, v);
+  }
+  if (!box.isConnected) return;
+  if (v.error){
+    box.innerHTML = `<p class="note" style="margin:0">${v.error === 'rate' || v.error === 'daily' ? '지금은 찾는 사람이 많아요. 잠시 뒤 다시 눌러 주세요.' : v.error === 'down' || v.error === 'nokey' ? '블로그 후기는 아직 준비 중이에요.' : '블로그 글을 가져오지 못했어요. 잠시 뒤 다시 눌러 주세요.'}</p>`;
+    return;
+  }
+  const L = v.items || [], ads = L.filter(x => x.ad).length;
+  const q = encodeURIComponent(`${a.name} ${area}`);
+  box.innerHTML = (L.length ? `<p class="note" style="margin:0">${L.length}개${ads ? ` · 그중 ${ads}개는 광고·협찬 문구가 보여요` : ''}</p>
+    <ul class="bl-list">${L.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.t)}</a>
+      <div class="bl-meta">${x.ad ? '<span class="badge b-warn">광고·협찬 문구</span>' : ''}${x.own ? '<span class="badge b-own">학원 블로그</span>' : ''}<span>${esc(x.b)} · ${esc(x.d)}</span></div>
+      ${x.s ? `<p>${esc(x.s)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="note" style="margin:0">이 학원 이름이 들어간 블로그 글을 찾지 못했어요.</p>')
+    + `<p class="note" style="margin:0">광고 표시는 검색 요약에 보이는 문구로만 확인해서, 글 끝에만 적힌 협찬은 놓칠 수 있어요. 학원이 직접 쓴 글은 「학원 블로그」로 표시해요.
+      <a href="https://search.naver.com/search.naver?where=blog&query=${q}" target="_blank" rel="noopener">네이버 블로그에서 더 보기</a></p>`;
+}
 let lastPlace = null;
 function showPlace(a){
   clearRoute(); lastPlace = a;
@@ -3278,6 +3315,7 @@ function showPlace(a){
       ${a.place ? '' : svHTML(a, n)}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
+      ${a.place || !sbOn() ? '' : `<h4 class="pl-grp">📝 블로그 후기</h4><div class="pl-blog"><button type="button" class="btn" data-act="blog">블로그 후기 찾아보기</button><p class="note" style="margin:0">카카오(다음) 블로그 검색에서 이 학원 이름이 들어간 글을 모아요.</p></div>`}
       ${a.place ? '' : '<h4 class="pl-grp">📌 등록 전에 확인하기</h4>'}
       ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
