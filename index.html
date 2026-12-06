@@ -568,6 +568,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-addr{font-weight:700;line-height:1.4}
 .fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
 .fpick .fp-btns .btn{flex:1}
+.fee-warn{color:var(--warn)}.fee-warn .linkbtn{margin-left:4px}.fee-bad{color:var(--warn);font-weight:700;font-size:.85rem}
 .rf-out{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
 .rf-sum{display:flex;flex-direction:column;gap:2px}.rf-sum b{font-size:1.6rem;color:var(--ink)}.rf-sum>span:first-child{font-size:.8rem;font-weight:700;color:var(--muted)}
 .rf-lines{margin:0;padding-left:18px;font-size:.88rem;display:flex;flex-direction:column;gap:3px}
@@ -1067,9 +1068,44 @@ function fmtExtra(x){   // 상담 체크리스트 한 줄
   x = x && typeof x === 'object' ? x : {};
   const lt = x.lt || x.ltNote ? `레테 ${[x.lt, x.ltNote].filter(Boolean).join(' · ')}` : '';
   const v = [x.vac && '방학 특강', x.lunch && '점심 제공'].filter(Boolean).join('·');
-  return [lt, x.hw && '숙제 ' + x.hw, x.style, x.size && '반 ' + x.size, x.cost && '추가 비용 ' + x.cost, v].filter(Boolean).join(' · ');
+  return [x.fee > 0 && '실제 월 ' + won(+x.fee), lt, x.hw && '숙제 ' + x.hw, x.style, x.size && '반 ' + x.size, x.cost && '추가 비용 ' + x.cost, v].filter(Boolean).join(' · ');
 }
 const canonX = x => JSON.stringify(Object.keys(x || {}).sort().map(k => [k, x[k]]));
+// 신고 교습비 비교: 위키의 실제 월 교습비(extra.fee) vs 교육청 신고 월 교습비 범위
+function feeCheck(a, n){
+  const fee = +(n?.extra?.fee || 0), r = a && !a.place ? feeRange(a) : null;
+  if (!(fee > 0) || !r) return null;
+  const over = fee - r.max;
+  return { fee, r, over:over > 1000 ? over : 0 };
+}
+function feeCheckLine(a, n){
+  const c = feeCheck(a, n); if (!c) return '';
+  return c.over ? `<div class="fee-warn"><b>신고액 비교</b> ⚠ 실제 월 ${esc(won(c.fee))} · 교육청 신고 최고액(월 ${esc(won(c.r.max))})보다 <b>${esc(won(c.over))} 높아요</b> <button type="button" class="linkbtn" data-act="fee-report">확인·신고 방법</button></div>`
+    : `<div><b>신고액 비교</b> ✓ 실제 월 ${esc(won(c.fee))} · 신고 범위(월 ${esc(fmtRange(c.r))}) 안</div>`;
+}
+// 구 → 관할 교육지원청(서울특별시교육청)
+const EDU_OFFICE = { '동부':['동대문구','중랑구'], '서부':['마포구','서대문구','은평구'], '남부':['구로구','금천구','영등포구'], '북부':['노원구','도봉구'], '중부':['용산구','종로구','중구'], '강동송파':['강동구','송파구'], '강서양천':['강서구','양천구'], '강남서초':['강남구','서초구'], '동작관악':['동작구','관악구'], '성동광진':['성동구','광진구'], '성북강북':['성북구','강북구'] };
+const eduOffice = gu => { for (const [k, v] of Object.entries(EDU_OFFICE)) if (v.includes(gu)) return `서울특별시${k}교육지원청`; return '관할 교육지원청'; };
+function openFeeReport(a){
+  const n = notes.get(a.id) || {}, c = feeCheck(a, n); if (!c) return;
+  const office = eduOffice(a.gu), q = u => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(u);
+  modal(`<div class="modal"><h2>⚠ 신고 교습비보다 비싸요</h2>
+    <p style="margin:0"><b>${esc(a.name)}</b> · 이용자가 적은 실제 월 교습비 <b>${esc(won(c.fee))}</b>, 교육청 신고 <b>월 ${esc(fmtRange(c.r))}</b>${c.r.n > 1 ? ` (과정 ${c.r.n}개)` : ''}</p>
+    <div class="note" style="margin:0">${esc(fmtFee(a.fee))}</div>
+    <div class="fgroup"><span class="flabel">먼저 확인해 보세요</span><ul class="rf-lines">
+      <li>위 금액은 이용자가 적은 정보라 틀릴 수 있어요. <b>영수증·결제 문자</b>로 실제 금액을 확인하세요.</li>
+      <li>신고 금액은 <b>과정(반)별</b>이에요. 우리 아이 반이 어느 과정인지 학원에 게시된 <b>교습비 게시표</b>에서 확인하세요.</li>
+      <li>교재비·모의고사비·차량비·급식비 같은 <b>기타경비는 교습비와 따로</b> 신고해요. 이것을 합친 금액이면 초과가 아닐 수 있어요.</li>
+      <li>신고한 기간이 1개월이 아닌 과정(예: 3개월 과정)도 있어요.</li>
+    </ul></div>
+    <div class="fgroup"><span class="flabel">그래도 신고 금액보다 많이 받는다면</span><ul class="rf-lines">
+      <li>학원은 교육청에 신고한 교습비등을 넘겨 받을 수 없고, 교습비를 학원 안과 홈페이지 등에 게시·표시해야 해요(학원법).</li>
+      <li>신고처: <b>${esc(office)}</b> 학원 담당 부서 · <a href="${esc(q(office + ' 학원 불법운영 신고'))}" target="_blank" rel="noopener">신고 방법 검색 ↗</a> · <a href="https://www.sen.go.kr" target="_blank" rel="noopener">서울특별시교육청 ↗</a></li>
+      <li>교습비 초과 징수 같은 학원 불법운영 신고에는 <b>신고 포상금</b> 제도가 있어요. 대상·금액은 교육청에 확인하세요.</li>
+      <li>증거(영수증, 결제 내역, 게시표 사진, 안내 문자)를 함께 내면 좋아요.</li>
+    </ul></div>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+}
 const revUrl = a => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(`${a.name} ${a.dong || a.gu}`);
 const revLink = (a, cls = 'linkbtn') => `<a class="${cls}" href="${esc(revUrl(a))}" target="_blank" rel="noopener">🔍 블로그·카페 후기</a>`;
 const QS = [['lt', '레벨테스트가 있나요? 비용과 진도 조건은요?'], ['', '반편성(개강)은 언제 하나요? 대기가 있나요?'], ['hw', '숙제는 하루에 얼마나 되나요?'], ['style', '선행 진도는 어디까지 나가나요? 현행 심화도 하나요?'], ['size', '한 반에 몇 명인가요?'], ['cost', '교재비·특강비·차량비가 따로 있나요?'], ['', '중간에 그만두면 환불은 어떻게 되나요?'], ['', '결석하면 보강을 해 주나요?'], ['shuttle', '셔틀은 어디까지 오나요?']];
@@ -1101,6 +1137,7 @@ function cardHTML(a){
   if (n.hours) sh.push(`<div><b>영업시간</b> ${esc(n.hours)}</div>`);
   if (n.lesson) sh.push(lessonLine(a, n));
   if (fmtExtra(n.extra)) sh.push(`<div><b>상담 체크</b> ${esc(fmtExtra(n.extra))}</div>`);
+  if (feeCheck(a, n)) sh.push(feeCheckLine(a, n));
   if (n.shuttle) sh.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
   if (n.schools) sh.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) sh.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
@@ -1160,6 +1197,7 @@ document.addEventListener('click', e => {
   else if (act === 'cmp') toggleCmp(a);
   else if (act === 'share') shareA(a);
   else if (act === 'refund') openRefund(a);
+  else if (act === 'fee-report') openFeeReport(a);
   else if (act === 'kids') openKids();
   else if (act === 'tt-add') addToTimetable(a);
   else if (act === 'kid-route') routeFromSchool(a);
@@ -1564,7 +1602,7 @@ function openRefund(a){
     <p class="note" style="margin:0">${a ? `<b>${esc(a.name)}</b> · ` : ''}학원법 시행령 「교습비등 반환기준」(별표 4)으로 계산한 <b>예상 금액</b>이에요. 학원·교습소·개인과외 모두 같은 기준입니다.</p>
     <form id="rfForm" class="fgroup" style="gap:10px">
       <div class="fgroup"><span class="flabel">그만두는 이유</span><div class="chips" id="rfWhy"><button type="button" class="chip" data-v="me" aria-pressed="true">내 사정으로 그만둠</button><button type="button" class="chip" data-v="academy" aria-pressed="false">학원 사정(폐원·휴원·교습 정지)</button></div></div>
-      <div class="row2"><label for="rfPaid">낸 교습비(원)<input type="number" id="rfPaid" inputmode="numeric" min="0" step="1000" placeholder="${fee ? `예: ${fee.max}` : '예: 300000'}"></label>
+      <div class="row2"><label for="rfPaid">낸 교습비(원)<input type="number" id="rfPaid" inputmode="numeric" min="0" step="1000" placeholder="${fee ? `예: ${fee.max}` : '예: 300000'}" value="${a && +(notes.get(a.id)?.extra?.fee) > 0 ? +notes.get(a.id).extra.fee : ''}"></label>
         <label for="rfMonths">결제한 기간<select id="rfMonths">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n === 1 ? '1개월(이내)' : n + '개월'}</option>`).join('')}</select></label></div>
       ${fee ? `<p class="note" style="margin:-4px 0 0">이 학원이 신고한 교습비: 월 ${esc(fmtRange(fee))}</p>` : ''}
       <div class="fgroup"><span class="flabel">얼마나 들었나요</span><div class="chips" id="rfBy"><button type="button" class="chip" data-v="count" aria-pressed="true">수업 횟수로</button><button type="button" class="chip" data-v="date" aria-pressed="false">날짜로</button></div></div>
@@ -1648,6 +1686,7 @@ async function openCompare(){
     ${row('과목', a => esc(a.subj.join(', ')) || dash)}
     ${row('학년', a => esc(a.grades.map(g => GL[g] || g).join(', ')) || dash)}
     ${row('월 수강료', (a, i) => fr[i] ? `<span class="${fr[i].min === lowFee ? 'best' : ''}">${esc(fmtRange(fr[i]))}</span>${fr[i].n > 1 ? `<br><span class="note">과정 ${fr[i].n}개</span>` : ''}` : N(a).price ? esc(N(a).price) : '<span class="note">교육청 신고 없음</span>')}
+    ${row('실제 교습비(위키)', a => { const c = feeCheck(a, N(a)); const f = +(N(a).extra?.fee || 0); return !f ? '<span class="note">정보 없음</span>' : `${esc(won(f))}${c ? (c.over ? `<br><span class="fee-bad">⚠ 신고액보다 ${esc(won(c.over))} 높음</span>` : '<br><span class="note">✓ 신고 범위 안</span>') : ''}`; })}
     ${row('수업 시간', a => N(a).lesson ? esc(N(a).lesson) : '<span class="note">정보 없음</span>')}
     ${row('시간당', (a, i) => ph[i] ? `<span class="${ph[i].min === lowPh ? 'best' : ''}">약 ${esc(fmtRange(ph[i]))}</span>` : dash)}
     ${(() => { const X = a => notes.get(a.id)?.extra || {}, no = '<span class="note">정보 없음</span>', v = (a, k) => X(a)[k] ? esc(X(a)[k]) : no;
@@ -2066,6 +2105,7 @@ function fieldsHTML(n, a){
       <label for="fLtNote">레테 비용·시기·조건<input type="text" id="fLtNote" maxlength="80" placeholder="예: 2만 원, 매월 첫째 토요일, 현행 진도 이상" value="${esc((n.extra || {}).ltNote || '')}"></label>
       <div class="row2"><label for="fSize">반 정원<input type="text" id="fSize" maxlength="30" placeholder="예: 8명 내외" value="${esc((n.extra || {}).size || '')}"></label>
         <label for="fCost">추가 비용<input type="text" id="fCost" maxlength="80" placeholder="예: 교재비 월 2만 원 별도" value="${esc((n.extra || {}).cost || '')}"></label></div>
+      <label for="fFee">실제 월 교습비(원, 교재비·차량비 빼고)<input type="number" id="fFee" inputmode="numeric" min="10000" max="5000000" step="1000" placeholder="${feeRange(a) ? `교육청 신고: 월 ${esc(fmtRange(feeRange(a)))}` : '예: 300000'}" value="${esc(String((n.extra || {}).fee || ''))}"><span class="note" style="font-weight:400">교육청에 신고된 금액과 비교해 드려요</span></label>
       <div class="toggles"><label><input type="checkbox" id="fVac" ${(n.extra || {}).vac ? 'checked' : ''}> 방학 특강 있음</label><label><input type="checkbox" id="fLunch" ${(n.extra || {}).lunch ? 'checked' : ''}> 점심 제공</label></div>
     </fieldset></div>
     <label for="fSite">홈페이지·블로그 주소<input type="url" id="fSite" maxlength="300" placeholder="https://" value="${esc(n.website||'')}"></label>
@@ -2080,6 +2120,8 @@ function readExtra(){
   const x = {};
   document.querySelectorAll('#mform [data-chk]').forEach(g => { const v = g.querySelector('[aria-pressed="true"]')?.dataset.v; if (v) x[g.dataset.chk] = v; });
   for (const [k, id] of [['ltNote', '#fLtNote'], ['size', '#fSize'], ['cost', '#fCost']]){ const v = $(id)?.value.trim(); if (v) x[k] = v; }
+  const fee = Math.round(+($('#fFee')?.value || 0));
+  if (fee >= 10000 && fee <= 5000000) x.fee = fee;
   if ($('#fVac')?.checked) x.vac = true;
   if ($('#fLunch')?.checked) x.lunch = true;
   return x;
@@ -2590,6 +2632,7 @@ function showPlace(a){
   if (n.hours) shared.push(`<div><b>영업시간</b> ${esc(n.hours)}</div>`);
   if (n.lesson) shared.push(lessonLine(a, n));
   if (fmtExtra(n.extra)) shared.push(`<div><b>상담 체크</b> ${esc(fmtExtra(n.extra))}</div>`);
+  if (feeCheck(a, n)) shared.push(feeCheckLine(a, n));
   if (n.shuttle) shared.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
   if (n.schools) shared.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) shared.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
