@@ -40,13 +40,15 @@
 - `scripts/build_fees.py`: 교습비 정보공개 엑셀로 `data/fees/<구>.json`(반별 교습비 표, 학원 상세를 열 때 불러옴)을 만들고, `data/gu`의 빈 수강료·학년 칸을 채웁니다. `--fetch DIR`로 게시판에서 가장 최근 파일을 받습니다. `pip install xlrd` 필요. GitHub Actions가 매년 2월·3월 10일에 자동으로 돌립니다(`.github/workflows/fees.yml`).
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
+- `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
 - `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
 - `supabase/check.sql`: 설치 확인용 읽기 전용 쿼리. 항목마다 ✓/✗와 필요한 파일을 보여 줍니다.
 
 ## Supabase SQL 실행 순서
 1. (처음 한 번) `schema.sql` → `002_review_edit.sql`
 2. `all_003_to_007.sql` 전체를 SQL Editor에 붙여넣고 Run
-3. `check.sql`을 Run 해서 12개 항목이 모두 ✓인지 확인. ✗가 있으면 2번을 다시 실행
+3. `008_shuttle_votes.sql`(셔틀 한 번 탭 제보)을 붙여넣고 Run
+4. `check.sql`을 Run 해서 14개 항목이 모두 ✓인지 확인. ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
 
 ## 갱신
 

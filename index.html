@@ -522,6 +522,10 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .tt-b b{font-size:.82rem;overflow-wrap:anywhere}
 .tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.74rem;padding:2px 0;text-decoration:underline}
 .pl-fees:empty{display:none}
+.sv{border:1px dashed var(--line-2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.sv-q{font-weight:700;font-size:.88rem}
+.sv-btns{display:flex;gap:8px;flex-wrap:wrap}
+.sv-btns .chip b{margin-left:4px;font-variant-numeric:tabular-nums}
 .fees{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .fees summary{cursor:pointer;list-style-position:outside}
 .fees[open] summary{margin-bottom:6px}
@@ -1008,7 +1012,7 @@ function filtered(){
     if (S.fav && !favs.has(a.id)) continue;
     const n = notes.get(a.id);
     if (S.vac && !(EXTRA_KINDS.includes(a.kind) || a.kind === '도서관' || n?.extra?.vac || n?.extra?.lunch)) continue;   // 방학·돌봄: 돌봄·청소년시설·도서관과 방학 특강·점심 학원
-    if (S.bus && !(n && n.shuttle === 'Y')) continue;
+    if (S.bus && !busOn(a, n)) continue;
     if (sch && !schoolsOf(n).some(x => x.includes(sch))) continue;
     if (terms.length){ const hay = n ? a.s + ' ' + [n.shuttleAreas, n.specialty, n.memo, n.schools, n.price, n.hours, n.lesson, fmtExtra(n.extra)].join(' ').toLowerCase() : a.s; if (!terms.every(t => hay.includes(t))) continue; }
     out.push(a);
@@ -1191,7 +1195,7 @@ function placeRows(a){   // 도서관·스터디카페 정보 줄
 }
 function cardHTML(a){
   const n = notes.get(a.id) || {};
-  const bus = n.shuttle === 'Y';
+  const bus = busOn(a, n);
   const site = n.website && /^https:\/\//i.test(n.website) ? n.website : null;
   const sh = [];
   if (n.price) sh.push(`<div><b>이용요금</b> ${esc(n.price)}</div>`);
@@ -2455,6 +2459,7 @@ async function connectNotes(){
     try {
       const [w, r] = await Promise.all([sbAll('wiki_current?select=*'), sbAll('review_stats?select=*')]);
       notes = new Map(w.map(x => [x.academy_id, fromRow(x)]));
+      loadSvotes();
       rstats = new Map(r.map(x => [x.academy_id, { n:x.n, avg:Number(x.avg), raw:x.raw_avg != null ? Number(x.raw_avg) : null, tags:x.tags || {}, att:x.attended_n || 0 }]));
       render(false);
     } catch (ex){ console.warn('wiki load failed', ex); }
@@ -2598,7 +2603,7 @@ function drawMarkers(){
     return;
   }
   for (const [k, list] of bld){
-    const bus = list.some(a => notes.get(a.id)?.shuttle === 'Y');
+    const bus = list.some(a => busOn(a, notes.get(a.id)));
     const nm = list[0].kakao?.name || list[0].name;
     const label = list.length > 1 ? `${list.length}곳` : (nm.length > 9 ? nm.slice(0, 9) + '…' : nm);
     const kc = { '도서관':' k-lib', '독서실':' k-rd', '스터디카페':' k-cafe', '돌봄':' k-care', '청소년시설':' k-youth' }[list[0].kind] || '';
@@ -2610,7 +2615,7 @@ function drawMarkers(){
 }
 let pinList = null;
 function pinItems(list){
-  return list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="place" data-id="${esc(a.id)}"><b>${esc(a.name)}${n?.shuttle === 'Y' ? ' 🚌' : ''}${a.kakao ? '' : a.checked ? ' <span class="badge b-warn">확인 필요</span>' : ''}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
+  return list.map(a => { const n = notes.get(a.id); return `<button type="button" class="pin-item" data-act="place" data-id="${esc(a.id)}"><b>${esc(a.name)}${busOn(a, n) ? ' 🚌' : ''}${a.kakao ? '' : a.checked ? ' <span class="badge b-warn">확인 필요</span>' : ''}</b><span>${esc([a.type, a.subj.join('·'), a.tel].filter(Boolean).join(' · '))}</span></button>`; }).join('');
 }
 function openPin(list){
   pinList = list;
@@ -2783,7 +2788,7 @@ function showPlace(a){
   p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
     <div class="pl" data-id="${esc(a.id)}">
       <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
-      <div class="c-meta">${okBadge(a)}${n.shuttle === 'Y' ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
+      <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
       <div class="pl-quick">
         ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi">📞</span>전화</a>` : ''}
         <button type="button" data-act="route"><span class="qi">↗</span>길찾기</button>
@@ -2802,6 +2807,7 @@ function showPlace(a){
         ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : `<dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>`}
       </dl>
       ${a.place ? '' : '<div class="pl-fees" id="plFees"></div>'}
+      ${a.place ? '' : svHTML(a, n)}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
       ${a.place ? '' : rulesHTML(a, n)}
@@ -2815,6 +2821,50 @@ function showPlace(a){
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
   $('#pinBack2')?.addEventListener('click', closePin);
 }
+/* ---------- 셔틀 한 번 탭 제보(Supabase shuttle_votes → shuttle_stats) ---------- */
+let svotes = new Map();
+const SV_MIN = 3;   // 같은 답이 3명 이상이고, 반대 답의 2배를 넘으면 확인된 것으로 본다
+function voteBus(id){
+  const v = svotes.get(id); if (!v) return '';
+  return v.yes >= SV_MIN && v.yes > v.no * 2 ? 'Y' : v.no >= SV_MIN && v.no > v.yes * 2 ? 'N' : '';
+}
+// 셔틀 운행: 위키에 '운행'이 있거나, 위키가 '운행 안 함'이 아니면서 이용자 제보로 확인된 곳
+const busOn = (a, n) => n?.shuttle === 'Y' || (n?.shuttle !== 'N' && voteBus(a.id) === 'Y');
+async function loadSvotes(){
+  try {
+    const r = await sbAll('shuttle_stats?select=academy_id,yes,no');
+    svotes = new Map(r.map(x => [x.academy_id, { yes:+x.yes || 0, no:+x.no || 0 }]));
+    render(false);
+  } catch {}   // 008_shuttle_votes.sql 실행 전이면 조용히 넘어감
+}
+function svHTML(a, n){
+  if (!sbOn()) return '';
+  const v = svotes.get(a.id) || { yes:0, no:0 }, mine = store.get('svMine', {})[a.id], vb = voteBus(a.id);
+  const st = vb === 'Y' ? `이용자 ${v.yes}명이 운행한다고 알려 줬어요.` : vb === 'N' ? `이용자 ${v.no}명이 운행하지 않는다고 알려 줬어요.`
+    : v.yes + v.no ? `${v.yes + v.no}명이 알려 줬어요. 같은 답이 ${SV_MIN}명 이상이면 셔틀 표시에 반영돼요.` : `다녀 본 분이 한 번만 눌러 주세요. 같은 답이 ${SV_MIN}명 이상이면 셔틀 표시에 반영돼요.`;
+  return `<div class="sv" id="svBox" data-id="${esc(a.id)}"><span class="sv-q">🚌 이 학원 셔틀 운행하나요?</span>
+    <div class="sv-btns"><button type="button" class="chip bus" data-sv="1" aria-pressed="${mine === true}">운행해요 <b>${v.yes}</b></button><button type="button" class="chip" data-sv="0" aria-pressed="${mine === false}">안 해요 <b>${v.no}</b></button></div>
+    <p class="note" style="margin:0">${esc(st)}${mine != null ? ' 다시 누르면 취소돼요.' : ''} <span class="sv-fee"></span></p></div>`;
+}
+let svBusy = false;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#svBox [data-sv]'); if (!b || svBusy) return;
+  const box = b.closest('#svBox'), id = box.dataset.id, a = byId.get(id); if (!a) return;
+  const val = b.dataset.sv === '1', mineAll = store.get('svMine', {}), prevMine = mineAll[id], next = prevMine === val ? null : val;
+  let token = store.get('svToken', ''); if (!token){ token = newToken(); store.set('svToken', token); }
+  const prev = { ...(svotes.get(id) || { yes:0, no:0 }) }, cur = { ...prev };
+  if (prevMine === true) cur.yes--; else if (prevMine === false) cur.no--;
+  if (next === true) cur.yes++; else if (next === false) cur.no++;
+  const apply = (v, m) => { svotes.set(id, v); const all = store.get('svMine', {}); if (m == null) delete all[id]; else all[id] = m; store.set('svMine', all); const el = $('#svBox'); if (el?.dataset.id === id){ const fee = el.querySelector('.sv-fee')?.textContent || ''; el.outerHTML = svHTML(a, notes.get(id)); const sf = $('#svBox .sv-fee'); if (sf) sf.textContent = fee; } render(false); };
+  apply(cur, next); svBusy = true;
+  try {
+    await sb('rpc/vote_shuttle', { method:'POST', body:JSON.stringify({ aid:id, token, v:next }) });
+    toast(next == null ? '제보를 취소했어요' : '알려 주셔서 고마워요');
+  } catch (ex){
+    apply(prev, prevMine);
+    toast(/function|schema cache|404/.test(ex.message) ? '셔틀 제보 기능이 아직 준비되지 않았어요(관리자가 DB 설정 필요)' : ex.message || '저장하지 못했어요');
+  } finally { svBusy = false; }
+});
 /* ---------- 반별 교습비(서울시교육청 교습비 등 정보공개, data/fees/<구>.json) ---------- */
 const FEES = new Map();
 const loadFees = g => { if (!FEES.has(g)) FEES.set(g, fetch(`data/fees/${encodeURIComponent(g)}.json`).then(r => r.ok ? r.json() : {}).catch(() => { FEES.delete(g); return {}; })); return FEES.get(g); };
@@ -2837,6 +2887,7 @@ async function fillFees(a){
   const f = await feeOf(a), el = $('#plFees');
   if (!el || lastPlace !== a) return;
   el.innerHTML = f?.c?.length ? feesHTML(f) : '';
+  const sf = $('#svBox .sv-fee'); if (sf && f?.v) sf.textContent = `교육청에 차량비(${won(f.v)})가 신고된 학원이에요.`;
 }
 function focusOnMap(a){
   if (!a?.ll) return;

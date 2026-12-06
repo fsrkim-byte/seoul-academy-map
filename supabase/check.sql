@@ -1,5 +1,5 @@
 -- 설치 확인: SQL Editor 에 붙여넣고 Run 하면 항목별로 ✓ / ✗ 가 나옵니다. 아무것도 바꾸지 않는 읽기 전용 쿼리입니다.
--- ✗ 가 있으면 all_003_to_007.sql(또는 오른쪽 '필요한 파일')을 다시 실행하세요.
+-- ✗ 가 있으면 오른쪽 '필요한 파일'(003~007은 all_003_to_007.sql 하나로 대신)을 다시 실행하세요.
 with col(t, c) as (select table_name::text, column_name::text from information_schema.columns where table_schema = 'public'),
 fn(n) as (select p.proname::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public'),
 chk(순서, 항목, 통과, 필요한_파일) as (values
@@ -14,6 +14,8 @@ chk(순서, 항목, 통과, 필요한_파일) as (values
   (9,  '동네 질문 보안(RLS) 켜짐',           coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.qna')), false), '007'),
   (10, '동네 질문 신고·삭제 함수',           (select count(distinct n) = 2 from fn where n in ('report_qna', 'delete_qna')),             '007'),
   (11, '동네 질문 열쇠 칸은 못 읽게 막힘',    to_regclass('public.qna') is not null and not has_column_privilege('anon', 'public.qna', 'edit_token', 'select'), '007'),
-  (12, '방문자가 위키·리뷰 통계를 읽을 수 있음', has_table_privilege('anon', 'public.wiki_current', 'select') and has_table_privilege('anon', 'public.review_stats', 'select'), '005·006')
+  (12, '방문자가 위키·리뷰 통계를 읽을 수 있음', has_table_privilege('anon', 'public.wiki_current', 'select') and has_table_privilege('anon', 'public.review_stats', 'select'), '005·006'),
+  (13, '셔틀 제보 집계(shuttle_stats)·함수',  to_regclass('public.shuttle_stats') is not null and exists (select 1 from fn where n = 'vote_shuttle') and has_table_privilege('anon', 'public.shuttle_stats', 'select'), '008'),
+  (14, '셔틀 제보 원본 표는 못 읽게 막힘',     to_regclass('public.shuttle_votes') is not null and not has_table_privilege('anon', 'public.shuttle_votes', 'select'), '008')
 )
 select 순서, case when 통과 then '✓' else '✗' end as 결과, 항목, case when 통과 then '' else 필요한_파일 end as 필요한_파일 from chk order by 순서;
