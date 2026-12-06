@@ -516,6 +516,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .tt-day{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:70px}
 .tt-day h4{margin:0;font-size:.86rem}
+.tt-b.go{cursor:pointer;transition:background .15s}.tt-b.go:hover,.tt-b.go:focus-visible{background:var(--q-bg,var(--surface-2));outline:2px solid var(--ink-2);outline-offset:-1px}
+.tt-go{font-size:.72rem;color:var(--link);font-weight:700}
 .tt-b{background:var(--surface-2);border-left:3px solid var(--ink-2);border-radius:6px;padding:5px 7px;font-size:.8rem;display:flex;flex-direction:column;gap:1px}
 .tt-b b{font-size:.82rem;overflow-wrap:anywhere}
 .tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;align-self:flex-end;font-size:.74rem;padding:0;text-decoration:underline}
@@ -703,6 +705,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <footer class="inner" id="foot">
     <span id="footSrc">공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청). 위치·운영 확인: 카카오 로컬.</span>
     <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있습니다. 등록 전에 학원에 꼭 확인하세요.</span>
+    <span class="civil"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니며, 어린이보호구역·학사일정·환불 계산 등은 참고용입니다.</span>
   </footer>
 </div>
 <nav class="rail" id="rail" aria-label="메뉴">
@@ -714,6 +717,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <button type="button" data-rail="qna" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>동네 질문</button>
   <button type="button" data-rail="filter" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="railN" hidden>0</span></button>
   <span class="rail-sp"></span>
+  <button type="button" data-rail="about" aria-label="서비스 안내"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>안내</button>
   <button type="button" data-rail="theme" aria-label="화면 테마 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>테마</button>
 </nav>
 <nav class="tabbar" aria-label="보기 전환">
@@ -1297,7 +1301,7 @@ async function openKids(edit){
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
     <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button><button type="button" class="linkbtn" id="kRefund">💸 학원비 환불 계산</button></div>
-    <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b></p>
+    <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b> 아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요.</p>
     <div id="kidList" style="display:flex;flex-direction:column;gap:10px">${kids.length ? kids.map(k => `<div class="kid-card" data-k="${esc(k.id)}" data-on="${on?.id === k.id}">
       <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? (k.homeAddr ? '집 ' + k.homeAddr : '집 위치 저장됨') : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
       <ol class="sched" data-sched="${esc(k.id)}"></ol>
@@ -1437,8 +1441,25 @@ function addToTimetable(a){
     saveKids(); close(); toast(`${k.name} 시간표에 넣었어요`); openTimetable(k);
   });
 }
+// 시간표의 학원을 누르면: 시간표 닫기 → 지도에서 그 학원으로 길찾기(출발지 자동)
+async function ttGo(el){
+  const id = el.dataset.aid, g = el.dataset.g;
+  let a = byId.get(id);
+  if (!a && g && meta.gus[g]) a = (await loadGu(g).catch(() => [])).find(x => x.id === id);
+  if (!a) return toast('학원을 찾지 못했어요. 폐원했거나 정보가 바뀌었을 수 있어요');
+  document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click());
+  if (!a.ll){ showCard(a); return toast('위치 정보가 없는 학원이라 길찾기를 할 수 없어요'); }
+  openRoute(a);
+  const fn = el.dataset.fn, fll = (el.dataset.fll || '').split(',').map(Number);
+  if (fn && fll.length === 2 && fll.every(isFinite)){
+    const go = (n = 0) => { if (rt?.a === a && $('#rtFrom')) return setFrom(fn, fll); if (n < 30) setTimeout(() => go(n + 1), 150); };
+    go();
+  }
+}
+document.addEventListener('click', e => { const el = e.target.closest('.tt-b.go'); if (!el || e.target.closest('[data-ttrm]')) return; ttGo(el); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest?.('.tt-b.go'); if (!el) return; e.preventDefault(); ttGo(el); });
 const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-function ttDaysHTML(tt, home, rm){
+function ttDaysHTML(tt, home, rm, school){
   const used = [1, 2, 3, 4, 5, 6, 0].filter(d => d !== 0 && d !== 6 || tt.some(x => x.days.includes(d)));
   return `<div class="tt">${used.map(d => {
     const L = tt.filter(x => x.days.includes(d)).sort((x, y) => x.s.localeCompare(y.s));
@@ -1448,7 +1469,9 @@ function ttDaysHTML(tt, home, rm){
         const p = L[i - 1], g = toMin(x.s) - toMin(p.e), walk = p.ll && x.ll ? hav(p.ll, x.ll) * 1.3 / 67 : 0;
         gap = g < 0 ? '<div class="tt-gap tt-warn">⚠ 시간이 겹쳐요</div>' : `<div class="tt-gap${walk > g ? ' tt-warn' : ''}">${g}분 쉬는 시간${walk >= 1 ? ` · 걸어서 약 ${Math.round(walk)}분${walk > g ? ' ⚠ 이동 시간 부족' : ''}` : ''}</div>`;
       }
-      return `${gap}<div class="tt-b"><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
+      // 누르면 지도에서 이 학원으로 길찾기. 출발: 같은 날 앞 학원 → 학교 → 집
+      const p = i ? L[i - 1] : null, from = p?.ll ? [p.nm, p.ll] : school?.ll ? [school.name, school.ll] : home ? ['집', home] : null;
+      return `${gap}<div class="tt-b${x.aid ? ' go' : ''}" ${x.aid ? `role="button" tabindex="0" data-aid="${esc(x.aid)}" data-g="${esc(x.g || '')}" ${from ? `data-fn="${esc(from[0])}" data-fll="${esc(from[1].join(','))}"` : ''} aria-label="${esc(x.nm)} 지도에서 길찾기"` : ''}><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${x.aid ? `<span class="tt-go">↗ 길찾기${from ? ` · ${esc(from[0])}에서` : ''}</span>` : ''}${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
     }).join('') || '<span class="note">-</span>'}</div>`;
   }).join('')}</div>`;
 }
@@ -1457,10 +1480,10 @@ async function openTimetable(k){
   const ev = await nextEvents(k.school, 4);
   modal(`<div class="modal wide"><h2>📅 ${esc(k.name)} 주간 시간표</h2>
     ${ev.length ? `<p class="note" style="margin:0">다가오는 학사일정: ${esc(ev.map(evText).join(' · '))}</p>` : ''}
-    <div id="ttBody">${tt.length ? ttDaysHTML(tt, k.home, true) : '<p class="note" style="margin:0">아직 넣은 학원이 없어요. 학원 상세에서 「📅 시간표에 넣기」를 눌러 주세요.</p>'}</div>
+    <div id="ttBody">${tt.length ? ttDaysHTML(tt, k.home, true, k.school) : '<p class="note" style="margin:0">아직 넣은 학원이 없어요. 학원 상세에서 「📅 시간표에 넣기」를 눌러 주세요.</p>'}</div>
     <p class="note" style="margin:0">학원 사이 이동 시간은 직선거리로 어림한 도보 시간이에요. 시간표는 이 기기에만 저장돼요.</p>
     <div class="actions" style="justify-content:flex-end">${tt.length ? '<button type="button" class="btn" id="ttShare">🔗 시간표 공유</button>' : ''}<button type="button" class="btn primary" data-close>닫기</button></div></div>`);
-  $('#ttBody').addEventListener('click', e => { const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
+  $('#ttBody').addEventListener('click', e => { const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true, k.school) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
   $('#ttShare')?.addEventListener('click', () => {
     const data = { n:k.name, t:tt.map(x => [x.nm, x.days, x.s, x.e, x.ll ? [+x.ll[0].toFixed(5), +x.ll[1].toFixed(5)] : null]) };
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1556,10 +1579,23 @@ const AID = [
   ['서울런', '서울시 무료 온라인 학습(인강·1:1 멘토링). 소득·자격 기준이 있어요.', 'https://slearn.seoul.go.kr'],
   ['교육비 원클릭 (방과후 자유수강권·교육급여)', '방과후학교 자유수강권, 교육정보화비, 교육급여를 연중 신청해요.', 'https://oneclick.neis.go.kr'],
 ];
+function openAbout(){
+  modal(`<div class="modal"><h2>ℹ️ 아이안심맵 안내</h2>
+    <p style="margin:0"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아닙니다.</p>
+    <ul class="rf-lines">
+      <li>학원·교습소: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청)</li>
+      <li>학교·학사일정: NEIS 「학교기본정보」「학사일정」</li>
+      <li>어린이보호구역: 공공데이터포털 「전국어린이보호구역표준데이터」(지도에는 주출입문 기준 반경 300m로 어림해 표시)</li>
+      <li>위치·운영 확인·주소 검색: 카카오 로컬·카카오맵</li>
+      <li>셔틀·교습비·상담 체크·리뷰·동네 질문: 이용자가 직접 입력한 정보</li>
+    </ul>
+    <p class="note" style="margin:0">모든 정보는 참고용이며 실제와 다를 수 있어요. 등록·결제 전에는 학원에, 법적 판단(환불·신고 등)은 관할 교육지원청에 꼭 확인하세요. 우리 아이 정보와 시간표는 이 기기 브라우저에만 저장돼요.</p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+}
 function openAid(){
   modal(`<div class="modal"><h2>ℹ️ 무료·지원 교육과 돌봄</h2>
     <div class="aid">${AID.map(([t, d, u]) => `<a class="ai" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>
-    <p class="note" style="margin:0">지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)을 함께 보여드려요.</p>
+    <p class="note" style="margin:0">아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요. 지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)을 함께 보여드려요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
 }
 /* ---------- 환불 계산기 (학원법 시행령 제18조 [별표 4] 교습비등 반환기준) ---------- */
@@ -2545,13 +2581,14 @@ function renderSheetList(){
 function syncRail(){
   const r = $('#rail'); if (!r) return;
   const mode = $('#filters')?.classList.contains('open') ? 'filter' : sheetMode === 'route' ? 'route' : S.fav ? 'fav' : 'home';
-  r.querySelectorAll('[data-rail]').forEach(b => { if (b.dataset.rail !== 'theme') b.setAttribute('aria-pressed', b.dataset.rail === mode); });
+  r.querySelectorAll('[data-rail]').forEach(b => { if (b.dataset.rail !== 'theme' && b.dataset.rail !== 'about') b.setAttribute('aria-pressed', b.dataset.rail === mode); });
   const n = filterCount(), el = $('#railN'); if (el){ el.hidden = !n; el.textContent = n; }
 }
 $('#rail').addEventListener('click', e => {
   const b = e.target.closest('[data-rail]'); if (!b) return;
   const k = b.dataset.rail;
   if (k === 'theme') return $('#themeBtn').click();
+  if (k === 'about') return openAbout();
   if (k === 'kid') return openKids();
   if (k === 'qna') return openQna();
   if (k !== 'filter') $('#filters').classList.remove('open');
