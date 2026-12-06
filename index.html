@@ -522,12 +522,17 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .tt-b b{font-size:.82rem;overflow-wrap:anywhere}
 .tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.74rem;padding:2px 0;text-decoration:underline}
 .pl-fees:empty{display:none}
+.badge.b-own{background:color-mix(in srgb,#2f6fd6 16%,transparent);color:inherit}
+.own{border:2px solid color-mix(in srgb,#2f6fd6 45%,transparent);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:.86rem}
+.own .h{font-weight:700;font-size:.82rem;color:var(--muted)}
+.own-notice{background:var(--surface-2);border-radius:6px;padding:5px 8px;font-weight:600}
+.own-steps{margin:0;padding-left:1.2em;font-size:.86rem;display:flex;flex-direction:column;gap:2px}
 .sv{border:1px dashed var(--line-2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .sv-q{font-weight:700;font-size:.88rem}
 .sv-btns{display:flex;gap:8px;flex-wrap:wrap}
 .sv-btns .chip b{margin-left:4px;font-variant-numeric:tabular-nums}
 .fees{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.fees summary{cursor:pointer;list-style-position:outside}
+.fees summary{cursor:pointer;list-style-position:inside}
 .fees[open] summary{margin-bottom:6px}
 .fees-wrap{max-height:320px;overflow:auto;border-radius:6px}
 .fees-tbl{width:100%;border-collapse:collapse;font-size:.8rem}
@@ -767,6 +772,7 @@ const PUBLIC_URL = 'https://fsrkim-byte.github.io/seoul-academy-map/';    // 공
 const SHARE_URL = (/^https:$/.test(location.protocol) && !/(^|\.)claude\.(ai|site)$|claudeusercontent|^localhost$/.test(location.hostname))
   ? location.origin + location.pathname.replace(/index\.html$/, '') : PUBLIC_URL;
 const SHARED_URL = 'https://claude.ai/artifact/4nmYBe8mm4UcGBRe4JqayX'; // 셔틀 정보 공유 입력 페이지
+const CONTACT_URL = 'https://github.com/fsrkim-byte/seoul-academy-map/issues';   // 운영자 문의처(카카오톡 채널·구글 폼 등 https 주소로 바꿔도 됨)
 const SB_URL = 'https://vpalbvprwljzuicgxtlj.supabase.co';  // Supabase Project URL (https://xxxx.supabase.co) — 위키·리뷰 저장소
 const ODSAY_KEY = 'lrSCdkzoifi9jT7baTCAj1iatr1e/zf1fOTy+ffvd/Q';  // ODsay 웹 키(대중교통 길찾기). lab.odsay.com 에서 무료 발급, 사이트 주소를 URI로 등록
 const OSRM = 'https://routing.openstreetmap.de';  // 자동차·도보 경로(OpenStreetMap, 키 없음)
@@ -1217,6 +1223,7 @@ function cardHTML(a){
         ${okBadge(a)}
         ${a.place ? '' : `<span class="badge b-type">${esc(a.kind)}</span>`}
         ${bus ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}
+        ${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''}
         ${distHTML(a)}${a.cap ? `<span class="cap">정원 ${a.cap}명</span>` : ''}${feeRange(a) && !hasPrice(a) ? `<span class="cap">월 ${esc(fmtRange(feeRange(a)))}</span>` : ''}${rvBadge(a)}
       </div>
     </div>
@@ -1260,6 +1267,7 @@ document.addEventListener('click', e => {
   else if (act === 'route') openRoute(a);
   else if (act === 'map'){ setView('map'); focusOnMap(a); }
   else if (act === 'card') showCard(a);
+  else if (act === 'owner') openOwner(a);
   else if (act === 'place') showPlace(a);
   else if (act === 'cmp') toggleCmp(a);
   else if (act === 'share') shareA(a);
@@ -1650,8 +1658,11 @@ function openAbout(){
       <li>학교·학사일정: NEIS 「학교기본정보」「학사일정」</li>
       <li>어린이보호구역: 공공데이터포털 「전국어린이보호구역표준데이터」(지도에는 주출입문 기준 반경 300m로 어림해 표시)</li>
       <li>위치·운영 확인·주소 검색: 카카오 로컬·카카오맵</li>
+      <li>반별 교습비·차량비·강사 수: 서울시교육청 「학원·교습소 교습비 등 정보공개」(매년 1월 1일 기준)</li>
       <li>셔틀·교습비·상담 체크·리뷰·동네 질문: 이용자가 직접 입력한 정보</li>
+      <li>🏫 학원 제공 정보: 운영자가 교육청 등록 전화로 확인한 학원 관계자가 직접 입력한 정보</li>
     </ul>
+    <p style="margin:0">학원 원장님은 학원 상세의 「🏫 원장님이세요?」에서 정보를 직접 올릴 수 있어요. 오류 제보·문의: <a href="${esc(CONTACT_URL)}" target="_blank" rel="noopener">운영자에게 문의</a></p>
     <p class="note" style="margin:0">모든 정보는 참고용이며 실제와 다를 수 있어요. 등록·결제 전에는 학원에, 법적 판단(환불·신고 등)은 관할 교육지원청에 꼭 확인하세요. 우리 아이 정보와 시간표는 이 기기 브라우저에만 저장돼요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
 }
@@ -1835,6 +1846,7 @@ async function openLink(){   // ?a=아이디&g=구  /  ?cmp=아이디,아이디&
   const a = byId.get(q.get('a')) || (gs[0] && meta.gus[gs[0]] ? (await loadGu(gs[0]).catch(() => [])).find(x => x.id === q.get('a')) : null);
   if (!a) return toast('공유된 학원을 찾지 못했어요. 폐원했거나 정보가 바뀌었을 수 있어요');
   if (a.ll){ setView('map'); focusOnMap(a); } else showCard(a);
+  if (q.get('owner')) setTimeout(() => openOwner(a), 400);
 }
 function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 function showCard(a){
@@ -2459,7 +2471,7 @@ async function connectNotes(){
     try {
       const [w, r] = await Promise.all([sbAll('wiki_current?select=*'), sbAll('review_stats?select=*')]);
       notes = new Map(w.map(x => [x.academy_id, fromRow(x)]));
-      loadSvotes();
+      loadSvotes(); loadOwners();
       rstats = new Map(r.map(x => [x.academy_id, { n:x.n, avg:Number(x.avg), raw:x.raw_avg != null ? Number(x.raw_avg) : null, tags:x.tags || {}, att:x.attended_n || 0 }]));
       render(false);
     } catch (ex){ console.warn('wiki load failed', ex); }
@@ -2788,7 +2800,7 @@ function showPlace(a){
   p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
     <div class="pl" data-id="${esc(a.id)}">
       <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
-      <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
+      <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
       <div class="pl-quick">
         ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi">📞</span>전화</a>` : ''}
         <button type="button" data-act="route"><span class="qi">↗</span>길찾기</button>
@@ -2796,7 +2808,7 @@ function showPlace(a){
         <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
         <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
-      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button>'}</div>
+      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
       ${kidBoxHTML(a)}
       <dl class="c-info pl-info">
         <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
@@ -2806,6 +2818,7 @@ function showPlace(a){
         ${a.fee ? `<dt>${hasPrice(a) ? '이용료' : '수강료'}</dt><dd>${feeRange(a) && !hasPrice(a) ? `<b>월 ${esc(fmtRange(feeRange(a)))}</b><span class="note pl-sub">` : ''}${esc(fmtFee(a.fee))}${feeRange(a) && !hasPrice(a) ? '</span>' : ''} <span class="note">(교육청 신고${hasPrice(a) ? '' : ', 월'})</span></dd>` : ''}
         ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : `<dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>`}
       </dl>
+      ${a.place ? '' : ownerHTML(a)}
       ${a.place ? '' : '<div class="pl-fees" id="plFees"></div>'}
       ${a.place ? '' : svHTML(a, n)}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
@@ -2821,6 +2834,139 @@ function showPlace(a){
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
   $('#pinBack2')?.addEventListener('click', closePin);
 }
+/* ---------- 학원 원장 직접 등록(Supabase Auth 이메일 로그인 + 운영자 승인, 009_owner.sql) ---------- */
+let ownerInfo = new Map(), ownErr = '';
+const OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice'];
+const ownSess = () => store.get('ownerSess', null);
+const ownSave = v => store.set('ownerSess', v || null);
+(function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token')) ownSave({ at:h.get('access_token'), rt:h.get('refresh_token'), exp:+h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) });
+  else if (h.get('error_description')) ownErr = h.get('error_description');
+  else return;
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+async function authApi(path, opt = {}){
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, { ...opt, headers:{ apikey:SB_KEY, 'Content-Type':'application/json', ...(opt.headers || {}) } });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw new Error(j?.msg || j?.error_description || j?.message || 'HTTP ' + r.status);
+  return j;
+}
+async function ownToken(){
+  const s = ownSess(); if (!s?.at) return null;
+  if (s.exp - 60 > Date.now() / 1000) return s.at;
+  try {
+    const j = await authApi('token?grant_type=refresh_token', { method:'POST', body:JSON.stringify({ refresh_token:s.rt }) });
+    ownSave({ ...s, at:j.access_token, rt:j.refresh_token, exp:j.expires_at || Math.floor(Date.now() / 1000) + j.expires_in });
+    return j.access_token;
+  } catch { ownSave(null); return null; }
+}
+async function ownSb(path, opt = {}){
+  const t = await ownToken(); if (!t) throw new Error('다시 로그인해 주세요');
+  return sb(path, { ...opt, headers:{ Authorization:'Bearer ' + t, ...(opt.headers || {}) } });
+}
+async function loadOwners(){
+  try {
+    const r = await sbAll('owner_profiles?select=academy_id,' + OWN_F.join(',') + ',updated_at');
+    ownerInfo = new Map(r.map(x => [x.academy_id, x]));
+    if (ownerInfo.size){ render(false); if (lastPlace && ownerInfo.has(lastPlace.id) && !$('#ownBox')) showPlace(lastPlace); }
+  } catch {}   // 009_owner.sql 실행 전이면 조용히 넘어감
+}
+function ownerHTML(a){
+  const o = ownerInfo.get(a.id); if (!o) return '';
+  const row = (l, v) => v ? `<div><b>${l}</b> ${esc(v)}</div>` : '';
+  const web = /^https:\/\//i.test(o.website || '') ? `<div><b>홈페이지</b> <a href="${esc(o.website)}" target="_blank" rel="noopener">${esc(o.website.replace(/^https:\/\//, ''))}</a></div>` : '';
+  return `<div class="own" id="ownBox"><span class="h">🏫 학원 제공 정보 <span class="badge b-own">원장 인증</span>${o.updated_at ? ` · ${esc(String(o.updated_at).slice(0, 10))}` : ''}</span>
+    ${o.notice ? `<div class="own-notice">📢 ${esc(o.notice)}</div>` : ''}${row('소개', o.intro)}
+    ${o.shuttle ? `<div><b>셔틀</b> ${o.shuttle === 'Y' ? '운행' : '운행 안 함'}${o.shuttle_areas ? ' · ' + esc(o.shuttle_areas) : ''}</div>` : ''}
+    ${row('교습비 안내', o.fee_note)}${row('시간표', o.timetable)}${o.phone ? `<div><b>상담 전화</b> <a class="tel" href="tel:${esc(o.phone.replace(/[^0-9+]/g, ''))}">${esc(o.phone)}</a></div>` : ''}${web}
+    <p class="note" style="margin:0">학원이 직접 올린 정보예요. 운영자가 교육청 등록 전화로 학원 관계자임을 확인했어요.</p></div>`;
+}
+function openOwner(a){
+  if (!a || a.place) return;
+  if (!sbOn()){ modal(`<div class="modal"><h2>🏫 학원 정보 직접 등록</h2><p style="margin:0">공개 지도 사이트에서 이용할 수 있어요.</p><div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`); return; }
+  const close = modal(`<div class="modal wide own-m"><h2>🏫 ${esc(a.name)} · 학원 정보 직접 등록</h2><div id="ownBody"><div class="loading">불러오는 중</div></div></div>`);
+  const body = () => $('#ownBody');
+  const foot = email => `<div class="actions" style="justify-content:space-between">${email ? `<span class="note">${esc(email)} 로그인 중 · <button type="button" class="linkbtn" id="ownOut">로그아웃</button></span>` : '<span></span>'}<button type="button" class="btn" data-close>닫기</button></div>`;
+  const bindOut = () => $('#ownOut')?.addEventListener('click', async () => { const t = ownSess()?.at; ownSave(null); if (t) authApi('logout', { method:'POST', headers:{ Authorization:'Bearer ' + t } }).catch(() => {}); step(); });
+  async function step(){
+    if (!body()) return;
+    const t = await ownToken();
+    if (!t){   // 1) 이메일 로그인
+      body().innerHTML = `${ownErr ? `<p class="note" style="color:var(--danger);margin:0">로그인 링크가 만료됐거나 올바르지 않아요(${esc(ownErr)}). 다시 받아 주세요.</p>` : ''}
+        <p style="margin:0">학원 원장·관계자가 셔틀 노선, 실제 교습비, 시간표, 공지를 직접 올릴 수 있어요. 올린 정보는 <b>🏫 학원 제공</b>으로 표시돼요.</p>
+        <ol class="own-steps"><li>이메일로 받은 로그인 링크를 눌러요(이 브라우저에서).</li><li>인증 신청을 하면 운영자가 <b>교육청에 등록된 학원 전화${a.tel ? `(${esc(a.tel)})` : ''}</b>로 확인 연락을 드려요.</li><li>승인되면 학원 정보를 직접 고칠 수 있어요.</li></ol>
+        <form id="ownMail" class="fgroup" style="gap:8px"><label for="ownEmail">이메일<input type="email" id="ownEmail" required autocomplete="email" placeholder="학원 대표 이메일" maxlength="120"></label>
+        <p class="note" id="ownMsg" style="margin:0" hidden></p><div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">로그인 링크 받기</button></div></form>${foot('')}`;
+      ownErr = '';
+      $('#ownMail').addEventListener('submit', async e => {
+        e.preventDefault(); const em = $('#ownEmail').value.trim(), msg = $('#ownMsg'), btn = e.submitter || $('#ownMail [type=submit]');
+        btn.disabled = true; msg.hidden = false; msg.style.color = ''; msg.textContent = '보내는 중…';
+        try {
+          const back = `${SHARE_URL}?a=${encodeURIComponent(a.id)}&g=${encodeURIComponent(a.gu)}&owner=1`;
+          await authApi('otp?redirect_to=' + encodeURIComponent(back), { method:'POST', body:JSON.stringify({ email:em, create_user:true }) });
+          msg.textContent = `${em}로 로그인 링크를 보냈어요. 메일의 링크를 이 브라우저에서 눌러 주세요(스팸함도 확인해 주세요).`;
+        } catch (ex){ msg.style.color = 'var(--danger)'; msg.textContent = /rate|security purposes|seconds/i.test(ex.message) ? '잠시 뒤 다시 시도해 주세요(메일은 짧은 시간에 여러 번 보낼 수 없어요)' : '메일을 보내지 못했어요: ' + ex.message; btn.disabled = false; }
+      });
+      return;
+    }
+    let s = ownSess();
+    if (!s.email){ try { const u = await authApi('user', { headers:{ Authorization:'Bearer ' + t } }); s = { ...s, email:u.email }; ownSave(s); } catch {} }
+    let claims;
+    try { claims = await ownSb(`owner_claims?academy_id=eq.${encodeURIComponent(a.id)}&select=id,status,role,created_at`); }
+    catch (ex){ body().innerHTML = `<p class="note" style="margin:0">${/relation|schema cache|404/.test(ex.message) ? '학원 직접 등록 기능이 아직 준비되지 않았어요(관리자가 DB 설정 필요).' : esc(ex.message)}</p>${foot(s.email)}`; bindOut(); return; }
+    const c = claims[0];
+    if (!c){   // 2) 인증 신청
+      body().innerHTML = `<form id="ownClaim" class="fgroup" style="gap:8px">
+        <p style="margin:0">운영자가 교육청에 등록된 학원 전화${a.tel ? ` <b>${esc(a.tel)}</b>` : ''}로 연락해 신청하신 분이 맞는지 확인해요. 번호가 바뀌었으면 메모에 적어 주세요.</p>
+        <label for="ownRole">직책<select id="ownRole">${['원장', '부원장', '실장', '강사', '기타'].map(r => `<option>${r}</option>`).join('')}</select></label>
+        <label for="ownMemo">메모(선택)<textarea id="ownMemo" rows="2" maxlength="500" placeholder="예: 평일 오후 2~5시에 전화 받을 수 있어요"></textarea></label>
+        <p class="note" id="ownMsg" style="margin:0;color:var(--danger)" hidden></p>
+        <div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">인증 신청</button></div></form>${foot(s.email)}`;
+      bindOut();
+      $('#ownClaim').addEventListener('submit', async e => {
+        e.preventDefault(); const msg = $('#ownMsg');
+        try {
+          await ownSb('owner_claims', { method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ academy_id:a.id, academy_name:a.name.slice(0, 100), academy_tel:(a.tel || '').slice(0, 40), role:$('#ownRole').value, message:$('#ownMemo').value.trim() }) });
+          toast('인증 신청을 받았어요'); step();
+        } catch (ex){ msg.hidden = false; msg.textContent = ex.message; }
+      });
+      return;
+    }
+    if (c.status !== 'approved'){   // 3) 대기·거절
+      body().innerHTML = `<p style="margin:0">${c.status === 'pending' ? `⏳ <b>확인 중이에요.</b> ${esc(String(c.created_at).slice(0, 10))}에 신청하셨어요. 운영자가 교육청에 등록된 학원 전화${a.tel ? `(${esc(a.tel)})` : ''}로 연락드린 뒤 승인해요. 승인되면 이 창에서 바로 정보를 고칠 수 있어요.`
+        : c.status === 'rejected' ? '신청이 승인되지 않았어요. 학원 관계자인데 잘못 처리됐다면' : '인증이 취소됐어요. 궁금한 점은'} ${c.status === 'pending' ? '' : `<a href="${esc(CONTACT_URL)}" target="_blank" rel="noopener">운영자에게 문의</a>해 주세요.`}</p>${foot(s.email)}`;
+      bindOut(); return;
+    }
+    // 4) 승인됨 → 학원 제공 정보 편집
+    let o = ownerInfo.get(a.id);
+    try { o = (await ownSb(`owner_profiles?academy_id=eq.${encodeURIComponent(a.id)}&select=${OWN_F.join(',')}`))[0] || o; } catch {}
+    o = o || {};
+    let sh = o.shuttle || '';
+    body().innerHTML = `<form id="ownForm" class="fgroup" style="gap:8px"><p class="note" style="margin:0">✅ 인증된 ${esc(c.role)}님이에요. 비워 둔 칸은 표시되지 않아요.</p>
+      <label for="oNotice">공지(선택)<input type="text" id="oNotice" maxlength="500" value="${esc(o.notice || '')}" placeholder="예: 겨울방학 특강 12/22 개강, 초4 신규반 모집"></label>
+      <label for="oIntro">학원 소개<textarea id="oIntro" rows="2" maxlength="500" placeholder="예: 초중등 수학 전문, 소수정예 6명 반">${esc(o.intro || '')}</textarea></label>
+      <div class="fgroup"><span class="flabel">셔틀</span><div class="chips" id="oSh">${[['Y', '운행'], ['N', '운행 안 함'], ['', '표시 안 함']].map(([v, l]) => `<button type="button" class="chip ${v === 'Y' ? 'bus' : ''}" data-v="${v}" aria-pressed="${sh === v}">${l}</button>`).join('')}</div></div>
+      <label for="oAreas">셔틀 운행 지역<input type="text" id="oAreas" maxlength="300" value="${esc(o.shuttle_areas || '')}" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지"></label>
+      <label for="oFee">교습비 안내<textarea id="oFee" rows="2" maxlength="500" placeholder="예: 초등 주 3회 월 28만 원(교재비 별도)">${esc(o.fee_note || '')}</textarea></label>
+      <label for="oTt">시간표<textarea id="oTt" rows="3" maxlength="800" placeholder="예: 초4 월수금 16:00~17:30 / 중1 화목 18:00~21:00">${esc(o.timetable || '')}</textarea></label>
+      <div class="row2"><label for="oPhone">상담 전화<input type="tel" id="oPhone" maxlength="40" value="${esc(o.phone || '')}"></label><label for="oWeb">홈페이지(https://)<input type="text" inputmode="url" autocapitalize="off" id="oWeb" maxlength="300" value="${esc(o.website || '')}" placeholder="https://"></label></div>
+      <p class="note" id="ownMsg" style="margin:0;color:var(--danger)" hidden></p>
+      <div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">저장</button></div></form>${foot(s.email)}`;
+    bindOut();
+    document.querySelectorAll('#oSh .chip').forEach(b => b.addEventListener('click', () => { sh = b.dataset.v; document.querySelectorAll('#oSh .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+    $('#ownForm').addEventListener('submit', async e => {
+      e.preventDefault(); const msg = $('#ownMsg');
+      let web = $('#oWeb').value.trim(); if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web; web = web.replace(/^http:/i, 'https:');
+      const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:$('#oPhone').value.trim(), website:web, notice:$('#oNotice').value.trim() };
+      try {
+        const r = await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=representation' }, body:JSON.stringify(row) });
+        ownerInfo.set(a.id, r?.[0] || { ...row, updated_at:new Date().toISOString() }); toast('학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
+      } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : ex.message; }
+    });
+  }
+  step();
+}
 /* ---------- 셔틀 한 번 탭 제보(Supabase shuttle_votes → shuttle_stats) ---------- */
 let svotes = new Map();
 const SV_MIN = 3;   // 같은 답이 3명 이상이고, 반대 답의 2배를 넘으면 확인된 것으로 본다
@@ -2829,7 +2975,7 @@ function voteBus(id){
   return v.yes >= SV_MIN && v.yes > v.no * 2 ? 'Y' : v.no >= SV_MIN && v.no > v.yes * 2 ? 'N' : '';
 }
 // 셔틀 운행: 위키에 '운행'이 있거나, 위키가 '운행 안 함'이 아니면서 이용자 제보로 확인된 곳
-const busOn = (a, n) => n?.shuttle === 'Y' || (n?.shuttle !== 'N' && voteBus(a.id) === 'Y');
+const busOn = (a, n) => { const o = ownerInfo.get(a.id)?.shuttle; return o ? o === 'Y' : n?.shuttle === 'Y' || (n?.shuttle !== 'N' && voteBus(a.id) === 'Y'); };
 async function loadSvotes(){
   try {
     const r = await sbAll('shuttle_stats?select=academy_id,yes,no');

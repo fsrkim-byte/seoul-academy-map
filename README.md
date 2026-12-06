@@ -41,6 +41,7 @@
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
 - `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
+- `supabase/009_owner.sql`, `supabase/admin_owner.sql`: 학원 원장 직접 등록(신청·승인·학원 제공 정보)과 운영자용 승인 쿼리
 - `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
 - `supabase/check.sql`: 설치 확인용 읽기 전용 쿼리. 항목마다 ✓/✗와 필요한 파일을 보여 줍니다.
 
@@ -48,7 +49,23 @@
 1. (처음 한 번) `schema.sql` → `002_review_edit.sql`
 2. `all_003_to_007.sql` 전체를 SQL Editor에 붙여넣고 Run
 3. `008_shuttle_votes.sql`(셔틀 한 번 탭 제보)을 붙여넣고 Run
-4. `check.sql`을 Run 해서 14개 항목이 모두 ✓인지 확인. ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
+4. `009_owner.sql`(학원 원장 직접 등록)을 붙여넣고 Run
+5. `check.sql`을 Run 해서 16개 항목이 모두 ✓인지 확인. ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
+
+## 학원 원장 직접 등록 (이메일 로그인 + 운영자 승인)
+1. 원장이 학원 상세 「🏫 원장님이세요?」 → 이메일 입력 → 메일의 로그인 링크를 누름
+2. 사이트로 돌아오면 인증 신청(직책·메모). 이메일은 로그인 정보에서 자동으로 채워집니다.
+3. 운영자가 `supabase/admin_owner.sql`의 1)번 쿼리로 대기 신청을 보고, **사이트에 나온 교육청 등록 전화번호로** 전화해 확인한 뒤 3)번으로 승인
+4. 승인된 원장은 같은 창에서 공지·소개·셔틀(노선)·교습비 안내·시간표·상담 전화·홈페이지를 고칩니다. 사이트에는 「🏫 학원 제공 정보 · 원장 인증」으로 보이고, 셔틀 표시는 위키·제보보다 학원 정보가 우선합니다.
+
+Supabase 대시보드에서 한 번 설정이 필요합니다.
+- **Authentication → URL Configuration**
+  - Site URL: `https://fsrkim-byte.github.io/seoul-academy-map/`
+  - Redirect URLs에 추가: `https://fsrkim-byte.github.io/seoul-academy-map/**`, Vercel 주소도 쓰면 `https://<프로젝트>.vercel.app/**`
+- **Authentication → Emails → SMTP Settings**: 기본 메일 발송은 프로젝트 팀원 주소로만, 시간당 몇 통만 보내집니다. 실제 원장에게 보내려면 외부 SMTP(예: Resend, 네이버·구글 메일 SMTP)를 연결하세요.
+- (선택) **Authentication → Emails → Templates → Magic Link**: 메일 제목·문구를 「아이안심맵 로그인 링크」 등으로 바꾸면 스팸으로 덜 분류됩니다.
+
+문의처는 `index.html`의 `CONTACT_URL`(기본: 이 저장소의 GitHub Issues)을 카카오톡 채널·구글 폼 주소 등으로 바꿀 수 있습니다.
 
 ## 갱신
 
