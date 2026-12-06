@@ -105,9 +105,9 @@ function showLogin(msg){
   $('#who').textContent = ''; $('#out').hidden = true;
   $('#main').innerHTML = `<div class="card" style="max-width:460px;margin:30px auto">
     <h2 style="margin:0 0 6px;font-size:1.1rem">운영자 로그인</h2>
-    <p class="note" style="margin:0 0 12px">운영자로 등록된 메일로 로그인 링크를 보내요. 메일의 링크를 <b>이 브라우저</b>에서 눌러 주세요.</p>
+    <p class="note" style="margin:0 0 12px">메일을 넣고 「로그인」을 누르면 그 메일로 로그인 링크가 와요. 메일의 링크를 <b>이 브라우저</b>에서 누르면 로그인돼요. 비밀번호는 없어요.</p>
     ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
-    <form id="lf" class="bar"><input type="email" id="em" required placeholder="운영자 메일" autocomplete="email" style="flex:1"><button class="btn primary">링크 받기</button></form>
+    <form id="lf" class="bar"><input type="email" id="em" required placeholder="운영자 메일" autocomplete="email" style="flex:1"><button class="btn primary">로그인</button></form>
     <div id="lm" class="note"></div></div>`;
   $('#lf').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
