@@ -3365,8 +3365,13 @@ function openOwner(a){
       if ($('#oPark')) row.parking = $('#oPark').value.trim();
       try {
         // return=representation 은 RETURNING * 이라 숨긴 칸(user_id) 권한 오류가 나므로, 저장만 하고 줄은 돌려받지 않는다
-        await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
-        ownerInfo.set(a.id, { ...row, updated_at:new Date().toISOString() }); toast('학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
+        const put = r => ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(r) });
+        let noPark = false;
+        await put(row).catch(ex => {   // 주차 칸 권한(011)이 아직 없으면 주차 안내만 빼고 저장
+          if (!('parking' in row) || !/parking|permission|42501|42703/.test(ex.message || '')) throw ex;
+          noPark = true; delete row.parking; return put(row);
+        });
+        ownerInfo.set(a.id, { ...row, updated_at:new Date().toISOString() }); toast(noPark ? '저장했어요. 주차 안내는 아직 준비 중이라 빠졌어요' : '학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
       } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : ex.message; }
     });
   }
