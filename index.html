@@ -529,6 +529,18 @@ body.picking #map{cursor:crosshair}
 .rp-t td b{display:block;font-variant-numeric:tabular-nums}
 .rp-t td small{color:var(--muted);font-size:.72rem}
 .rp-t td.na{color:var(--muted)}
+.b-ev{background:var(--bus-soft);color:var(--fg);border:1px solid var(--bus)}
+.own-ev ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ev-tag{font-size:.72rem;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--surface-2);color:var(--fg)}
+.ev-tag.on{background:var(--bus);color:#1b1b1b}
+.own-evf{display:flex;flex-direction:column;gap:6px}
+.ev-row,.ev-hd{display:grid;grid-template-columns:6.5em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.ev-row>*{min-width:0;width:100%;box-sizing:border-box}
+.ev-row input[type=date]{padding-left:6px;padding-right:4px;font-size:.85rem}
+.ev-row input[type=text]{grid-column:1/3}
+.ev-row .ev-del{padding:6px 0}
+.ev-row+.ev-row{border-top:1px dashed var(--line);padding-top:6px}
+.ev-hd{font-size:.72rem;color:var(--muted)}
 .si-tabs{display:flex;gap:6px}
 .si-tabs button{flex:1;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--fg);padding:6px 4px;font-size:.82rem;cursor:pointer}
 .si-tabs button[aria-pressed="true"]{background:var(--link);border-color:var(--link);color:var(--surface);font-weight:700}
@@ -1368,7 +1380,7 @@ function cardHTML(a){
         ${okBadge(a)}
         ${a.place ? '' : `<span class="badge b-type">${esc(a.kind)}</span>`}
         ${bus ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}
-        ${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''}
+        ${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''}${evBadge(a)}
         ${distHTML(a)}${a.cap ? `<span class="cap">정원 ${a.cap}명</span>` : ''}${feeRange(a) && !hasPrice(a) ? `<span class="cap">월 ${esc(fmtRange(feeRange(a)))}</span>` : ''}${rvBadge(a)}
       </div>
     </div>
@@ -3242,7 +3254,7 @@ function showPlace(a){
   p.innerHTML = `<header class="pl-nav">${back}<button class="btn nav-x" type="button" id="pinClose" aria-label="닫기"><span aria-hidden="true">✕</span> 닫기</button></header>
     <div class="pl" data-id="${esc(a.id)}">
       <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
-      <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
+      <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''}${evBadge(a)} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
       <div class="pl-quick">
         ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>전화</a>` : ''}
         <button type="button" data-act="route"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-7a3 3 0 0 1 3-3h9M14 6l4 4-4 4"/></svg></span>길찾기</button>
@@ -3408,16 +3420,44 @@ function telInput(el){   // 입력하면서 '-' 를 넣고, 커서는 숫자 기
     try { el.setSelectionRange(i, i); } catch {}
   });
 }
-let OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice', 'parking'];
-// 011_owner_parking.sql 실행 전(주차 칸이 없거나 그 칸 권한이 없음)인지: 칸 없음 문구, 또는 표 권한 오류
-const ownParkErr = ex => /column [^ ]*parking[^ ]* does not exist|permission denied for (table|column) owner_profiles/.test(ex?.message || '');
-// 주차 칸 때문에 실패하면 주차 칸만 빼고 한 번 더. 그래도 실패하면 원래대로 돌려 둔다(일시 오류로 칸이 계속 숨지 않게)
+let OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice', 'parking', 'teachers', 'class_size', 'events'];
+// 나중에 더한 칸 묶음(013 → 011 순으로 뺀다). SQL을 아직 실행하지 않았으면 칸 없음 또는 권한 오류가 난다
+const OWN_OPT = [['teachers', 'class_size', 'events'], ['parking']];
+const ownColErr = ex => /column .*does not exist|Could not find the '\w+' column|permission denied for (table|column) owner_profiles/.test(ex?.message || '');
+// 빼야 할 묶음: 오류에 칸 이름이 있으면 그 묶음, 없으면 아직 남은 첫 묶음
+function ownDropGroup(ex, has){
+  const msg = ex?.message || '', m = /column (?:\w+\.)?"?(\w+)"? (?:of relation \S+ )?does not exist/.exec(msg) || /Could not find the '(\w+)' column/.exec(msg);
+  return OWN_OPT.find(g => m ? g.includes(m[1]) && g.some(has) : g.some(has)) || null;
+}
+// 늦게 더한 칸 때문에 실패하면 그 칸만 빼고 다시. 그래도 실패하면 원래대로 돌려 둔다(일시 오류로 칸이 계속 숨지 않게)
 async function ownTry(fn){
-  try { return await fn(); } catch (ex){
-    if (!ownParkErr(ex) || !OWN_F.includes('parking')) throw ex;
-    const keep = OWN_F; OWN_F = OWN_F.filter(f => f !== 'parking');
-    try { return await fn(); } catch (e2){ OWN_F = keep; throw e2; }
+  const keep = OWN_F;
+  for (;;){
+    try { return await fn(); } catch (ex){
+      const g = ownColErr(ex) && ownDropGroup(ex, f => OWN_F.includes(f));
+      if (!g){ OWN_F = keep; throw ex; }
+      OWN_F = OWN_F.filter(f => !g.includes(f));
+    }
   }
+}
+// 학원 일정: 종류·날짜(YYYY-MM-DD)·끝 날짜(선택)·메모
+const EV_T = ['모집', '레벨테스트', '설명회', '개강'], EV_IC = { 모집:'📣', 레벨테스트:'📝', 설명회:'🎤', 개강:'🔔' };
+const todayYmd = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
+const evList = o => (Array.isArray(o?.events) ? o.events : []).filter(x => x && EV_T.includes(x.t) && /^\d{4}-\d{2}-\d{2}$/.test(x.d || ''));
+// 끝나지 않은 일정만, 가까운 순
+const evUpcoming = o => { const t = todayYmd(); return evList(o).filter(x => (x.e || x.d) >= t).sort((x, y) => x.d.localeCompare(y.d)); };
+const mdTxt = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+function evInfo(x){
+  const t = todayYmd(), on = x.d <= t && (x.e || x.d) >= t;
+  const dd = Math.round((Date.parse(x.d) - Date.parse(t)) / 864e5);
+  const when = x.e && x.e !== x.d ? `${mdTxt(x.d)}~${mdTxt(x.e)}` : mdTxt(x.d);
+  return { on, when, dd, tag:on ? (x.e && x.e !== x.d ? '진행 중' : '오늘') : dd <= 14 ? `D-${dd}` : '' };
+}
+// 목록 카드용: 진행 중이거나 2주 안 일정 하나
+function evBadge(a){
+  const x = evUpcoming(ownerInfo.get(a.id))[0]; if (!x) return '';
+  const v = evInfo(x); if (!v.tag) return '';
+  return `<span class="badge b-ev">${EV_IC[x.t]} ${esc(x.t)} ${esc(v.on ? v.tag : v.when)}</span>`;
 }
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
@@ -3465,6 +3505,10 @@ function ownerHTML(a){
   return `<div class="own" id="ownBox"><span class="h">🏫 학원 제공 정보 <span class="badge b-own">원장 인증</span>${o.updated_at ? ` · ${esc(String(o.updated_at).slice(0, 10))}` : ''}</span>
     ${o.notice ? `<div class="own-notice">📢 ${esc(o.notice)}</div>` : ''}${row('소개', o.intro)}
     ${o.shuttle ? `<div><b>셔틀</b> ${o.shuttle === 'Y' ? '운행' : '운행 안 함'}${o.shuttle_areas ? ' · ' + esc(o.shuttle_areas) : ''}</div>` : ''}
+    ${(() => { const ev = evUpcoming(o); if (!ev.length) return '';
+      const kid = ev.some(x => x.t === '레벨테스트') && (a.grades || []).includes('유아');
+      return `<div class="own-ev"><b>일정</b><ul>${ev.map(x => { const v = evInfo(x); return `<li>${EV_IC[x.t]} <b>${esc(x.t)}</b> ${esc(v.when)}${v.tag ? ` <span class="ev-tag${v.on ? ' on' : ''}">${esc(v.tag)}</span>` : ''}${x.n ? ` · ${esc(x.n)}` : ''}</li>`; }).join('')}</ul>${kid ? '<p class="note" style="margin:0">유아 입학·반 배정 시험은 2026년 10월 1일부터 금지예요. 유아반 일정인지 확인하세요.</p>' : ''}</div>`; })()}
+    ${row('강사', o.teachers)}${row('반 정원', o.class_size)}
     ${row('교습비 안내', o.fee_note)}${row('🅿️ 주차 안내', o.parking)}${row('시간표', o.timetable)}${o.phone ? `<div><b>상담 전화</b> <a class="tel" href="tel:${esc(o.phone.replace(/[^0-9+]/g, ''))}">${esc(o.phone)}</a></div>` : ''}${web}
     <p class="note" style="margin:0">학원이 직접 올린 정보예요. 운영자가 교육청 등록 전화로 학원 관계자임을 확인했어요.</p></div>`;
 }
@@ -3539,28 +3583,56 @@ function openOwner(a){
       <label for="oFee">교습비 안내<textarea id="oFee" rows="2" maxlength="500" placeholder="예: 초등 주 3회 월 28만 원(교재비 별도)">${esc(o.fee_note || '')}</textarea></label>
       ${OWN_F.includes('parking') ? `<label for="oPark">주차 안내<textarea id="oPark" rows="2" maxlength="300" placeholder="예: 건물 지하 주차 1시간 무료(데스크 등록) / 학원 앞 정차 불가, 뒤편 공영주차장 이용">${esc(o.parking || '')}</textarea></label>` : ''}
       <label for="oTt">시간표<textarea id="oTt" rows="3" maxlength="800" placeholder="예: 초4 월수금 16:00~17:30 / 중1 화목 18:00~21:00">${esc(o.timetable || '')}</textarea></label>
+      ${OWN_F.includes('teachers') ? `<label for="oTeach">강사 소개<textarea id="oTeach" rows="3" maxlength="800" placeholder="예: 원장 — 수학교육과, 중등 수학 15년 / 영어 강사 — 영문과, 초등 영어 8년">${esc(o.teachers || '')}</textarea></label>
+      <label for="oSize">반 정원<input type="text" id="oSize" maxlength="200" value="${esc(o.class_size || '')}" placeholder="예: 초등 6명, 중등 8명 이하"></label>
+      <div class="fgroup"><span class="flabel">일정 <span class="note">모집·레벨테스트·설명회·개강, 10개까지</span></span><div class="ev-hd" aria-hidden="true"><span>종류</span><span>날짜</span><span>끝 날짜(선택)</span></div><div id="oEv" class="own-evf"></div><button type="button" class="btn" id="oEvAdd">+ 일정 추가</button></div>` : ''}
       <div class="row2"><label for="oPhone">상담 전화<input type="tel" id="oPhone" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="02-123-4567" value="${esc(fmtTel(o.phone || ''))}"></label><label for="oWeb">홈페이지(https://)<input type="text" inputmode="url" autocapitalize="off" id="oWeb" maxlength="300" value="${esc(o.website || '')}" placeholder="https://"></label></div>
       <p class="note" id="ownMsg" style="margin:0;color:var(--danger)" hidden></p>
       <div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">저장</button></div></form>${foot(s.email)}`;
     bindOut(); telInput($('#oPhone'));
+    const evRow = (x = {}) => `<div class="ev-row"><select aria-label="종류">${EV_T.map(t => `<option ${x.t === t ? 'selected' : ''}>${t}</option>`).join('')}</select><input type="date" aria-label="날짜" value="${esc(x.d || '')}"><input type="date" aria-label="끝 날짜(선택)" value="${esc(x.e || '')}"><input type="text" aria-label="메모" maxlength="100" placeholder="메모(예: 예비 중1, 오후 2시)" value="${esc(x.n || '')}"><button type="button" class="btn ev-del" aria-label="이 일정 지우기">✕</button></div>`;
+    if ($('#oEv')){
+      const t = todayYmd(), keepEv = evList(o).filter(x => (x.e || x.d) >= t);   // 끝난 일정은 편집 화면에서 뺀다
+      $('#oEv').innerHTML = keepEv.map(evRow).join('');
+      $('#oEvAdd').addEventListener('click', () => { if ($('#oEv').children.length >= 10) return toast('일정은 10개까지 넣을 수 있어요'); $('#oEv').insertAdjacentHTML('beforeend', evRow()); });
+      $('#oEv').addEventListener('click', e => { const d = e.target.closest('.ev-del'); if (d) d.parentElement.remove(); });
+    }
     document.querySelectorAll('#oSh .chip').forEach(b => b.addEventListener('click', () => { sh = b.dataset.v; document.querySelectorAll('#oSh .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     $('#ownForm').addEventListener('submit', async e => {
       e.preventDefault(); const msg = $('#ownMsg');
       let web = $('#oWeb').value.trim(); if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web; web = web.replace(/^http:/i, 'https:');
       const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:fmtTel($('#oPhone').value.trim()), website:web, notice:$('#oNotice').value.trim() };
       if ($('#oPark')) row.parking = $('#oPark').value.trim();
+      if ($('#oTeach')){
+        row.teachers = $('#oTeach').value.trim(); row.class_size = $('#oSize').value.trim();
+        const ev = []; let bad = '';
+        for (const r of $('#oEv').querySelectorAll('.ev-row')){
+          const [t, d, e2, n] = [r.querySelector('select').value, ...[...r.querySelectorAll('input')].map(x => x.value.trim())];
+          if (!d && !n) continue;
+          if (!d){ bad = `${t} 날짜를 골라 주세요`; break; }
+          if (e2 && e2 < d){ bad = `${t} 끝 날짜가 시작 날짜보다 빨라요`; break; }
+          ev.push({ t, d, ...(e2 && e2 !== d ? { e:e2 } : {}), ...(n ? { n } : {}) });
+        }
+        if (bad){ msg.hidden = false; msg.textContent = bad; return; }
+        row.events = ev.sort((x, y) => x.d.localeCompare(y.d));
+      }
       try {
         // return=representation 은 RETURNING * 이라 숨긴 칸(user_id) 권한 오류가 나므로, 저장만 하고 줄은 돌려받지 않는다
         const put = r => ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(r) });
-        let noPark = false;
-        await put(row).catch(ex => {   // 주차 칸 권한(011)이 아직 없으면 주차 안내만 빼고 저장
-          if (!('parking' in row) || !ownParkErr(ex)) throw ex;
-          const v = row.parking; delete row.parking;
-          return put(row).then(() => { noPark = true; OWN_F = OWN_F.filter(f => f !== 'parking'); }, e2 => { row.parking = v; throw e2; });
-        });
+        // 늦게 더한 칸(011 주차, 013 강사·정원·일정) 권한이 아직 없으면 그 칸만 빼고 저장
+        const dropped = [];
+        for (;;){
+          try { await put(row); break; } catch (ex){
+            const g = ownColErr(ex) && ownDropGroup(ex, f => f in row);
+            if (!g) throw ex;
+            for (const f of g) if (f in row){ delete row[f]; dropped.push(f); }
+            OWN_F = OWN_F.filter(f => !g.includes(f));
+          }
+        }
+        const noPark = dropped.length > 0;
         // 이번에 보내지 않은 칸(주차 안내 등)은 원래 값을 그대로 둔다
-        ownerInfo.set(a.id, { ...(ownerInfo.get(a.id) || {}), ...row, updated_at:new Date().toISOString() }); toast(noPark ? '저장했어요. 주차 안내는 아직 준비 중이라 빠졌어요' : '학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
-      } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : /parking_check|check constraint.*parking/.test(ex.message) ? '주차 안내는 300자까지 쓸 수 있어요' : ex.message; }
+        ownerInfo.set(a.id, { ...(ownerInfo.get(a.id) || {}), ...row, updated_at:new Date().toISOString() }); toast(noPark ? `저장했어요. ${dropped.includes('parking') ? '주차 안내' : ''}${dropped.includes('parking') && dropped.includes('teachers') ? '·' : ''}${dropped.includes('teachers') ? '강사·정원·일정' : ''}은 아직 준비 중이라 빠졌어요` : '학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
+      } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : /parking_check|check constraint.*parking/.test(ex.message) ? '주차 안내는 300자까지 쓸 수 있어요' : /events_check/.test(ex.message) ? '일정 형식이 올바르지 않아요. 날짜를 다시 골라 주세요' : /teachers_check/.test(ex.message) ? '강사 소개는 800자까지 쓸 수 있어요' : ex.message; }
     });
   }
   step();

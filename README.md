@@ -45,6 +45,7 @@
 - `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
 - `supabase/009_owner.sql`, `supabase/admin_owner.sql`: 학원 원장 직접 등록(신청·승인·학원 제공 정보)과 운영자용 승인 쿼리
 - `supabase/011_owner_parking.sql`: 학원 제공 정보에 「주차 안내」 칸(예: 건물 지하 1시간 무료)
+- `supabase/013_owner_more.sql`: 학원 제공 정보에 「강사 소개」「반 정원」「일정(모집·레벨테스트·설명회·개강)」 칸. 실행 전에는 사이트가 이 칸을 숨기고 나머지만 저장합니다
 - `supabase/012_admin.sql`, `admin.html`: 운영자 관리 페이지(원장 인증 승인·거절·삭제, 학원 정보 숨김·삭제, 리뷰·동네 질문 숨김·삭제). 아래 「운영자 관리 페이지」 참고
 - `supabase/admin_cleanup.sql`: 시험 데이터를 SQL Editor에서 직접 지울 때 쓰는 쿼리(관리 페이지로도 할 수 있음)
 - `scripts/build_parking.py`: 공공데이터포털 「전국주차장정보표준데이터」(인증키 없이 내려받기)로 `data/parking/<구>.json`(요금·운영 시간·면수)을 만듭니다. `python3 scripts/build_parking.py data --fetch`
@@ -60,6 +61,7 @@
 5. (선택) `010_owner_notify.sql`(원장 신청 메일 알림)을 붙여넣고 Run — 아래 「신청 알림 메일」 참고
 6. `011_owner_parking.sql`(원장 주차 안내 칸)을 붙여넣고 Run
 6-1. `012_admin.sql`(운영자 관리 페이지)을 붙여넣고 Run
+6-2. `013_owner_more.sql`(원장 강사·정원·일정 칸)을 붙여넣고 Run
 7. `check.sql`을 Run 해서 1~16번과 18번이 ✓인지 확인(17번은 010을 실행했을 때만 ✓). ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
 
 ## 학원 원장 직접 등록 (이메일 로그인 + 운영자 승인)
