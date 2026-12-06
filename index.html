@@ -568,6 +568,11 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-addr{font-weight:700;line-height:1.4}
 .fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
 .fpick .fp-btns .btn{flex:1}
+.rf-out{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.rf-sum{display:flex;flex-direction:column;gap:2px}.rf-sum b{font-size:1.6rem;color:var(--ink)}.rf-sum>span:first-child{font-size:.8rem;font-weight:700;color:var(--muted)}
+.rf-lines{margin:0;padding-left:18px;font-size:.88rem;display:flex;flex-direction:column;gap:3px}
+.rf-more summary{cursor:pointer;font-weight:700;font-size:.88rem}.rf-more ul{margin:8px 0 0;padding-left:18px;font-size:.85rem;display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+#rfMsg{font-size:.85rem;resize:vertical}
 .kf-addr{display:flex;gap:8px;margin-top:8px}.kf-addr input{flex:1;min-width:0}
 .kf-res{display:flex;flex-direction:column;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 </style>
@@ -1134,7 +1139,7 @@ function cardHTML(a){
       <button class="btn act-cmp" type="button" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교</button>
       <button class="btn act-share" type="button" data-act="share">공유</button>
       ${revLink(a, 'btn act-share')}
-      <div class="act-links">${a.ll ? '<button class="linkbtn" type="button" data-act="route">↗ 길찾기</button>' : ''}<button class="linkbtn" type="button" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교</button><button class="linkbtn" type="button" data-act="share">공유</button>${revLink(a)}<button class="linkbtn" type="button" data-act="edit">${sh.length ? '✎ 정보 수정' : '+ 셔틀·내신 학교 입력'}</button><button class="linkbtn" type="button" data-act="reviews">★ ${rstats.get(a.id) ? `리뷰 ${rstats.get(a.id).n}개 보기` : '리뷰 쓰기'}</button></div>
+      <div class="act-links">${a.ll ? '<button class="linkbtn" type="button" data-act="route">↗ 길찾기</button>' : ''}<button class="linkbtn" type="button" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교</button><button class="linkbtn" type="button" data-act="share">공유</button>${revLink(a)}${a.place ? '' : '<button class="linkbtn" type="button" data-act="refund">💸 환불</button>'}<button class="linkbtn" type="button" data-act="edit">${sh.length ? '✎ 정보 수정' : '+ 셔틀·내신 학교 입력'}</button><button class="linkbtn" type="button" data-act="reviews">★ ${rstats.get(a.id) ? `리뷰 ${rstats.get(a.id).n}개 보기` : '리뷰 쓰기'}</button></div>
     </div>
   </article>`;
 }
@@ -1154,6 +1159,7 @@ document.addEventListener('click', e => {
   else if (act === 'place') showPlace(a);
   else if (act === 'cmp') toggleCmp(a);
   else if (act === 'share') shareA(a);
+  else if (act === 'refund') openRefund(a);
   else if (act === 'kids') openKids();
   else if (act === 'tt-add') addToTimetable(a);
   else if (act === 'kid-route') routeFromSchool(a);
@@ -1242,7 +1248,7 @@ function pickOnMap(start, title){
 async function openKids(edit){
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
-    <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button></div>
+    <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button><button type="button" class="linkbtn" id="kRefund">💸 학원비 환불 계산</button></div>
     <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b></p>
     <div id="kidList" style="display:flex;flex-direction:column;gap:10px">${kids.length ? kids.map(k => `<div class="kid-card" data-k="${esc(k.id)}" data-on="${on?.id === k.id}">
       <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? (k.homeAddr ? '집 ' + k.homeAddr : '집 위치 저장됨') : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
@@ -1298,6 +1304,7 @@ async function openKids(edit){
     setHome(d.ll, d.addr); $('#kfAddrRes').hidden = true; $('#kfAddr').value = ''; };
   $('#kAid').onclick = () => { close(); openAid(); };
   $('#kQna').onclick = () => { close(); openQna(); };
+  $('#kRefund').onclick = () => { close(); openRefund(); };
   $('#kidList').addEventListener('click', e => {
     const b = e.target.closest('[data-kact]'); if (!b) return;
     const k = kids.find(x => x.id === b.closest('[data-k]').dataset.k); if (!k) return;
@@ -1506,6 +1513,101 @@ function openAid(){
     <div class="aid">${AID.map(([t, d, u]) => `<a class="ai" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>
     <p class="note" style="margin:0">지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)을 함께 보여드려요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+}
+/* ---------- 환불 계산기 (학원법 시행령 제18조 [별표 4] 교습비등 반환기준) ---------- */
+// 한 달(또는 1개월 이내 과정) 안에서 지난 비율 f(0~1)에 따른 반환 비율
+const refundRate = f => f <= 0 ? 1 : f < 1/3 ? 2/3 : f < 1/2 ? 1/2 : 0;
+const rateText = f => f <= 0 ? '교습 시작 전 → 전액' : f < 1/3 ? '총 교습시간의 1/3 경과 전 → 2/3 반환' : f < 1/2 ? '1/2 경과 전 → 1/2 반환' : '1/2 경과 후 → 반환 없음';
+const pct = f => Math.round(f * 100) + '%';
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addMonths = (d, n) => { const x = new Date(d); const day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x; };
+const DAY = 864e5;
+// 입력 → { refund, lines[] } / 오류면 { err }
+function calcRefund(o){
+  const paid = Math.round(+o.paid || 0), months = Math.max(1, Math.min(12, +o.months || 1));
+  if (!(paid > 0)) return { err:'낸 교습비를 적어 주세요' };
+  const per = paid / months, lines = [];
+  let idx, f;   // 그만두는 달(0부터), 그 달 안에서 지난 비율
+  if (o.by === 'count'){
+    const n = Math.round(+o.perMonth || 0), done = Math.round(+o.done || 0);
+    if (!(n > 0)) return { err:'한 달(1개월 과정이면 전체) 수업 횟수를 적어 주세요' };
+    if (done < 0 || done > n * months) return { err:`들은 횟수는 0~${n * months}회 사이로 적어 주세요` };
+    idx = Math.min(months - 1, Math.floor(done / n)); f = (done - idx * n) / n;
+    if (done === n * months) f = 1;
+    lines.push(`수업: 한 달 ${n}회 × ${months}개월 중 ${done}회 들음 → ${months > 1 ? `${idx + 1}번째 달, ` : ''}그 달 ${n}회 중 ${done - idx * n}회(${pct(f)}) 지남`);
+  } else {
+    const st = o.start ? new Date(o.start + 'T00:00') : null, q = o.quit ? new Date(o.quit + 'T00:00') : null;
+    if (!st || !q || isNaN(st) || isNaN(q)) return { err:'수강 시작일과 그만두는 날을 골라 주세요' };
+    const end = addMonths(st, months);
+    if (q >= end) return { refund:0, lines:[`수강 기간(${ymd(st)} ~ ${ymd(new Date(end - DAY))})이 이미 끝났어요`] };
+    if (q < st){ idx = 0; f = 0; }
+    else { idx = 0; while (idx < months - 1 && q >= addMonths(st, idx + 1)) idx++;
+      const a = addMonths(st, idx), b = addMonths(st, idx + 1); f = Math.round((q - a) / DAY) / Math.round((b - a) / DAY);
+      lines.push(`날짜: ${months > 1 ? `${idx + 1}번째 달(${ymd(a)}~${ymd(new Date(b - DAY))}), ` : `${ymd(a)}~${ymd(new Date(b - DAY))} 중 `}${Math.round((q - a) / DAY)}일/${Math.round((b - a) / DAY)}일(${pct(f)}) 지남`); }
+    if (q < st) lines.push('수강 시작 전에 그만둠');
+  }
+  let refund;
+  if (o.why === 'academy'){   // 학원이 교습할 수 없게 된 경우: 남은 기간 일할(남은 비율) 계산
+    refund = per * (1 - f) + per * (months - idx - 1);
+    lines.push(`학원 사정(폐원·교습 정지 등) → 못 받은 만큼 일할 계산: 그 달 ${won(Math.round(per))} × 남은 ${pct(1 - f)}${months - idx - 1 > 0 ? ` + 남은 ${months - idx - 1}개월 전액` : ''}`);
+  } else {
+    const r = refundRate(f);
+    refund = idx === 0 && f <= 0 ? paid : per * r + per * (months - idx - 1);
+    lines.push(`${months > 1 ? `그만두는 달 ${won(Math.round(per))}: ` : ''}${rateText(f)}`);
+    if (months > 1 && months - idx - 1 > 0) lines.push(`남은 ${months - idx - 1}개월분 ${won(Math.round(per * (months - idx - 1)))}은 전액 반환`);
+  }
+  return { refund:Math.floor(refund / 10) * 10, lines, per, idx, f };
+}
+function openRefund(a){
+  const today = ymd(new Date()), fee = a ? feeRange(a) : null;
+  const close = modal(`<div class="modal"><h2>💸 학원비 환불 계산</h2>
+    <p class="note" style="margin:0">${a ? `<b>${esc(a.name)}</b> · ` : ''}학원법 시행령 「교습비등 반환기준」(별표 4)으로 계산한 <b>예상 금액</b>이에요. 학원·교습소·개인과외 모두 같은 기준입니다.</p>
+    <form id="rfForm" class="fgroup" style="gap:10px">
+      <div class="fgroup"><span class="flabel">그만두는 이유</span><div class="chips" id="rfWhy"><button type="button" class="chip" data-v="me" aria-pressed="true">내 사정으로 그만둠</button><button type="button" class="chip" data-v="academy" aria-pressed="false">학원 사정(폐원·휴원·교습 정지)</button></div></div>
+      <div class="row2"><label for="rfPaid">낸 교습비(원)<input type="number" id="rfPaid" inputmode="numeric" min="0" step="1000" placeholder="${fee ? `예: ${fee.max}` : '예: 300000'}"></label>
+        <label for="rfMonths">결제한 기간<select id="rfMonths">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n === 1 ? '1개월(이내)' : n + '개월'}</option>`).join('')}</select></label></div>
+      ${fee ? `<p class="note" style="margin:-4px 0 0">이 학원이 신고한 교습비: 월 ${esc(fmtRange(fee))}</p>` : ''}
+      <div class="fgroup"><span class="flabel">얼마나 들었나요</span><div class="chips" id="rfBy"><button type="button" class="chip" data-v="count" aria-pressed="true">수업 횟수로</button><button type="button" class="chip" data-v="date" aria-pressed="false">날짜로</button></div></div>
+      <div class="row2" id="rfCount"><label for="rfPer">한 달 수업 횟수<input type="number" id="rfPer" inputmode="numeric" min="1" max="62" placeholder="예: 8"></label>
+        <label for="rfDone">지금까지 들은 횟수<input type="number" id="rfDone" inputmode="numeric" min="0" placeholder="예: 3"></label></div>
+      <div class="row2" id="rfDate" hidden><label for="rfStart">수강 시작일<input type="date" id="rfStart"></label><label for="rfQuit">그만두는 날<input type="date" id="rfQuit" value="${today}"></label></div>
+    </form>
+    <div id="rfOut" class="rf-out" aria-live="polite"><p class="note" style="margin:0">금액과 횟수(또는 날짜)를 넣으면 바로 계산돼요.</p></div>
+    <details class="rf-more"><summary>기준·주의할 점</summary><ul>
+      <li>1개월 이내 과정: 시작 전 <b>전액</b> · 총 교습시간 1/3 지나기 전 <b>2/3</b> · 1/2 지나기 전 <b>1/2</b> · 1/2 지난 뒤 <b>반환 없음</b></li>
+      <li>1개월 넘게 한꺼번에 낸 경우: 그만두는 달은 위 기준, <b>남은 달은 전액</b> 돌려받아요.</li>
+      <li>학원이 문을 닫거나 교습 정지 등으로 수업을 못 하게 되면 못 받은 만큼 <b>일할 계산</b>해 돌려받아요.</li>
+      <li>학원은 반환 사유가 생긴 날부터 <b>5일 이내</b>에 돌려줘야 해요. "환불 불가" 약관이 있어도 이 기준보다 불리하면 효력이 없어요.</li>
+      <li>교재비·모의고사비·차량비 같은 기타경비는 이 계산에 넣지 않았어요. 받지 않은 교재·쓰지 않은 기간만큼은 학원에 따로 요청해 보세요.</li>
+      <li>정확한 조문은 <a href="https://www.law.go.kr/법령/학원의설립ㆍ운영및과외교습에관한법률시행령" target="_blank" rel="noopener">국가법령정보센터 ↗</a>의 [별표 4]에서 확인할 수 있어요.</li>
+    </ul></details>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button></div></div>`);
+  const seg = (id, fn) => $('#' + id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return;
+    $('#' + id).querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); fn?.(b.dataset.v); run(); });
+  const val = id => $('#' + id).querySelector('[aria-pressed="true"]').dataset.v;
+  seg('rfWhy'); seg('rfBy', v => { $('#rfCount').hidden = v !== 'count'; $('#rfDate').hidden = v !== 'date'; });
+  let msgNow = '', htmlNow = '';
+  const show = h => { if (h !== htmlNow){ htmlNow = h; $('#rfOut').innerHTML = h; } };   // 같은 결과면 다시 그리지 않음(복사 버튼 누르는 중 사라지지 않게)
+  $('#rfOut').addEventListener('click', e => { if (!e.target.closest('#rfCopy')) return;
+    const p = navigator.clipboard?.writeText(msgNow); p ? p.then(() => toast('복사했습니다'), () => toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요')) : toast('글을 길게 눌러 복사해 주세요'); });
+  function run(){
+    const o = { why:val('rfWhy'), by:val('rfBy'), paid:$('#rfPaid').value, months:$('#rfMonths').value, perMonth:$('#rfPer').value, done:$('#rfDone').value, start:$('#rfStart').value, quit:$('#rfQuit').value };
+    const filled = +o.paid > 0 && (o.by === 'count' ? o.perMonth !== '' && o.done !== '' : o.start && o.quit);
+    if (!filled) return show('<p class="note" style="margin:0">금액과 횟수(또는 날짜)를 넣으면 바로 계산돼요.</p>');
+    const r = calcRefund(o);
+    if (r.err) return show(`<p class="note" style="color:var(--danger);margin:0">${esc(r.err)}</p>`);
+    const quitDay = o.by === 'date' ? o.quit : today, [y, m, d] = quitDay.split('-');
+    const msg = `${a ? a.name + ' ' : ''}원장님께\n${a ? '' : '(학원 이름) '}수강생 (학생 이름)의 보호자입니다.\n${o.why === 'academy' ? '학원 사정으로 수업을 받을 수 없게 되어' : '개인 사정으로'} ${+m}월 ${+d}일자로 수강을 그만두고자 합니다.\n학원법 시행령 [별표 4] 교습비등 반환기준에 따라 계산한 반환 금액 ${r.refund.toLocaleString()}원을 반환 사유 발생일부터 5일 이내에 아래 계좌로 보내 주시기 바랍니다.\n- 낸 교습비: ${(+o.paid).toLocaleString()}원 (${o.months}개월분)\n- 계좌: (은행 / 계좌번호 / 예금주)\n감사합니다.`;
+    msgNow = msg;
+    show(`<div class="rf-sum"><span>예상 환불액</span><b>${r.refund.toLocaleString()}원</b><span class="note">낸 금액 ${(+o.paid).toLocaleString()}원 중 ${pct(r.refund / +o.paid)}</span></div>
+      <ul class="rf-lines">${r.lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      ${r.refund > 0 ? `<div class="fgroup"><span class="flabel">학원에 보낼 문자(증거로 남겨 두세요)</span><textarea id="rfMsg" rows="7" readonly>${esc(msg)}</textarea>
+      <div class="actions"><button type="button" class="btn primary" id="rfCopy">문자 내용 복사</button></div></div>` : ''}
+      <p class="note" style="margin:0">학원이 거절하면 관할 <b>교육지원청 학원 담당</b>(서울시교육청 120 또는 각 교육지원청)에 신고하거나 <b>1372 소비자상담센터</b>에 상담할 수 있어요.</p>`);
+  }
+  $('#rfForm').addEventListener('input', run); $('#rfForm').addEventListener('change', run);
+  $('#rfForm').addEventListener('submit', e => e.preventDefault());
+  return close;
 }
 /* ---------- 비교함·공유 ---------- */
 const CMP_MAX = 3;
@@ -2507,7 +2609,7 @@ function showPlace(a){
         <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
         <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
-      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}</div>
+      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button>'}</div>
       ${kidBoxHTML(a)}
       <dl class="c-info pl-info">
         <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
