@@ -1,8 +1,11 @@
 # 동네 학교 자료: 학교알리미 공시정보 Open API(비밀값 SCHOOLINFO_KEY)로 data/schoolinfo.json 을 만든다.
+# 6월·10월에 자동으로 다시 받고, 바뀌었으면 커밋합니다.
 # 수동 실행: Actions 탭 → "동네 학교 갱신" → Run workflow (mode: probe 는 응답 칸만 확인하고 커밋하지 않음)
 name: 동네 학교 갱신
 
 on:
+  schedule:
+    - cron: "37 3 12 6,10 *"   # 한국 시각 6월·10월 12일 12:37 (학교 현황은 해마다 5월 공시)
   workflow_dispatch:
     inputs:
       mode:
@@ -32,3 +35,20 @@ jobs:
       - name: 응답 칸 확인
         if: inputs.mode == 'probe'
         run: python3 scripts/build_schoolinfo.py --probe
+
+      - name: 학교 자료 받기
+        if: inputs.mode != 'probe'
+        run: python3 scripts/build_schoolinfo.py data
+
+      - name: 바뀐 데이터 커밋
+        if: inputs.mode != 'probe'
+        run: |
+          if git diff --quiet -I '"built"' -- data/schoolinfo.json && git ls-files --error-unmatch data/schoolinfo.json >/dev/null 2>&1; then
+            echo "바뀐 학교 자료가 없습니다."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/schoolinfo.json
+          git commit -m "동네 학교 자료 갱신 $(TZ=Asia/Seoul date +%Y-%m)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1

@@ -8,6 +8,8 @@
 """
 import json
 import os
+import re
+import statistics
 import sys
 import time
 import urllib.parse
@@ -47,10 +49,67 @@ def probe():
             print(json.dumps(rows[0], ensure_ascii=False)[:3000])
 
 
+HS = {"일반고등학교": "일반고", "자율형사립고등학교": "자사고", "자율형공립고등학교": "자공고",
+      "특수목적고등학교": "특목고", "특성화고등학교": "특성화고"}
+
+
+def lead_int(v):
+    m = re.match(r"\s*(\d+)", str(v or ""))
+    return int(m.group(1)) if m else 0
+
+
+def dong_of(b):
+    m = re.match(r"\(([^,)]+?(?:동|가|로)\d*)[,)]", (b.get("SCHUL_RDNDA") or "").strip())
+    if m:
+        return re.sub(r"\d+동$", "동", m.group(1))
+    t = (b.get("ADRES_BRKDN") or "").split()
+    return re.sub(r"\d+동$", "동", t[2]) if len(t) > 2 else ""
+
+
+def build(data):
+    year = time.localtime().tm_year
+    out, per = [], {}
+    for gu, sgg in SGG.items():
+        for kc, kind in KINDS.items():
+            base = call("0", sgg, kc).get("list") or []
+            stat, used = {}, None
+            for y in (year, year - 1):
+                j = call("62", sgg, kc, y)
+                if j.get("list"):
+                    stat, used = {r["SCHUL_CODE"]: r for r in j["list"]}, y
+                    break
+            for b in base:
+                if b.get("ABSCH_YN") == "Y" or b.get("BNHH_YN") == "Y" or not b.get("LTTUD"):
+                    continue
+                st = stat.get(b["SCHUL_CODE"], {})
+                if st.get("PBAN_EXCP_YN") == "Y":
+                    st = {}
+                n, pc = lead_int(st.get("COL_FGR_SUM")), float(st.get("AVG_FGR_SUM") or 0)
+                if pc:
+                    per.setdefault(kind, []).append(pc)
+                c = b.get("COEDU_SC_CODE") or ""
+                coed = "공학" if "공학" in c else c[:1]
+                out.append([b["SCHUL_NM"], kind, HS.get(b.get("HS_KND_SC_NM") or "", ""), (b.get("FOND_SC_CODE") or "")[:1],
+                            coed, gu, dong_of(b), round(float(b["LTTUD"]), 6), round(float(b["LGTUD"]), 6),
+                            n, round(pc, 1), b.get("SHL_IDF_CD") or "", used or 0])
+            print(gu, kind, len(base), "곳", "학생 수", used or "없음")
+            time.sleep(0.2)
+    out.sort(key=lambda r: (r[5], "초중고".index(r[1]), r[0]))
+    res = {"columns": ["name", "kind", "hs", "fond", "coed", "gu", "dong", "lat", "lng", "students", "perClass", "id", "year"],
+           "source": "학교알리미 공시정보(학교기본정보·학교 현황)",
+           "built": time.strftime("%Y-%m-%d"),
+           "perClassSeoul": {k: round(statistics.median(v), 1) for k, v in per.items()},
+           "schools": out}
+    with open(os.path.join(data, "schoolinfo.json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps({k: v for k, v in res.items() if k != "schools"}, ensure_ascii=False)[:-1]
+                + ',"schools":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in out) + "\n]}\n")
+    print(f"학교 {len(out)}곳 · 서울 학급당 학생 수 중간값 {res['perClassSeoul']}")
+
+
 if __name__ == "__main__":
     if not KEY:
         raise SystemExit("SCHOOLINFO_KEY 가 없습니다")
     if sys.argv[1:] == ["--probe"]:
         probe()
     else:
-        raise SystemExit("아직 probe 만 있습니다")
+        build(sys.argv[1] if len(sys.argv) > 1 else "data")
