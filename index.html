@@ -568,6 +568,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-addr{font-weight:700;line-height:1.4}
 .fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
 .fpick .fp-btns .btn{flex:1}
+.zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
+.chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
 .fee-warn{color:var(--warn)}.fee-warn .linkbtn{margin-left:4px}.fee-bad{color:var(--warn);font-weight:700;font-size:.85rem}
 .rf-out{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
 .rf-sum{display:flex;flex-direction:column;gap:2px}.rf-sum b{font-size:1.6rem;color:var(--ink)}.rf-sum>span:first-child{font-size:.8rem;font-weight:700;color:var(--muted)}
@@ -942,7 +944,8 @@ function renderMapFilters(){
     chip(isMob() ? '✓ 운영중' : '✓ 운영 확인', S.ok, () => { S.ok = !S.ok; update(); }),
     chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
     chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }),
-    chip('🏖 방학·돌봄', S.vac, () => { S.vac = !S.vac; update(); }), ...(S.vac ? [chip('ℹ️ 무료·지원 안내', false, () => openAid())] : []), sep(),
+    chip('🏖 방학·돌봄', S.vac, () => { S.vac = !S.vac; update(); }), ...(S.vac ? [chip('ℹ️ 무료·지원 안내', false, () => openAid())] : []),
+    chip('🛡 보호구역', zoneOn, () => { zoneOn = !zoneOn; store.set('zoneOn', zoneOn); if (zoneOn) toast('어린이보호구역을 시설 주출입문 기준 반경 300m로 보여드려요(실제 지정 범위와 다를 수 있어요)'); drawZones(); renderMapFilters(); }, { cls:'zone' }), sep(),
     dropChip('구분', S.types.concat(S.libs.map(t => t + ' 도서관')), () => mapPop('types')),
     dropChip('학년', S.grades.map(g => GL[g] || g), () => mapPop('grades')),
     dropChip('과목', S.subjects, () => mapPop('subjects'))];
@@ -2398,7 +2401,7 @@ async function mapRefresh(refit){
     const c = base || meta.gus[S.gu]?.center || SEOUL;
     map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); });
+    K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); drawZones(); });
     K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); });
     $('#hereBtn').addEventListener('click', () => {
       const c = map.getCenter(), lv = map.getLevel();
@@ -2434,6 +2437,28 @@ function checkHere(){
   if (S.scope === 'pt' && base) away = hav(pt, base) > Math.max(400, S.r * 0.6);
   else if (S.scope === 'gu'){ let best = null, bd = 1e12; for (const [k, g] of Object.entries(meta.gus)) if (g.center){ const d = hav(pt, g.center); if (d < bd){ bd = d; best = k; } } away = best !== S.gu; }
   btn.hidden = !away || map.getLevel() > 8;
+}
+// 어린이보호구역 지도 표시: 보이는 영역 안의 보호구역을 반경 300m 원으로(확대했을 때만)
+let zoneOn = store.get('zoneOn', false), zoneShapes = [], zoneTok = 0;
+async function drawZones(){
+  if (!map || !window.kakao?.maps) return;
+  const t = ++zoneTok;
+  zoneShapes.forEach(x => x.setMap(null)); zoneShapes = [];
+  if (!zoneOn) return;
+  const z = await loadSafe(); if (t !== zoneTok || !zoneOn) return;
+  if (!z.length) return toast('어린이보호구역 정보를 불러오지 못했어요');
+  const K = kakao.maps, lv = map.getLevel();
+  if (lv > 6){ if (!drawZones.warned){ drawZones.warned = true; toast('지도를 조금 더 확대하면 보호구역이 보여요'); } return; }
+  const b = map.getBounds();
+  for (const [la, lo, nm, kind, cctv] of z){
+    const pos = new K.LatLng(la, lo);
+    if (!b.contain(pos)) continue;
+    const c = new K.Circle({ map, center:pos, radius:300, strokeWeight:1.5, strokeColor:'#e8590c', strokeOpacity:.75, strokeStyle:'shortdash', fillColor:'#ffc107', fillOpacity:.18, zIndex:1 });
+    K.event.addListener(c, 'click', () => toast(`🛡 ${nm}(${kind}) 어린이보호구역${cctv ? ` · CCTV ${cctv}대` : ''}`));
+    zoneShapes.push(c);
+    if (lv <= 4){ const o = new K.CustomOverlay({ map, position:pos, yAnchor:1.6, zIndex:2, content:`<div class="zone-tag">🛡 ${esc(nm)}</div>` }); zoneShapes.push(o); }
+    if (zoneShapes.length > 600) break;
+  }
 }
 function drawMarkers(){
   if (!map) return;
