@@ -2016,6 +2016,9 @@ const shareA = a => a && shareLink(`${SHARE_URL}?a=${encodeURIComponent(a.id)}&g
 async function openLink(){   // ?a=아이디&g=구  /  ?cmp=아이디,아이디&g=구,구
   const q = new URLSearchParams(location.search), gs = (q.get('g') || '').split(',').filter(Boolean);
   if (q.has('tt')){ history.replaceState(null, '', location.pathname); return openSharedTT(q.get('tt')); }
+  const pend = store.get('ownerPending', null);
+  if (ownBack && pend?.id && Date.now() - pend.t < 864e5 && !q.has('a') && !q.has('cmp')){ q.set('a', pend.id); q.set('g', pend.g || ''); q.set('owner', '1'); }
+  if (q.get('owner')) store.set('ownerPending', null);
   if (!q.has('a') && !q.has('cmp')) return;
   history.replaceState(null, '', location.pathname);
   if (q.has('cmp')){
@@ -3178,13 +3181,13 @@ function openBooks(lib, q0){
   if (q0) search(q0); else setTimeout(() => $('#bkQ')?.focus({ preventScroll:true }), 50);
 }
 /* ---------- 학원 원장 직접 등록(Supabase Auth 이메일 로그인 + 운영자 승인, 009_owner.sql) ---------- */
-let ownerInfo = new Map(), ownErr = '';
+let ownerInfo = new Map(), ownErr = '', ownBack = false;   // ownBack: 로그인 링크로 막 돌아옴
 const OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice'];
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
 (function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('access_token')) ownSave({ at:h.get('access_token'), rt:h.get('refresh_token'), exp:+h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) });
+  if (h.get('access_token')){ ownSave({ at:h.get('access_token'), rt:h.get('refresh_token'), exp:+h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) }); ownBack = true; }
   else if (h.get('error_description')) ownErr = h.get('error_description');
   else return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -3248,6 +3251,7 @@ function openOwner(a){
         try {
           const back = `${SHARE_URL}?a=${encodeURIComponent(a.id)}&g=${encodeURIComponent(a.gu)}&owner=1`;
           await authApi('otp?redirect_to=' + encodeURIComponent(back), { method:'POST', body:JSON.stringify({ email:em, create_user:true }) });
+          store.set('ownerPending', { id:a.id, g:a.gu, t:Date.now() });   // 돌아올 주소(?a=…)가 빠져도 이 학원을 다시 열기 위해
           msg.textContent = `${em}로 로그인 링크를 보냈어요. 메일의 링크를 이 브라우저에서 눌러 주세요(스팸함도 확인해 주세요).`;
         } catch (ex){ msg.style.color = 'var(--danger)'; msg.textContent = /rate|security purposes|seconds/i.test(ex.message) ? '잠시 뒤 다시 시도해 주세요(메일은 짧은 시간에 여러 번 보낼 수 없어요)' : '메일을 보내지 못했어요: ' + ex.message; btn.disabled = false; }
       });
