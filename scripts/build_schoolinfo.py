@@ -49,8 +49,12 @@ def probe():
             print(json.dumps(rows[0], ensure_ascii=False)[:3000])
 
 
-HS = {"일반고등학교": "일반고", "자율형사립고등학교": "자사고", "자율형공립고등학교": "자공고",
-      "특수목적고등학교": "특목고", "특성화고등학교": "특성화고"}
+def hs_type(v):
+    v = (v or "").replace(" ", "")
+    for k, t in (("자율형사립", "자사고"), ("자율형공립", "자공고"), ("특수목적", "특목고"), ("특성화", "특성화고"), ("일반", "일반고")):
+        if k in v:
+            return t
+    return re.sub(r"고등학교$", "고", v)
 
 
 def lead_int(v):
@@ -59,11 +63,11 @@ def lead_int(v):
 
 
 def dong_of(b):
-    m = re.match(r"\(([^,)]+?(?:동|가|로)\d*)[,)]", (b.get("SCHUL_RDNDA") or "").strip())
-    if m:
-        return re.sub(r"\d+동$", "동", m.group(1))
-    t = (b.get("ADRES_BRKDN") or "").split()
-    return re.sub(r"\d+동$", "동", t[2]) if len(t) > 2 else ""
+    for f in ("SCHUL_RDNDA", "ADRES_BRKDN", "DTLAD_BRKDN"):
+        for t in re.findall(r"[가-힣]+\d*(?:동|가)(?=[\s,).\d]|$)", b.get(f) or ""):
+            if not t.endswith("학교"):
+                return re.sub(r"(?<=[가-힣])\d+동$", "동", t)
+    return ""
 
 
 def build(data):
@@ -88,8 +92,8 @@ def build(data):
                 if pc:
                     per.setdefault(kind, []).append(pc)
                 c = b.get("COEDU_SC_CODE") or ""
-                coed = "공학" if "공학" in c else c[:1]
-                out.append([b["SCHUL_NM"], kind, HS.get(b.get("HS_KND_SC_NM") or "", ""), (b.get("FOND_SC_CODE") or "")[:1],
+                coed = "공학" if "공학" in c else "남" if "남" in c else "여" if ("여" in c or "녀" in c) else ""
+                out.append([b["SCHUL_NM"], kind, hs_type(b.get("HS_KND_SC_NM")) if kind == "고" else "", (b.get("FOND_SC_CODE") or "")[:1],
                             coed, gu, dong_of(b), round(float(b["LTTUD"]), 6), round(float(b["LGTUD"]), 6),
                             n, round(pc, 1), b.get("SHL_IDF_CD") or "", used or 0])
             print(gu, kind, len(base), "곳", "학생 수", used or "없음")
