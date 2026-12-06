@@ -579,6 +579,20 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-btns .btn{flex:1}
 .zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
+.rules{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem}
+.rules summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:5px;align-items:center;list-style:none}.rules summary::-webkit-details-marker{display:none}
+.rules summary>b{margin-right:2px}.rules summary::after{content:'자세히 ▾';margin-left:auto;font-size:.75rem;color:var(--link);font-weight:700}.rules[open] summary::after{content:'접기 ▴'}
+.rb{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.rb.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.rules ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--fg)}.rules li.warn{color:var(--warn)}
+.tt-late{font-size:.72rem;color:var(--warn);font-weight:700}
+.civil-pop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,16,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:cpIn .25s ease}
+.civil-pop.out{opacity:0;transition:opacity .25s}
+@keyframes cpIn{from{opacity:0}to{opacity:1}}
+.cp-card{background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;color:var(--fg)}
+.cp-card h2{margin:0;font-family:var(--font-display);font-size:1.2rem}.cp-logo{font-size:1.8rem}
+.cp-card p{margin:0;line-height:1.55}.cp-card ul{margin:0;padding-left:18px;font-size:.88rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.cp-card .btn{align-self:stretch;margin-top:6px}
 .fee-warn{color:var(--warn)}.fee-warn .linkbtn{margin-left:4px}.fee-bad{color:var(--warn);font-weight:700;font-size:.85rem}
 .rf-out{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
 .rf-sum{display:flex;flex-direction:column;gap:2px}.rf-sum b{font-size:1.6rem;color:var(--ink)}.rf-sum>span:first-child{font-size:.8rem;font-weight:700;color:var(--muted)}
@@ -1097,6 +1111,29 @@ function feeCheckLine(a, n){
   return c.over ? `<div class="fee-warn"><b>신고액 비교</b> ⚠ 실제 월 ${esc(won(c.fee))} · 교육청 신고 최고액(월 ${esc(won(c.r.max))})보다 <b>${esc(won(c.over))} 높아요</b> <button type="button" class="linkbtn" data-act="fee-report">확인·신고 방법</button></div>`
     : `<div><b>신고액 비교</b> ✓ 실제 월 ${esc(won(c.fee))} · 신고 범위(월 ${esc(fmtRange(c.r))}) 안</div>`;
 }
+// 규정 배지: 학원법·서울시 조례 기준으로 학부모가 알아 두면 좋은 것(참고용)
+const RULE_LATE = '22:00', RULE_EARLY = '05:00';   // 서울 학원·교습소·개인과외 교습시간 05:00~22:00(서울시 조례)
+const ttOutside = x => x.s < RULE_EARLY || x.e > RULE_LATE;
+function rulesOf(a, n){
+  if (!a || a.place) return [];
+  const R = [], lt = n?.extra?.lt;
+  if ((a.grades || []).includes('유아')){
+    R.push({ k:'kid', warn:false, t:'👶 유아 레벨테스트 금지', d:'2026년 10월 1일부터 유아를 모집·반 배정하려고 시험·평가(필기·구술·면접·문제풀이·과제·발표 등)를 하는 것은 금지예요. 등록한 뒤 보호자 동의를 받은 관찰·면담 같은 진단만 할 수 있어요. 위반하면 과태료·행정처분 대상이고 신고 포상금 제도도 있어요.' });
+    if (lt === '무료' || lt === '유료') R.push({ k:'kidlt', warn:true, t:'⚠ 레벨테스트 있음(이용자 입력)', d:'이 학원에 레벨테스트가 있다고 입력돼 있어요. 초등 이상 반의 시험이라면 괜찮지만, 유아반 입학·반 배정 시험이라면 금지 대상이에요. 상담 때 꼭 확인하고, 유아에게 시험을 요구하면 관할 교육지원청에 신고할 수 있어요.' });
+  }
+  if (a.type === '교습소') R.push({ k:'solo', warn:false, t:'👤 교습소', d:'교습소는 교습자 1명이 한 과목을 직접 가르치는 곳이에요. 같은 시간에 가르칠 수 있는 인원은 9명 이하예요. 강사가 여러 명이거나 인원이 넘으면 학원 등록이 필요해요.' });
+  R.push({ k:'time', warn:false, t:'🌙 밤 10시까지', d:'서울은 학원·교습소·개인과외 모두 교습시간이 오전 5시~밤 10시로 정해져 있어요(서울시 조례). 밤 10시 넘어 수업하면 위반이에요.' });
+  const c = feeCheck(a, n);
+  R.push({ k:'fee', warn:!!c?.over, t:c?.over ? '⚠ 신고 교습비 초과(이용자 입력)' : '💰 교습비 게시·신고액 준수', d:'학원은 교습비를 학원 안과 홈페이지·전단 등에 게시해야 하고, 교육청에 신고한 금액보다 많이 받을 수 없어요.' + (c?.over ? ` 이용자가 적은 실제 월 교습비가 신고 최고액보다 ${won(c.over)} 높아요.` : '') });
+  R.push({ k:'refund', warn:false, t:'💸 중도 환불 보장', d:'그만둘 때는 법에 정한 기준(1/3 경과 전 2/3, 1/2 경과 전 1/2, 남은 달 전액)으로 돌려받을 수 있고, "환불 불가" 약관은 효력이 없어요.' });
+  return R;
+}
+function rulesHTML(a, n){
+  const R = rulesOf(a, n); if (!R.length) return '';
+  return `<details class="rules"><summary><b>규정 체크</b> ${R.map(r => `<span class="rb${r.warn ? ' warn' : ''}">${esc(r.t)}</span>`).join('')}</summary>
+    <ul>${R.map(r => `<li class="${r.warn ? 'warn' : ''}"><b>${esc(r.t)}</b> ${esc(r.d)}${r.k === 'refund' ? ' <button type="button" class="linkbtn" data-act="refund">환불 계산</button>' : r.k === 'fee' && feeCheck(a, n)?.over ? ' <button type="button" class="linkbtn" data-act="fee-report">확인·신고 방법</button>' : ''}</li>`).join('')}</ul>
+    <p class="note" style="margin:4px 0 0">법령·조례를 쉽게 풀어 쓴 참고용 안내예요. 정확한 판단은 관할 교육지원청에 확인하세요.</p></details>`;
+}
 // 구 → 관할 교육지원청(서울특별시교육청)
 const EDU_OFFICE = { '동부':['동대문구','중랑구'], '서부':['마포구','서대문구','은평구'], '남부':['구로구','금천구','영등포구'], '북부':['노원구','도봉구'], '중부':['용산구','종로구','중구'], '강동송파':['강동구','송파구'], '강서양천':['강서구','양천구'], '강남서초':['강남구','서초구'], '동작관악':['동작구','관악구'], '성동광진':['성동구','광진구'], '성북강북':['성북구','강북구'] };
 const eduOffice = gu => { for (const [k, v] of Object.entries(EDU_OFFICE)) if (v.includes(gu)) return `서울특별시${k}교육지원청`; return '관할 교육지원청'; };
@@ -1152,6 +1189,7 @@ function cardHTML(a){
   if (n.lesson) sh.push(lessonLine(a, n));
   if (fmtExtra(n.extra)) sh.push(`<div><b>상담 체크</b> ${esc(fmtExtra(n.extra))}</div>`);
   if (feeCheck(a, n)) sh.push(feeCheckLine(a, n));
+  const rh = rulesOf(a, n).some(r => r.warn || r.k === 'kid') ? rulesHTML(a, n) : '';   // 목록 카드에는 주의할 게 있을 때만(상세 패널은 항상)
   if (n.shuttle) sh.push(`<div><b>셔틀</b> ${n.shuttle === 'Y' ? '운행' : '운행 안 함'}${n.shuttleAreas ? ' · ' + esc(n.shuttleAreas) : ''}</div>`);
   if (n.schools) sh.push(`<div><b>내신 대비</b> ${esc(n.schools)}</div>`);
   if (n.specialty) sh.push(`<div><b>특화</b> ${esc(n.specialty)}</div>`);
@@ -1175,6 +1213,7 @@ function cardHTML(a){
       ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : ''}
     </dl>
     ${sh.length ? `<div class="shared ${bus ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${sh.join('')}</div>` : ''}
+    ${rh}
     ${a.place ? '' : `<details class="more"><summary>교습과정·수강료·확인 근거</summary><div>
       <span>과정: ${esc([a.realm, a.course, a.courses].filter(Boolean).join(' · ') || '-')}</span>
       <span>교육청 등록일: ${fmtDate(a.reg)} · 정원 ${a.cap || '-'}명 · 상태 개원</span>
@@ -1438,7 +1477,7 @@ function addToTimetable(a){
     if (!s0 || !e0 || e0 <= s0){ err.hidden = false; err.textContent = '끝 시간이 시작보다 늦어야 해요'; return; }
     const k = kids.find(x => x.id === $('#ttKid').value);
     (k.tt = k.tt || []).push({ id:newToken().slice(0, 8), aid:a.id, g:a.gu, nm:a.name, days, s:s0, e:e0, ll:a.ll });
-    saveKids(); close(); toast(`${k.name} 시간표에 넣었어요`); openTimetable(k);
+    saveKids(); close(); toast(ttOutside({ s:s0, e:e0 }) ? '넣었어요. 서울은 학원 교습시간이 오전 5시~밤 10시라 이 시간은 규정 밖이에요' : `${k.name} 시간표에 넣었어요`); openTimetable(k);
   });
 }
 // 시간표의 학원을 누르면: 시간표 닫기 → 지도에서 그 학원으로 길찾기(출발지 자동)
@@ -1471,7 +1510,7 @@ function ttDaysHTML(tt, home, rm, school){
       }
       // 누르면 지도에서 이 학원으로 길찾기. 출발: 같은 날 앞 학원 → 학교 → 집
       const p = i ? L[i - 1] : null, from = p?.ll ? [p.nm, p.ll] : school?.ll ? [school.name, school.ll] : home ? ['집', home] : null;
-      return `${gap}<div class="tt-b${x.aid ? ' go' : ''}" ${x.aid ? `role="button" tabindex="0" data-aid="${esc(x.aid)}" data-g="${esc(x.g || '')}" ${from ? `data-fn="${esc(from[0])}" data-fll="${esc(from[1].join(','))}"` : ''} aria-label="${esc(x.nm)} 지도에서 길찾기"` : ''}><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${x.aid ? `<span class="tt-go">↗ 길찾기${from ? ` · ${esc(from[0])}에서` : ''}</span>` : ''}${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
+      return `${gap}<div class="tt-b${x.aid ? ' go' : ''}" ${x.aid ? `role="button" tabindex="0" data-aid="${esc(x.aid)}" data-g="${esc(x.g || '')}" ${from ? `data-fn="${esc(from[0])}" data-fll="${esc(from[1].join(','))}"` : ''} aria-label="${esc(x.nm)} 지도에서 길찾기"` : ''}><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${ttOutside(x) ? '<span class="tt-late">⚠ 서울 교습시간(05~22시) 밖</span>' : ''}${x.aid ? `<span class="tt-go">↗ 길찾기${from ? ` · ${esc(from[0])}에서` : ''}</span>` : ''}${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
     }).join('') || '<span class="note">-</span>'}</div>`;
   }).join('')}</div>`;
 }
@@ -2733,6 +2772,7 @@ function showPlace(a){
       </dl>
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
+      ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
       ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS)</p>`}
       <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
@@ -2749,7 +2789,26 @@ function focusOnMap(a){
   go();
 }
 
+// 처음 접속할 때 한 번: 민간 서비스 안내(반투명 팝업)
+function civilNotice(){
+  if (inClaude) return;
+  let seen = false; try { seen = localStorage.getItem('civilSeen') === '1'; } catch {}
+  if (seen) return;
+  const el = document.createElement('div'); el.className = 'civil-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'civilH');
+  el.innerHTML = `<div class="cp-card"><div class="cp-logo" aria-hidden="true">🛡</div><h2 id="civilH">아이안심맵 안내</h2>
+    <p><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b><br>정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니에요.</p>
+    <ul><li>학원·학교·학사일정·어린이보호구역은 공공데이터를 바탕으로 해요.</li><li>교습비·셔틀·리뷰 등은 이용자가 직접 입력한 정보라 실제와 다를 수 있어요.</li><li>환불 계산·규정 안내는 참고용이에요. 등록·결제 전에는 학원에, 법적 판단은 관할 교육지원청에 확인하세요.</li></ul>
+    <button type="button" class="btn primary" id="civilOk">확인했어요</button></div>`;
+  document.body.append(el);
+  const done = () => { try { localStorage.setItem('civilSeen', '1'); } catch {} el.classList.add('out'); setTimeout(() => el.remove(), 250); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape'){ e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', onKey, true);
+  el.querySelector('#civilOk').onclick = done;
+  el.addEventListener('click', e => { if (e.target === el) done(); });
+  setTimeout(() => el.querySelector('#civilOk')?.focus({ preventScroll:true }), 50);
+}
 syncCmp();
+civilNotice();
 load().then(() => openLink().catch(() => {})).catch(err => { $('#list').innerHTML = `<div class="empty">데이터를 불러오지 못했습니다. 새로고침해 주세요. (${esc(err.message)})</div>`; });
 connectNotes();
 })();
