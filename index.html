@@ -3182,6 +3182,28 @@ function openBooks(lib, q0){
 }
 /* ---------- 학원 원장 직접 등록(Supabase Auth 이메일 로그인 + 운영자 승인, 009_owner.sql) ---------- */
 let ownerInfo = new Map(), ownErr = '', ownBack = false;   // ownBack: 로그인 링크로 막 돌아옴
+// 전화번호 자동 '-' : 02-123-4567, 02-1234-5678, 031-123-4567, 010-1234-5678, 0505-123-4567, 1588-1234, 070-1234-5678
+function fmtTel(v){
+  if (/[^\d\s-]/.test(v)) return v;   // 내선·괄호 등 숫자 아닌 글자가 있으면 그대로 둔다
+  const d = v.replace(/\D/g, ''); if (!d) return '';
+  const g = (...n) => { const out = []; let i = 0; for (const k of n){ if (i >= d.length) break; out.push(d.slice(i, i += k)); } if (i < d.length) out[out.length - 1] += d.slice(i); return out.join('-'); };
+  if (/^1[5-9]/.test(d)) return d.length <= 8 ? g(4, 4) : d;                                   // 대표번호 1588-1234
+  if (d.startsWith('02')) return d.length <= 2 ? d : d.length <= 9 ? g(2, 3, 4) : d.length === 10 ? g(2, 4, 4) : d;
+  if (/^050/.test(d)) return d.length <= 11 ? g(4, 3, 4) : d.length === 12 ? g(4, 4, 4) : d;     // 안심번호 0505
+  if (d.startsWith('0')) return d.length <= 3 ? d : d.length <= 10 ? g(3, 3, 4) : d.length === 11 ? g(3, 4, 4) : d;
+  return d.length <= 8 ? (d.length > 4 ? g(d.length - 4, 4) : d) : d;                          // 국번 없이 123-4567
+}
+function telInput(el){   // 입력하면서 '-' 를 넣고, 커서는 숫자 기준으로 제자리
+  if (!el) return;
+  el.addEventListener('input', e => {
+    if (e.isComposing) return;
+    const v = el.value, pos = el.selectionStart ?? v.length, nd = v.slice(0, pos).replace(/\D/g, '').length, f = fmtTel(v);
+    if (f === v) return;
+    el.value = f;
+    let i = 0, c = 0; while (i < f.length && c < nd){ if (/\d/.test(f[i])) c++; i++; }
+    try { el.setSelectionRange(i, i); } catch {}
+  });
+}
 const OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice'];
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
@@ -3297,15 +3319,15 @@ function openOwner(a){
       <label for="oAreas">셔틀 운행 지역<input type="text" id="oAreas" maxlength="300" value="${esc(o.shuttle_areas || '')}" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지"></label>
       <label for="oFee">교습비 안내<textarea id="oFee" rows="2" maxlength="500" placeholder="예: 초등 주 3회 월 28만 원(교재비 별도)">${esc(o.fee_note || '')}</textarea></label>
       <label for="oTt">시간표<textarea id="oTt" rows="3" maxlength="800" placeholder="예: 초4 월수금 16:00~17:30 / 중1 화목 18:00~21:00">${esc(o.timetable || '')}</textarea></label>
-      <div class="row2"><label for="oPhone">상담 전화<input type="tel" id="oPhone" maxlength="40" value="${esc(o.phone || '')}"></label><label for="oWeb">홈페이지(https://)<input type="text" inputmode="url" autocapitalize="off" id="oWeb" maxlength="300" value="${esc(o.website || '')}" placeholder="https://"></label></div>
+      <div class="row2"><label for="oPhone">상담 전화<input type="tel" id="oPhone" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="02-123-4567" value="${esc(fmtTel(o.phone || ''))}"></label><label for="oWeb">홈페이지(https://)<input type="text" inputmode="url" autocapitalize="off" id="oWeb" maxlength="300" value="${esc(o.website || '')}" placeholder="https://"></label></div>
       <p class="note" id="ownMsg" style="margin:0;color:var(--danger)" hidden></p>
       <div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">저장</button></div></form>${foot(s.email)}`;
-    bindOut();
+    bindOut(); telInput($('#oPhone'));
     document.querySelectorAll('#oSh .chip').forEach(b => b.addEventListener('click', () => { sh = b.dataset.v; document.querySelectorAll('#oSh .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     $('#ownForm').addEventListener('submit', async e => {
       e.preventDefault(); const msg = $('#ownMsg');
       let web = $('#oWeb').value.trim(); if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web; web = web.replace(/^http:/i, 'https:');
-      const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:$('#oPhone').value.trim(), website:web, notice:$('#oNotice').value.trim() };
+      const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:fmtTel($('#oPhone').value.trim()), website:web, notice:$('#oNotice').value.trim() };
       try {
         // return=representation 은 RETURNING * 이라 숨긴 칸(user_id) 권한 오류가 나므로, 저장만 하고 줄은 돌려받지 않는다
         await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
