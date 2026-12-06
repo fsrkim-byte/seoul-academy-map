@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b5444">
-<title>서울 학원 지도</title>
+<title>아이안심맵 — 서울 학원·교습소 지도</title>
+<meta name="application-name" content="아이안심맵">
+<meta name="apple-mobile-web-app-title" content="아이안심맵">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="아이안심맵">
+<meta property="og:title" content="아이안심맵 — 서울 학원·교습소 지도">
+<meta property="og:description" content="서울 학원·교습소를 우리 아이 기준으로 찾는 지도. 학교→학원 도보 동선과 어린이보호구역, 시간표, 신고 교습비 비교, 환불 계산, 이용자 리뷰·동네 질문까지.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<meta name="description" content="서울시교육청 등록 학원·교습소를 구·동, 지점 반경, 과목, 학년, 내신 대비 학교로 찾는 지도">
+<meta name="description" content="서울 학원·교습소를 우리 아이 기준으로 찾는 지도. 학교→학원 도보 동선과 어린이보호구역, 시간표, 신고 교습비 비교, 환불 계산, 이용자 리뷰·동네 질문까지.">
 <style>
 /* Layout: ink-green band (title, search, area tabs) → sticky toolbar (count, list/map, sort) → filter rail + results; map view splits list | Kakao map. School-bus yellow = shuttle, green check = 운영 확인. */
 :root{
@@ -533,7 +539,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .hero,body.pc .toolbar,body.pc #foot{display:none}
   body.pc{overflow:hidden}
   .rail{display:flex;flex-direction:column;align-items:stretch;position:fixed;left:0;top:0;bottom:0;width:72px;z-index:45;background:var(--surface);border-right:1px solid var(--line);padding:10px 0}
-  .rail-logo{display:flex;justify-content:center;padding:4px 0 12px}
+  .rail-logo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 12px}
+  .rail-name{font-family:var(--font-display);font-weight:900;font-size:10px;letter-spacing:-.04em;white-space:nowrap;color:var(--fg)}
   .rail button{position:relative;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;font-size:.74rem;font-weight:700;cursor:pointer}
   .rail button:hover{color:var(--fg);background:var(--surface-2)}
   .rail button[aria-pressed="true"]{background:var(--ink-2);color:var(--on-ink)}
@@ -588,7 +595,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
       <div class="logo">
         <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="1" width="36" height="36" rx="10" fill="#f2b705"/><path d="M19 30s-8-7.2-8-13a8 8 0 0 1 16 0c0 5.8-8 13-8 13Z" fill="none" stroke="#2a1f00" stroke-width="2.4" stroke-linejoin="round"/><path d="m15.5 16.5 3.5-2 3.5 2v3.5h-7z" fill="#2a1f00"/></svg>
         <div>
-          <h1>서울 학원 지도</h1>
+          <h1>아이안심맵</h1>
           <p class="sub" id="src">서울시교육청 등록 학원 불러오는 중…</p>
         </div>
       </div>
@@ -699,7 +706,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   </footer>
 </div>
 <nav class="rail" id="rail" aria-label="메뉴">
-  <div class="rail-logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 38 38"><rect x="1" y="1" width="36" height="36" rx="10" fill="#f2b705"/><path d="M19 30s-8-7.2-8-13a8 8 0 0 1 16 0c0 5.8-8 13-8 13Z" fill="none" stroke="#2a1f00" stroke-width="2.4" stroke-linejoin="round"/><path d="m15.5 16.5 3.5-2 3.5 2v3.5h-7z" fill="#2a1f00"/></svg></div>
+  <div class="rail-logo" title="아이안심맵"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 38 38"><rect x="1" y="1" width="36" height="36" rx="10" fill="#f2b705"/><path d="M19 30s-8-7.2-8-13a8 8 0 0 1 16 0c0 5.8-8 13-8 13Z" fill="none" stroke="#2a1f00" stroke-width="2.4" stroke-linejoin="round"/><path d="m15.5 16.5 3.5-2 3.5 2v3.5h-7z" fill="#2a1f00"/></svg><span class="rail-name">아이안심맵</span></div>
   <button type="button" data-rail="home" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor"/></svg>학원</button>
   <button type="button" data-rail="route" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-7a3 3 0 0 1 3-3h9M14 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>길찾기</button>
   <button type="button" data-rail="fav" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>즐겨찾기</button>
