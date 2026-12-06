@@ -520,7 +520,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .tt-go{font-size:.72rem;color:var(--link);font-weight:700}
 .tt-b{background:var(--surface-2);border-left:3px solid var(--ink-2);border-radius:6px;padding:5px 7px;font-size:.8rem;display:flex;flex-direction:column;gap:1px}
 .tt-b b{font-size:.82rem;overflow-wrap:anywhere}
-.tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;align-self:flex-end;font-size:.74rem;padding:0;text-decoration:underline}
+.tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.74rem;padding:2px 0;text-decoration:underline}
+.tt-ed{display:flex;justify-content:flex-end;gap:10px;margin-top:2px}
 .tt-gap{font-size:.74rem;color:var(--muted);text-align:center}
 .tt-warn{color:var(--danger);font-weight:700}
 .daychips .chip{min-width:40px;justify-content:center}
@@ -1459,22 +1460,29 @@ function routeFromSchool(a){
   const go = (n = 0) => { if (rt?.a === a && $('#rtFrom')) return setFrom(k.school.name, k.school.ll); if (n < 30) setTimeout(() => go(n + 1), 150); };
   go();
 }
-function addToTimetable(a){
-  if (!a) return;
+// a: 넣을 학원. edit: {k, x} 이면 그 시간표 칸의 요일·시간 수정
+function addToTimetable(a, edit){
+  if (!a && !edit) return;
   if (!kids.length) return openKids();
-  const k0 = kidOn() || kids[0];
-  const close = modal(`<form class="modal" id="ttForm"><h2>📅 시간표에 넣기</h2><p class="note" style="margin:0">${esc(a.name)}</p>
-    <label for="ttKid">아이<select id="ttKid">${kids.map(k => `<option value="${esc(k.id)}" ${k === k0 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
-    <div class="fgroup"><span class="flabel">요일</span><div class="chips daychips" id="ttDays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-d="${d}" aria-pressed="false">${DAYS[d]}</button>`).join('')}</div></div>
-    <div class="row2"><label for="ttS">시작<input type="time" id="ttS" value="16:00" step="600" required></label><label for="ttE">끝<input type="time" id="ttE" value="17:30" step="600" required></label></div>
+  const k0 = edit?.k || kidOn() || kids[0], x0 = edit?.x;
+  const close = modal(`<form class="modal" id="ttForm"><h2>📅 ${x0 ? '시간 수정' : '시간표에 넣기'}</h2><p class="note" style="margin:0">${esc(x0 ? x0.nm : a.name)}</p>
+    ${x0 ? '' : `<label for="ttKid">아이<select id="ttKid">${kids.map(k => `<option value="${esc(k.id)}" ${k === k0 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>`}
+    <div class="fgroup"><span class="flabel">요일</span><div class="chips daychips" id="ttDays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-d="${d}" aria-pressed="${!!x0?.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div>
+    <div class="row2"><label for="ttS">시작<input type="time" id="ttS" value="${esc(x0?.s || '16:00')}" step="300" required></label><label for="ttE">끝<input type="time" id="ttE" value="${esc(x0?.e || '17:30')}" step="300" required></label></div>
     <p class="note" id="ttErr" style="color:var(--danger);margin:0" hidden></p>
-    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">넣기</button></div></form>`);
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">${x0 ? '저장' : '넣기'}</button></div></form>`);
+  // 시작을 바꾸면 끝도 같은 길이만큼 따라 움직임
+  let len = toMin($('#ttE').value) - toMin($('#ttS').value);
+  $('#ttS').addEventListener('change', () => { const s = $('#ttS').value; if (!s || !(len > 0)) return; const m = Math.min(toMin(s) + len, 23 * 60 + 55); $('#ttE').value = `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; });
+  $('#ttE').addEventListener('change', () => { if ($('#ttS').value && $('#ttE').value) len = toMin($('#ttE').value) - toMin($('#ttS').value); });
   document.querySelectorAll('#ttDays .chip').forEach(c => c.addEventListener('click', () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true')));
   $('#ttForm').addEventListener('submit', e => {
     e.preventDefault();
     const days = [...document.querySelectorAll('#ttDays [aria-pressed="true"]')].map(c => +c.dataset.d), s0 = $('#ttS').value, e0 = $('#ttE').value, err = $('#ttErr');
     if (!days.length){ err.hidden = false; err.textContent = '요일을 골라 주세요'; return; }
     if (!s0 || !e0 || e0 <= s0){ err.hidden = false; err.textContent = '끝 시간이 시작보다 늦어야 해요'; return; }
+    const late = ttOutside({ s:s0, e:e0 }) ? ' 서울은 학원 교습시간이 오전 5시~밤 10시라 이 시간은 규정 밖이에요' : '';
+    if (x0){ Object.assign(x0, { days, s:s0, e:e0 }); saveKids(); close(); toast(late ? '고쳤어요.' + late : '시간을 고쳤어요'); return openTimetable(k0); }
     const k = kids.find(x => x.id === $('#ttKid').value);
     (k.tt = k.tt || []).push({ id:newToken().slice(0, 8), aid:a.id, g:a.gu, nm:a.name, days, s:s0, e:e0, ll:a.ll });
     saveKids(); close(); toast(ttOutside({ s:s0, e:e0 }) ? '넣었어요. 서울은 학원 교습시간이 오전 5시~밤 10시라 이 시간은 규정 밖이에요' : `${k.name} 시간표에 넣었어요`); openTimetable(k);
@@ -1495,8 +1503,8 @@ async function ttGo(el){
     go();
   }
 }
-document.addEventListener('click', e => { const el = e.target.closest('.tt-b.go'); if (!el || e.target.closest('[data-ttrm]')) return; ttGo(el); });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest?.('.tt-b.go'); if (!el) return; e.preventDefault(); ttGo(el); });
+document.addEventListener('click', e => { const el = e.target.closest('.tt-b.go'); if (!el || e.target.closest('[data-ttrm],[data-tted]')) return; ttGo(el); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest?.('.tt-b.go'); if (!el || e.target !== el) return; e.preventDefault(); ttGo(el); });
 const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 function ttDaysHTML(tt, home, rm, school){
   const used = [1, 2, 3, 4, 5, 6, 0].filter(d => d !== 0 && d !== 6 || tt.some(x => x.days.includes(d)));
@@ -1510,7 +1518,7 @@ function ttDaysHTML(tt, home, rm, school){
       }
       // 누르면 지도에서 이 학원으로 길찾기. 출발: 같은 날 앞 학원 → 학교 → 집
       const p = i ? L[i - 1] : null, from = p?.ll ? [p.nm, p.ll] : school?.ll ? [school.name, school.ll] : home ? ['집', home] : null;
-      return `${gap}<div class="tt-b${x.aid ? ' go' : ''}" ${x.aid ? `role="button" tabindex="0" data-aid="${esc(x.aid)}" data-g="${esc(x.g || '')}" ${from ? `data-fn="${esc(from[0])}" data-fll="${esc(from[1].join(','))}"` : ''} aria-label="${esc(x.nm)} 지도에서 길찾기"` : ''}><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${ttOutside(x) ? '<span class="tt-late">⚠ 서울 교습시간(05~22시) 밖</span>' : ''}${x.aid ? `<span class="tt-go">↗ 길찾기${from ? ` · ${esc(from[0])}에서` : ''}</span>` : ''}${rm ? `<button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button>` : ''}</div>`;
+      return `${gap}<div class="tt-b${x.aid ? ' go' : ''}" ${x.aid ? `role="button" tabindex="0" data-aid="${esc(x.aid)}" data-g="${esc(x.g || '')}" ${from ? `data-fn="${esc(from[0])}" data-fll="${esc(from[1].join(','))}"` : ''} aria-label="${esc(x.nm)} 지도에서 길찾기"` : ''}><b>${esc(x.nm)}</b><span>${esc(x.s)}~${esc(x.e)}</span>${ttOutside(x) ? '<span class="tt-late">⚠ 서울 교습시간(05~22시) 밖</span>' : ''}${x.aid ? `<span class="tt-go">↗ 길찾기${from ? ` · ${esc(from[0])}에서` : ''}</span>` : ''}${rm ? `<span class="tt-ed"><button type="button" class="x" data-tted="${esc(x.id)}">시간 수정</button><button type="button" class="x" data-ttrm="${esc(x.id)}">빼기</button></span>` : ''}</div>`;
     }).join('') || '<span class="note">-</span>'}</div>`;
   }).join('')}</div>`;
 }
@@ -1522,7 +1530,10 @@ async function openTimetable(k){
     <div id="ttBody">${tt.length ? ttDaysHTML(tt, k.home, true, k.school) : '<p class="note" style="margin:0">아직 넣은 학원이 없어요. 학원 상세에서 「📅 시간표에 넣기」를 눌러 주세요.</p>'}</div>
     <p class="note" style="margin:0">학원 사이 이동 시간은 직선거리로 어림한 도보 시간이에요. 시간표는 이 기기에만 저장돼요.</p>
     <div class="actions" style="justify-content:flex-end">${tt.length ? '<button type="button" class="btn" id="ttShare">🔗 시간표 공유</button>' : ''}<button type="button" class="btn primary" data-close>닫기</button></div></div>`);
-  $('#ttBody').addEventListener('click', e => { const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true, k.school) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
+  $('#ttBody').addEventListener('click', e => {
+    const ed = e.target.closest('[data-tted]');
+    if (ed){ const x = k.tt.find(t => t.id === ed.dataset.tted); if (!x) return; document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click()); return addToTimetable(null, { k, x }); }
+    const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true, k.school) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
   $('#ttShare')?.addEventListener('click', () => {
     const data = { n:k.name, t:tt.map(x => [x.nm, x.days, x.s, x.e, x.ll ? [+x.ll[0].toFixed(5), +x.ll[1].toFixed(5)] : null]) };
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1972,8 +1983,9 @@ function setFrom(name, ll, byPin){
   showMode();
 }
 async function fetchMode(k){
-  const r0 = rt, f = rt.from.ll, t = rt.a.ll;
-  const set = v => { if (rt !== r0) return; rt.res[k] = v; const el = $('#rtT-' + k); if (el) el.textContent = v.err ? RT_MODES[k].label : fmtMin(v.paths ? v.paths[0].min : v.min); if (rt.mode === k) showMode(); };
+  const r0 = rt, f0 = rt.from, f = f0.ll, t = rt.a.ll;
+  // 그사이 출발지가 바뀌었으면 늦게 온 옛 결과는 버림
+  const set = v => { if (rt !== r0 || rt.from !== f0) return; rt.res[k] = v; const el = $('#rtT-' + k); if (el) el.textContent = v.err ? RT_MODES[k].label : fmtMin(v.paths ? v.paths[0].min : v.min); if (rt.mode === k) showMode(); };
   try {
     if (k === 'traffic'){
       if (!ODSAY_KEY) return set({ err:'nokey' });
