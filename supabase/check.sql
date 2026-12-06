@@ -19,6 +19,7 @@ chk(순서, 항목, 통과, 필요한_파일) as (values
   (14, '셔틀 제보 원본 표는 못 읽게 막힘',     to_regclass('public.shuttle_votes') is not null and not has_table_privilege('anon', 'public.shuttle_votes', 'select'), '008'),
   (15, '원장 등록: 신청·학원 제공 정보 표',     to_regclass('public.owner_claims') is not null and to_regclass('public.owner_profiles') is not null and exists (select 1 from fn where n = 'is_owned'), '009'),
   (16, '원장 신청 목록은 방문자가 못 읽음',     to_regclass('public.owner_claims') is not null and not has_table_privilege('anon', 'public.owner_claims', 'select') and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.owner_profiles')), false), '009'),
-  (17, '원장 신청 메일 알림(선택)',          exists (select 1 from pg_trigger where tgname = 'owner_claims_notify') and exists (select 1 from pg_extension where extname = 'pg_net'), '010')
+  (17, '원장 신청 메일 알림(선택)',          exists (select 1 from pg_trigger where tgname = 'owner_claims_notify') and exists (select 1 from pg_extension where extname = 'pg_net'), '010'),
+  (18, '학원 제공 정보: 주차 안내 칸',        exists (select 1 from col where t = 'owner_profiles' and c = 'parking') and has_column_privilege('anon', 'public.owner_profiles', 'parking', 'select'), '011')
 )
 select 순서, case when 통과 then '✓' else '✗' end as 결과, 항목, case when 통과 then '' else 필요한_파일 end as 필요한_파일 from chk order by 순서;

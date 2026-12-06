@@ -645,6 +645,19 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
 .fpick .fp-btns .btn{flex:1}
 .zone-tag .zt-est{font-weight:400;opacity:.75;font-size:10px}
+.pk-own{padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:.9rem}
+.pk-warn{padding:8px 10px;border-radius:10px;background:rgba(255,248,225,.9);border:1px solid #e8590c;color:#8a3b00;font-size:.88rem}
+.pk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.pk-m>*{flex-shrink:0}
+.pk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pk-row{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.pk-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.pk-i{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.84rem}
+.pk-i span{color:var(--muted)}
+.badge.b-pub{background:#e7f1ff;color:#1c4f9c}
+.pk-pin{width:22px;height:22px;border-radius:6px;background:#1c64c8;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pk-pin.on{background:#e8590c;transform:scale(1.15)}
+.pk-tag{background:rgba(255,255,255,.95);border:1px solid #1c64c8;color:#123e7c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
 .rules{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem}
@@ -1327,6 +1340,7 @@ document.addEventListener('click', e => {
   else if (act === 'share') shareA(a);
   else if (act === 'refund') openRefund(a);
   else if (act === 'books') openBooks(a);
+  else if (act === 'parking') openParking(a);
   else if (act === 'fee-report') openFeeReport(a);
   else if (act === 'kids') openKids();
   else if (act === 'tt-add') addToTimetable(a);
@@ -2870,7 +2884,7 @@ function openPin(list){
   p.innerHTML = `<header><div><h3>${esc(list[0].addr.split(' ').slice(0, 3).join(' '))}</h3><span class="note">이 건물 학원 ${list.length}곳 · 눌러서 카카오맵 정보 보기</span></div><button class="btn" type="button" id="pinClose">닫기</button></header>` + pinItems(list);
   $('#pinClose').onclick = closePin;
 }
-function closePin(){ clearRoute(); selKey = null; pinList = null; sheetMode = 'list'; if (S.view === 'map'){ renderSheetList(); setSnap('peek'); } else $('#pinSheet').hidden = true; drawMarkers(); syncRail(); }
+function closePin(){ clearPk(); clearRoute(); selKey = null; pinList = null; sheetMode = 'list'; if (S.view === 'map'){ renderSheetList(); setSnap('peek'); } else $('#pinSheet').hidden = true; drawMarkers(); syncRail(); }
 let sheetMode = 'list', sheetShown = 30, meDot = null;
 function setSnap(s){ const p = $('#pinSheet'); p.dataset.snap = s; p.style.height = ''; }
 function sheetOpen(snap){
@@ -3056,7 +3070,7 @@ function showPlace(a){
         <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
         <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
-      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.kind === '도서관' ? '<button type="button" class="linkbtn" data-act="books">📚 이 도서관에서 책 찾기</button>' + libSite(a) : ''}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
+      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.ll ? '<button type="button" class="linkbtn" data-act="parking">🅿️ 주변 주차장</button>' : ''}${a.kind === '도서관' ? '<button type="button" class="linkbtn" data-act="books">📚 이 도서관에서 책 찾기</button>' + libSite(a) : ''}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
       ${kidBoxHTML(a)}
       <dl class="c-info pl-info">
         <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
@@ -3212,7 +3226,8 @@ function telInput(el){   // 입력하면서 '-' 를 넣고, 커서는 숫자 기
     try { el.setSelectionRange(i, i); } catch {}
   });
 }
-const OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice'];
+let OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice', 'parking'];
+const ownNoPark = ex => /parking/.test(ex?.message || '') && OWN_F.includes('parking') && (OWN_F = OWN_F.filter(f => f !== 'parking'), true);   // 011_owner_parking.sql 실행 전
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
 (function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
@@ -3243,7 +3258,8 @@ async function ownSb(path, opt = {}){
 }
 async function loadOwners(){
   try {
-    const r = await sbAll('owner_profiles?select=academy_id,' + OWN_F.join(',') + ',updated_at');
+    const get = () => sbAll('owner_profiles?select=academy_id,' + OWN_F.join(',') + ',updated_at');
+    const r = await get().catch(ex => { if (ownNoPark(ex)) return get(); throw ex; });
     ownerInfo = new Map(r.map(x => [x.academy_id, x]));
     if (ownerInfo.size){ render(false); if (lastPlace && ownerInfo.has(lastPlace.id) && !$('#ownBox')) showPlace(lastPlace); }
   } catch {}   // 009_owner.sql 실행 전이면 조용히 넘어감
@@ -3255,7 +3271,7 @@ function ownerHTML(a){
   return `<div class="own" id="ownBox"><span class="h">🏫 학원 제공 정보 <span class="badge b-own">원장 인증</span>${o.updated_at ? ` · ${esc(String(o.updated_at).slice(0, 10))}` : ''}</span>
     ${o.notice ? `<div class="own-notice">📢 ${esc(o.notice)}</div>` : ''}${row('소개', o.intro)}
     ${o.shuttle ? `<div><b>셔틀</b> ${o.shuttle === 'Y' ? '운행' : '운행 안 함'}${o.shuttle_areas ? ' · ' + esc(o.shuttle_areas) : ''}</div>` : ''}
-    ${row('교습비 안내', o.fee_note)}${row('시간표', o.timetable)}${o.phone ? `<div><b>상담 전화</b> <a class="tel" href="tel:${esc(o.phone.replace(/[^0-9+]/g, ''))}">${esc(o.phone)}</a></div>` : ''}${web}
+    ${row('교습비 안내', o.fee_note)}${row('🅿️ 주차 안내', o.parking)}${row('시간표', o.timetable)}${o.phone ? `<div><b>상담 전화</b> <a class="tel" href="tel:${esc(o.phone.replace(/[^0-9+]/g, ''))}">${esc(o.phone)}</a></div>` : ''}${web}
     <p class="note" style="margin:0">학원이 직접 올린 정보예요. 운영자가 교육청 등록 전화로 학원 관계자임을 확인했어요.</p></div>`;
 }
 function openOwner(a){
@@ -3317,7 +3333,8 @@ function openOwner(a){
     }
     // 4) 승인됨 → 학원 제공 정보 편집
     let o = ownerInfo.get(a.id);
-    try { o = (await ownSb(`owner_profiles?academy_id=eq.${encodeURIComponent(a.id)}&select=${OWN_F.join(',')}`))[0] || o; } catch {}
+    const getO = () => ownSb(`owner_profiles?academy_id=eq.${encodeURIComponent(a.id)}&select=${OWN_F.join(',')}`);
+    try { o = (await getO().catch(ex => { if (ownNoPark(ex)) return getO(); throw ex; }))[0] || o; } catch {}
     o = o || {};
     let sh = o.shuttle || '';
     body().innerHTML = `<form id="ownForm" class="fgroup" style="gap:8px"><p class="note" style="margin:0">✅ 인증된 ${esc(c.role)}님이에요. 비워 둔 칸은 표시되지 않아요.</p>
@@ -3326,6 +3343,7 @@ function openOwner(a){
       <div class="fgroup"><span class="flabel">셔틀</span><div class="chips" id="oSh">${[['Y', '운행'], ['N', '운행 안 함'], ['', '표시 안 함']].map(([v, l]) => `<button type="button" class="chip ${v === 'Y' ? 'bus' : ''}" data-v="${v}" aria-pressed="${sh === v}">${l}</button>`).join('')}</div></div>
       <label for="oAreas">셔틀 운행 지역<input type="text" id="oAreas" maxlength="300" value="${esc(o.shuttle_areas || '')}" placeholder="예: 중계동 전역, 하계동, 상계 주공 7·9단지"></label>
       <label for="oFee">교습비 안내<textarea id="oFee" rows="2" maxlength="500" placeholder="예: 초등 주 3회 월 28만 원(교재비 별도)">${esc(o.fee_note || '')}</textarea></label>
+      ${OWN_F.includes('parking') ? `<label for="oPark">주차 안내<textarea id="oPark" rows="2" maxlength="300" placeholder="예: 건물 지하 주차 1시간 무료(데스크 등록) / 학원 앞 정차 불가, 뒤편 공영주차장 이용">${esc(o.parking || '')}</textarea></label>` : ''}
       <label for="oTt">시간표<textarea id="oTt" rows="3" maxlength="800" placeholder="예: 초4 월수금 16:00~17:30 / 중1 화목 18:00~21:00">${esc(o.timetable || '')}</textarea></label>
       <div class="row2"><label for="oPhone">상담 전화<input type="tel" id="oPhone" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="02-123-4567" value="${esc(fmtTel(o.phone || ''))}"></label><label for="oWeb">홈페이지(https://)<input type="text" inputmode="url" autocapitalize="off" id="oWeb" maxlength="300" value="${esc(o.website || '')}" placeholder="https://"></label></div>
       <p class="note" id="ownMsg" style="margin:0;color:var(--danger)" hidden></p>
@@ -3336,6 +3354,7 @@ function openOwner(a){
       e.preventDefault(); const msg = $('#ownMsg');
       let web = $('#oWeb').value.trim(); if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web; web = web.replace(/^http:/i, 'https:');
       const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:fmtTel($('#oPhone').value.trim()), website:web, notice:$('#oNotice').value.trim() };
+      if ($('#oPark')) row.parking = $('#oPark').value.trim();
       try {
         // return=representation 은 RETURNING * 이라 숨긴 칸(user_id) 권한 오류가 나므로, 저장만 하고 줄은 돌려받지 않는다
         await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
@@ -3412,6 +3431,100 @@ async function fillFees(a){
   if (!el || lastPlace !== a) return;
   el.innerHTML = f?.c?.length ? feesHTML(f) : '';
   const sf = $('#svBox .sv-fee'); if (sf && f?.v) sf.textContent = `교육청에 차량비(${won(f.v)})가 신고된 학원이에요.`;
+}
+/* ---------- 주변 주차장: 카카오 장소 검색(PK6) + 전국주차장정보표준데이터(data/parking, 요금·운영 시간) ---------- */
+const PKC = new Map();   // 구 → 표준데이터 주차장
+const loadPk = g => { if (!PKC.has(g)) PKC.set(g, fetch(`data/parking/${encodeURIComponent(g)}.json`).then(r => r.ok ? r.json() : []).catch(() => [])); return PKC.get(g); };
+const pkNorm = s => String(s || '').replace(/\s|\(.*?\)|주차장|공영|민영|노외|노상|부설|제?\d+(호|구역|면)?|[^0-9a-z가-힣]/gi, '');
+const pkWon = n => Number(n).toLocaleString() + '원';
+function pkFee(p){   // { hour: '1시간 약 3,120원', detail: '기본 5분 280원 · 추가 5분당 280원' }
+  if (p.f === '무료') return { hour:'무료', detail:'' };
+  const [bt, bc] = p.b || [], [ut, uc] = p.u || [];
+  const det = [bt > 0 && bc != null ? `기본 ${bt}분 ${pkWon(bc)}` : '', ut > 0 && uc != null ? `추가 ${ut}분당 ${pkWon(uc)}` : ''].filter(Boolean).join(' · ');
+  let h = null;
+  if (bt > 0 && bc != null) h = bc + (bt < 60 && ut > 0 && uc != null ? Math.ceil((60 - bt) / ut) * uc : 0);
+  else if (ut > 0 && uc != null) h = Math.ceil(60 / ut) * uc;
+  return { hour:h > 0 ? `1시간 약 ${pkWon(h)}` : p.f === '혼합' ? '일부 무료' : '', detail:det + (p.f === '혼합' && h > 0 ? ' (일부 무료)' : '') };
+}
+function pkToday(p){
+  const d = new Date().getDay(), k = d === 0 ? 2 : d === 6 ? 1 : 0, need = ['평일', '토요일', '공휴일'][k];
+  if (p.d && !p.d.includes(need) && !(k === 2 && p.d.includes('일요일'))) return `오늘은 운영 요일(${p.d}) 아님 · 현장 확인`;
+  const h = p.h?.[k]; return h ? `오늘 ${h}` : '';
+}
+let pkObjs = [], pkFor = null;
+function clearPk(){ for (const o of pkObjs) o.setMap(null); pkObjs = []; pkFor = null; }
+function drawPk(a, lots, one){
+  if (!map || !window.kakao?.maps) return;
+  clearPk(); pkFor = a.id;
+  const K = kakao.maps, b = new K.LatLngBounds(); b.extend(new K.LatLng(a.ll[0], a.ll[1]));
+  for (const l of one ? [one] : lots.slice(0, 30)){
+    const el = document.createElement('div'); el.className = 'pk-pin' + (l === one ? ' on' : ''); el.textContent = 'P';
+    el.title = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : '');
+    const lab = document.createElement('div'); lab.className = 'pk-tag'; lab.textContent = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : '');
+    const pos = new K.LatLng(l.ll[0], l.ll[1]); b.extend(pos);
+    pkObjs.push(new K.CustomOverlay({ map, position:pos, content:el, yAnchor:.5, zIndex:7 }));
+    if (one || lots.length <= 8) pkObjs.push(new K.CustomOverlay({ map, position:pos, content:lab, yAnchor:2.1, zIndex:7 }));
+  }
+  if (one){ map.setLevel(3); map.setCenter(new K.LatLng(one.ll[0], one.ll[1])); } else map.setBounds(b, 60, 60, 60, 60);
+}
+async function kakaoPk(ll, r){   // 카카오 장소 검색: 주차장(PK6) 가까운 순, 최대 45곳
+  const S2 = await kSvc(); if (!S2?.Places) return null;
+  const ps = new S2.Places(), out = [];
+  for (let page = 1; page <= 3; page++){
+    const res = await new Promise(ok => ps.categorySearch('PK6', (d, st, pg) => ok({ d:st === S2.Status.OK ? d : [], more:!!pg?.hasNextPage }),
+      { location:new kakao.maps.LatLng(ll[0], ll[1]), radius:r, sort:S2.SortBy.DISTANCE, page }));
+    out.push(...res.d); if (!res.more) break;
+  }
+  return out.map(x => ({ n:x.place_name, ll:[+x.y, +x.x], a:(x.road_address_name || x.address_name || '').replace(/^서울(특별시)?\s*/, ''), t:x.phone, url:x.place_url, k:1 }));
+}
+async function openParking(a){
+  if (!a?.ll) return;
+  const o = ownerInfo.get(a.id);
+  modal(`<div class="modal wide pk-m"><h2>🅿️ ${esc(a.name)} 주변 주차장</h2>
+    ${o?.parking ? `<div class="pk-own"><b>🏫 학원 안내</b> ${esc(o.parking)}</div>` : ''}<div id="pkZone"></div>
+    <div class="chips" id="pkR" role="group" aria-label="반경">${[300, 500, 1000].map(r => `<button type="button" class="chip" data-r="${r}" aria-pressed="${r === 500}">${r < 1000 ? r + 'm' : '1km'}</button>`).join('')}</div>
+    <div id="pkOut"><div class="loading">찾는 중</div></div>
+    <p class="note" style="margin:0">요금·운영 시간은 공공데이터(전국주차장정보표준데이터) 기준이라 현장과 다를 수 있어요. 목록은 카카오 장소 정보예요. 예약·정기권은 공영주차장은 구 시설관리공단, 민영은 주차 앱에서 확인해 주세요.</p>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`);
+  // 학원 앞이 어린이보호구역이면 정차·주차 주의
+  zoneData().then(Z => {
+    const inReal = Z.real.some(z => nearZone(a.ll, z, 20)), inEst = !inReal && Z.est.some(q => hav(a.ll, q) < ZONE_R);
+    if ((inReal || inEst) && $('#pkZone')) $('#pkZone').innerHTML = `<div class="pk-warn">🛡 이 학원은 어린이보호구역${inEst ? '(반경 300m 어림)' : ''} 안이에요. 학원 앞 주정차는 단속 대상이고 과태료도 일반 도로보다 무거워요. 아래 주차장에 세우고 걸어가 주세요.</div>`;
+  }).catch(() => {});
+  let run = 0, lots = [];
+  async function load(r){
+    const my = ++run, out = $('#pkOut'); if (!out) return;
+    out.innerHTML = '<div class="loading">찾는 중</div>';
+    const [kk, std] = await Promise.all([kakaoPk(a.ll, r), a.gu ? loadPk(a.gu) : []]);
+    if (my !== run || !$('#pkOut')) return;
+    const near = std.filter(p => hav(a.ll, p.ll) <= r + 50), used = new Set();
+    lots = (kk || []).map(x => {   // 카카오 결과에 표준데이터(요금·시간) 붙이기: 80m 안·이름 비슷, 또는 25m 안
+      const nx = pkNorm(x.n);
+      const m = near.filter(p => !used.has(p)).map(p => ({ p, d:hav(x.ll, p.ll), same:!!nx && !!pkNorm(p.n) && (pkNorm(p.n).includes(nx) || nx.includes(pkNorm(p.n))) }))
+        .filter(c => (c.same && c.d < 80) || c.d < 25).sort((u, v) => (v.same - u.same) || u.d - v.d)[0];
+      if (m) used.add(m.p);
+      return { ...(m ? m.p : {}), ...x, std:m?.p || null, se:m?.p.se || '' };
+    });
+    for (const p of near) if (!used.has(p) && hav(a.ll, p.ll) <= r) lots.push({ ...p, std:p });
+    for (const l of lots){ l.d = hav(a.ll, l.ll); l.fee = l.std ? pkFee(l.std) : null; }
+    lots.sort((u, v) => u.d - v.d);
+    if (!lots.length){ out.innerHTML = `<p class="note">반경 ${r < 1000 ? r + 'm' : '1km'} 안에서 주차장을 찾지 못했어요${kk ? '' : '(지도 검색을 쓸 수 없어 공공데이터만 봤어요)'}. 반경을 넓혀 보세요.</p>`; return; }
+    const walk = d => Math.max(1, Math.round(d * 1.25 / 67));
+    out.innerHTML = `<div class="pk-top"><span class="note">${lots.length}곳 · 가까운 순</span>${map ? '<button type="button" class="bk-b" data-pkall>🗺 지도에 모두 표시</button>' : ''}</div>
+      <ul class="pk-list">${lots.map((l, i) => {
+        const s = l.std, tags = [s?.se, s?.ty, s?.f === '무료' ? '무료' : ''].filter(Boolean);
+        return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${walk(l.d)}분</span></div>
+          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : '<div class="note">요금 정보 없음(카카오 장소 정보)</div>'}
+          <div class="bk-la"><button type="button" class="bk-b" data-pkmap>지도</button>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}<a class="bk-b" href="https://map.kakao.com/link/to/${encodeURIComponent(l.n)},${l.ll[0]},${l.ll[1]}" target="_blank" rel="noopener">길안내 ↗</a>${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div></li>`;
+      }).join('')}</ul>`;
+  }
+  const goMap = one => { document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click()); if (S.view !== 'map') setView('map'); setTimeout(() => drawPk(a, lots, one), 80); };
+  $('#pkOut').addEventListener('click', e => {
+    if (e.target.closest('[data-pkall]')) return goMap(null);
+    const r = e.target.closest('[data-pkmap]') && e.target.closest('.pk-row'); if (r) goMap(lots[+r.dataset.i]);
+  });
+  $('#pkR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#pkR').querySelectorAll('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(+b.dataset.r); });
+  load(500);
 }
 function focusOnMap(a){
   if (!a?.ll) return;
