@@ -5,6 +5,10 @@
 ## 데이터 출처
 
 - **학원 목록**: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청)
+- **반별 교습비·수업 시간·차량비·강사 수**: 서울시교육청 「학원·교습소 교습비 등 정보공개」(학원법 제15조의5, 매년 1월 1일 기준 엑셀, [게시판](https://buseo.sen.go.kr/buseo/bu14/user/bbs/BD_selectBbsList.do?q_bbsSn=1328), 공공데이터포털 3044370)
+  - 학원 ID가 없어 학원명·도로명 주소(필요하면 전화·호수)로 맞춥니다. 약 94%가 매칭됩니다.
+  - NEIS 수강료가 비어 있는 학원은 이 자료의 1개월 반 교습비로 채우고, 학년이 비어 있으면 반 이름(초등·중등·고등)으로 채웁니다.
+  - 설립자·교습자 성명 칸은 읽지 않습니다.
 - **좌표와 운영 확인**: 카카오 로컬 API
   - 교육청 등록 학원을 카카오맵 장소와 대조합니다.
   - 같은 위치에서 이름이나 전화번호가 일치하는 장소가 있으면 "운영 확인"으로 표시합니다.
@@ -33,6 +37,7 @@
 - `scripts/collect_places.py`, `scripts/build_places.py`: 도서관·스터디카페·돌봄(지역아동센터·우리동네키움센터)·청소년시설을 카카오 장소 검색으로 모아 `data/places/`를 만듭니다.
 - `scripts/build_schools.py`: 서울 초·중·고 위치(`data/schools_geo.json`, 우리 아이 학교 → 학원 동선용). `NEIS_KEY`, `KAKAO_REST_KEY` 필요
 - `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. GitHub Actions가 매달 1일 자동으로 돌립니다(아래 「학사일정 자동 갱신」). 받아오지 못한 학교는 기존 일정을 남기고, 실패가 20%를 넘으면 파일을 바꾸지 않습니다. `NEIS_KEY` 필요
+- `scripts/build_fees.py`: 교습비 정보공개 엑셀로 `data/fees/<구>.json`(반별 교습비 표, 학원 상세를 열 때 불러옴)을 만들고, `data/gu`의 빈 수강료·학년 칸을 채웁니다. `--fetch DIR`로 게시판에서 가장 최근 파일을 받습니다. `pip install xlrd` 필요. GitHub Actions가 매년 2월·3월 10일에 자동으로 돌립니다(`.github/workflows/fees.yml`).
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
 - `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
@@ -53,6 +58,7 @@ python3 scripts/build_site_data.py data/all/academies.json data
 KAKAO_REST_KEY=... python3 scripts/collect_places.py data/raw && python3 scripts/build_places.py data
 NEIS_KEY=... KAKAO_REST_KEY=... python3 scripts/build_schools.py data
 NEIS_KEY=... python3 scripts/build_schedule.py data
+python3 scripts/build_fees.py --fetch /tmp/fees && python3 scripts/build_fees.py /tmp/fees data   # build_site_data 다음에 다시 실행
 ```
 
 인증키는 저장소에 넣지 마세요.

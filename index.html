@@ -521,6 +521,15 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .tt-b{background:var(--surface-2);border-left:3px solid var(--ink-2);border-radius:6px;padding:5px 7px;font-size:.8rem;display:flex;flex-direction:column;gap:1px}
 .tt-b b{font-size:.82rem;overflow-wrap:anywhere}
 .tt-b .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.74rem;padding:2px 0;text-decoration:underline}
+.pl-fees:empty{display:none}
+.fees{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fees summary{cursor:pointer;list-style-position:outside}
+.fees[open] summary{margin-bottom:6px}
+.fees-wrap{max-height:320px;overflow:auto;border-radius:6px}
+.fees-tbl{width:100%;border-collapse:collapse;font-size:.8rem}
+.fees-tbl th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:700;padding:4px 6px;white-space:nowrap}
+.fees-tbl td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
+.fees-tbl td:nth-child(n+2){white-space:nowrap;text-align:right}
 .tt-ed{display:flex;justify-content:flex-end;gap:10px;margin-top:2px}
 .tt-gap{font-size:.74rem;color:var(--muted);text-align:center}
 .tt-warn{color:var(--danger);font-weight:700}
@@ -2792,17 +2801,42 @@ function showPlace(a){
         ${a.fee ? `<dt>${hasPrice(a) ? '이용료' : '수강료'}</dt><dd>${feeRange(a) && !hasPrice(a) ? `<b>월 ${esc(fmtRange(feeRange(a)))}</b><span class="note pl-sub">` : ''}${esc(fmtFee(a.fee))}${feeRange(a) && !hasPrice(a) ? '</span>' : ''} <span class="note">(교육청 신고${hasPrice(a) ? '' : ', 월'})</span></dd>` : ''}
         ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : `<dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>`}
       </dl>
+      ${a.place ? '' : '<div class="pl-fees" id="plFees"></div>'}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
       ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
-      ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS)</p>`}
+      ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS·교습비 정보공개)</p>`}
       <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
     </div>`;
   $('#pinClose').onclick = closePin;
   fillKidWalk(a);
+  if (!a.place) fillFees(a);
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
   $('#pinBack2')?.addEventListener('click', closePin);
+}
+/* ---------- 반별 교습비(서울시교육청 교습비 등 정보공개, data/fees/<구>.json) ---------- */
+const FEES = new Map();
+const loadFees = g => { if (!FEES.has(g)) FEES.set(g, fetch(`data/fees/${encodeURIComponent(g)}.json`).then(r => r.ok ? r.json() : {}).catch(() => { FEES.delete(g); return {}; })); return FEES.get(g); };
+const feeOf = async a => a?.gu ? (await loadFees(a.gu))[a.id] || null : null;
+const fmtHM = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
+const fmtPer = mo => mo === 1 ? '월' : mo < 1 ? `${Math.round(mo * 30)}일` : Number.isInteger(mo) ? `${mo}개월` : `${mo}개월`;
+function feesHTML(f){
+  const C = f.c, src = meta?.feesSource ? meta.feesSource.slice(0, 4) + '. 1. 1.' : '';
+  const sum = [`반 ${C.length + (f.more || 0)}개`, f.t && `강사 ${f.t}명`, f.v && `🚌 차량비 ${won(f.v)}`].filter(Boolean).join(' · ');
+  const ex = f.x ? Object.entries(f.x).map(([k, v]) => `${k} ${won(v)}`).join(' · ') : '';
+  return `<details class="fees"><summary><b>📋 반별 교습비</b> <span class="note">${esc(sum)}</span></summary>
+    <div class="fees-wrap"><table class="fees-tbl"><thead><tr><th scope="col">반</th><th scope="col">교습비</th><th scope="col">수업 시간</th><th scope="col">시간당</th></tr></thead><tbody>
+    ${C.map(([nm, fee, mins, mo, cap]) => `<tr><td>${esc(nm)}${cap ? ` <span class="note">정원 ${cap}</span>` : ''}</td><td>${mo === 1 ? '' : `<span class="note">${esc(fmtPer(mo))}</span> `}${esc(won(fee))}</td><td>${mins ? esc(fmtHM(mins)) : '-'}</td><td>${mins >= 30 ? esc(won(Math.round(fee / (mins / 60) / 100) * 100)) : '-'}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${f.more ? `<p class="note" style="margin:0">외 ${f.more}개 반</p>` : ''}
+    ${ex ? `<p class="note" style="margin:0">별도 비용(최대): ${esc(ex)}</p>` : ''}
+    <p class="note" style="margin:0">교육청에 등록(신고)된 교습비예요${src ? ` (${esc(src)} 기준)` : ''}. 수업 시간은 기간 전체 합계, 시간당은 교습비를 그 시간으로 나눈 값이에요. 실제 금액은 학원에 확인하세요.</p></details>`;
+}
+async function fillFees(a){
+  const f = await feeOf(a), el = $('#plFees');
+  if (!el || lastPlace !== a) return;
+  el.innerHTML = f?.c?.length ? feesHTML(f) : '';
 }
 function focusOnMap(a){
   if (!a?.ll) return;

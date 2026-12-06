@@ -1,0 +1,45 @@
+# 반별 교습비 자동 갱신: 서울시교육청 「학원·교습소 교습비 등 정보공개」(매년 1월 1일 기준, 1월 말 게시)를
+# 매년 2월·3월 10일에 다시 받아 data/fees, data/gu(빈 수강료·학년 칸), data/meta.json 을 커밋합니다. 키는 필요 없습니다.
+# 수동 실행: Actions 탭 → "교습비 자동 갱신" → Run workflow
+name: 교습비 자동 갱신
+
+on:
+  schedule:
+    - cron: "41 2 10 2,3 *"   # UTC 02:41 = 한국 시각 2월·3월 10일 11:41
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 교육청 파일 받기와 정리
+        run: |
+          pip install -q xlrd
+          python3 scripts/build_fees.py --fetch "$RUNNER_TEMP/fees"
+          python3 scripts/build_fees.py "$RUNNER_TEMP/fees" data
+
+      - name: 바뀐 데이터 커밋
+        run: |
+          if git diff --quiet -- data/fees data/gu data/meta.json && [ -z "$(git ls-files --others --exclude-standard data/fees)" ]; then
+            echo "바뀐 교습비가 없습니다."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fees data/gu data/meta.json
+          git commit -m "교습비 자동 갱신 $(TZ=Asia/Seoul date +%Y-%m)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1
