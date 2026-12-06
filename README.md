@@ -75,6 +75,13 @@ Supabase 대시보드에서 한 번 설정이 필요합니다.
 4. (선택) Secrets 에 `DATA4LIB_DAILY`(함수가 하루에 보낼 최대 호출 수, 기본 450)
 함수가 없거나 키가 없으면 사이트는 "준비 중" 안내만 보여 줍니다. 호출을 아끼려고 같은 요청은 함수에 12시간(대출 가능은 3시간) 저장하고, 대출 가능 여부는 보던 도서관과 가까운 2곳만 자동으로 확인합니다.
 
+## 어린이보호구역 실제 범위 (경찰청 보호구역 현황)
+공공데이터포털 「경찰청_전국 보호구역 현황」(15142010)의 지정 구역 형상을 `data/zones.json`으로 받아, 지도에는 그 모양(면·선)으로 그리고 도보 경로는 구역 경계 15m 안을 지나면 셉니다. 형상이 없는 곳만 「전국어린이보호구역표준데이터」 시설 위치 기준 반경 300m 원으로 어림합니다(라벨에 "어림").
+1. data.go.kr에서 「경찰청_전국 보호구역 현황」 활용신청
+2. 저장소 Settings → Secrets and variables → Actions → New repository secret: 이름 `DATAGO_KEY`, 값은 마이페이지의 일반 인증키(**Decoding**)
+3. Actions → 「어린이보호구역 갱신」 → Run workflow (이후 매월 4일 자동)
+`data/zones_probe.json`에는 구별 건수·형상 종류·좌표계·표본 앞부분이 남습니다(키 없음). 받기에 실패한 구는 이전 데이터를 유지합니다. 로컬 실행: `DATAGO_KEY=... python3 scripts/build_zones.py data` (TM 좌표면 `pip install pyproj`).
+
 ## 갱신
 
 ```bash

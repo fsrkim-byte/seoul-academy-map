@@ -644,6 +644,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fpick .fp-addr{font-weight:700;line-height:1.4}
 .fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
 .fpick .fp-btns .btn{flex:1}
+.zone-tag .zt-est{font-weight:400;opacity:.75;font-size:10px}
 .zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
 .rules{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem}
@@ -1042,7 +1043,7 @@ function renderMapFilters(){
     chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
     chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }),
     chip('🏖 방학·돌봄', S.vac, () => { S.vac = !S.vac; update(); }), ...(S.vac ? [chip('ℹ️ 무료·지원 안내', false, () => openAid())] : []),
-    chip('🛡 보호구역', zoneOn, () => { zoneOn = !zoneOn; store.set('zoneOn', zoneOn); if (zoneOn) toast('어린이보호구역을 시설 주출입문 기준 반경 300m로 보여드려요(실제 지정 범위와 다를 수 있어요)'); drawZones(); renderMapFilters(); }, { cls:'zone' }), sep(),
+    chip('🛡 보호구역', zoneOn, () => { zoneOn = !zoneOn; store.set('zoneOn', zoneOn); if (zoneOn) toast('어린이보호구역을 보여드려요. 경찰청에 지정 구역 정보가 있는 곳은 그 모양으로, 없는 곳은 시설 기준 반경 300m 원(어림)으로 표시해요', 4500); drawZones(); renderMapFilters(); }, { cls:'zone' }), sep(),
     dropChip('구분', S.types.concat(S.libs.map(t => t + ' 도서관')), () => mapPop('types')),
     dropChip('학년', S.grades.map(g => GL[g] || g), () => mapPop('grades')),
     dropChip('과목', S.subjects, () => mapPop('subjects'))];
@@ -1501,23 +1502,70 @@ function kidBoxHTML(a){
 }
 let SAFE = null;   // 어린이보호구역 [위도, 경도, 이름, 종류, CCTV] — data/safety.json 이 있을 때만
 const loadSafe = () => SAFE ? Promise.resolve(SAFE) : fetch('data/safety.json').then(r => r.ok ? r.json() : []).catch(() => []).then(x => (SAFE = Array.isArray(x) ? x : []));
-// 보호구역 범위: 자료에는 시설 위치(점)만 있어 시설 기준 반경으로 어림한다(법: 주출입문 반경 300m 안 도로, 최대 500m).
-// 지도에 그리는 원과 경로에서 세는 기준을 같게 둔다.
-const ZONE_R = 300;
-async function zonesOn(line){   // 경로가 보호구역 반경(ZONE_R) 안을 지나는 곳 수
-  const z = await loadSafe(); if (!z.length || !line?.length) return null;
-  // 경로 점 사이가 멀면 중간 점을 채워 원을 스치고 지나가는 경우도 센다
+// 보호구역 범위
+// - 실제 범위: data/zones.json(경찰청 보호구역 통합관리시스템의 지정 구역 형상, scripts/build_zones.py) — 있는 곳은 그 모양으로
+// - 어림: 실제 형상이 없는 시설만 표준데이터 시설 위치 기준 반경 ZONE_R(법: 주출입문 반경 300m 안 도로, 최대 500m)
+// 지도에 그리는 모양과 경로에서 세는 기준을 같게 둔다.
+const ZONE_R = 300, ZONE_TOL = 15;   // 실제 구역은 경계에서 15m 안을 지나면 지난 것으로
+const zxy = p => [p[1] * 88200, p[0] * 111000];   // 서울 근처 위경도 → 평면(m)
+function segDist(p, a, b){
+  const [px, py] = zxy(p), [ax, ay] = zxy(a), [bx, by] = zxy(b), dx = bx - ax, dy = by - ay;
+  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function inRing(p, r){
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++){
+    const a = r[i], b = r[j];
+    if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c;
+  }
+  return c;
+}
+function nearZone(p, z, tol){
+  const m = tol / 111000, b = z.bb;
+  if (p[0] < b[0] - m || p[0] > b[2] + m || p[1] < b[1] - m * 1.3 || p[1] > b[3] + m * 1.3) return false;
+  if (z.t === 'P' && z.c.some(r => r.length > 2 && inRing(p, r))) return true;
+  return z.c.some(r => r.some((a, i) => i && segDist(p, r[i - 1], a) < tol));
+}
+const zNorm = s => String(s || '').replace(/\s|\(.*?\)|병설|국공립|공립|사립|시립|구립|초등학교|초교|중학교|고등학교|학교|유치원|어린이집|학원|특수|분교|단설/g, '');
+let ZDATA = null;   // { real:[실제 구역], est:[형상 없는 시설 [lat,lng,이름,종류,CCTV]], v }
+function zoneData(){
+  if (!zoneData.p) zoneData.p = Promise.all([loadSafe(), fetch('data/zones.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(([safe, j]) => {
+    const real = (j?.z || []).filter(z => (z.t === 'P' || z.t === 'L') && z.c?.length).map(z => {
+      const all = z.c.flat(); return { ...z, bb:[Math.min(...all.map(q => q[0])), Math.min(...all.map(q => q[1])), Math.max(...all.map(q => q[0])), Math.max(...all.map(q => q[1]))] };
+    });
+    // 표준데이터 시설 중 실제 구역과 맞는 것(구역 안·30m 안, 또는 300m 안에 이름이 같은 구역)은 원 어림에서 뺀다
+    const est = safe.filter(([la, lo, nm]) => {
+      const p = [la, lo], n = zNorm(nm);
+      return !real.some(z => nearZone(p, z, 30) || (n.length >= 2 && hav(p, z.ll) < ZONE_R + 200 && (zNorm(z.n).includes(n) || n.includes(zNorm(z.n)) && zNorm(z.n).length >= 2)));
+    });
+    return (ZDATA = { real, est, v:j?.v || '' });
+  });
+  return zoneData.p;
+}
+async function zonesOn(line){   // 경로가 지나는 보호구역 수 {real: 실제 구역, est: 반경 어림}
+  const Z = await zoneData(); if ((!Z.real.length && !Z.est.length) || !line?.length) return null;
+  // 경로 점 사이가 멀면 중간 점을 채워 스치고 지나가는 경우도 센다(실제 구역은 좁으므로 10m 간격)
   const pts = [];
   for (let i = 0; i < line.length; i++){
     const p = line[i]; pts.push(p);
     const n = line[i + 1]; if (!n) break;
-    const k = Math.floor(hav(p, n) / 50);
+    const k = Math.floor(hav(p, n) / 10);
     for (let j = 1; j <= k; j++) pts.push([p[0] + (n[0] - p[0]) * j / (k + 1), p[1] + (n[1] - p[1]) * j / (k + 1)]);
   }
+  const hit = new Set();
+  for (const z of Z.real) if (pts.some(p => nearZone(p, z, ZONE_TOL))) hit.add(z.g + '|' + z.n);   // 한 시설의 여러 구간은 한 곳으로
   const dl = ZONE_R / 111000 * 1.05, dn = ZONE_R / 88000 * 1.05;
-  return z.filter(q => pts.some(p => Math.abs(p[0] - q[0]) < dl && Math.abs(p[1] - q[1]) < dn && hav(p, q) < ZONE_R)).length;
+  const est = Z.est.filter(q => pts.some(p => Math.abs(p[0] - q[0]) < dl && Math.abs(p[1] - q[1]) < dn && hav(p, q) < ZONE_R)).length;
+  return { real:hit.size, est };
 }
-const zoneText = n => n == null ? '' : n ? `🛡 어린이보호구역 ${n}곳 근처 지남(반경 ${ZONE_R}m 어림)` : `🛡 어린이보호구역 근처 안 지남(반경 ${ZONE_R}m 어림)`;
+const zoneText = r => {
+  if (r == null) return '';
+  if (typeof r === 'number') r = { real:0, est:r };
+  const n = r.real + r.est, ap = `반경 ${ZONE_R}m 어림`;
+  if (!n) return ZDATA?.real.length ? '🛡 어린이보호구역 안 지남' : `🛡 어린이보호구역 근처 안 지남(${ap})`;
+  return `🛡 어린이보호구역 ${n}곳 지남${r.est ? (r.real ? `(${r.est}곳은 ${ap})` : `(${ap})`) : ''}`;
+};
 const WALKC = new Map();
 async function walkInfo(f, t){
   const key = f.join() + '>' + t.join();
@@ -1789,7 +1837,7 @@ function openAbout(){
     <ul class="rf-lines">
       <li>학원·교습소: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청)</li>
       <li>학교·학사일정: NEIS 「학교기본정보」「학사일정」</li>
-      <li>어린이보호구역: 공공데이터포털 「전국어린이보호구역표준데이터」(지도에는 주출입문 기준 반경 300m로 어림해 표시)</li>
+      <li>어린이보호구역: 경찰청 보호구역 통합관리시스템 「전국 보호구역 현황」(지정 구역 형상)과 공공데이터포털 「전국어린이보호구역표준데이터」(형상이 없는 곳은 시설 기준 반경 300m로 어림해 표시)</li>
       <li>위치·운영 확인·주소 검색: 카카오 로컬·카카오맵</li>
       <li>반별 교습비·차량비·강사 수: 서울시교육청 「학원·교습소 교습비 등 정보공개」(매년 1월 1일 기준)</li>
       <li>셔틀·교습비·상담 체크·리뷰·동네 질문: 이용자가 직접 입력한 정보</li>
@@ -2704,40 +2752,52 @@ function checkHere(){
   else if (S.scope === 'gu'){ let best = null, bd = 1e12; for (const [k, g] of Object.entries(meta.gus)) if (g.center){ const d = hav(pt, g.center); if (d < bd){ bd = d; best = k; } } away = best !== S.gu; }
   btn.hidden = !away || map.getLevel() > 8;
 }
-// 어린이보호구역 지도 표시: 보이는 영역 안의 보호구역을 반경 ZONE_R 원으로(확대했을 때만)
+// 어린이보호구역 지도 표시(확대했을 때만): 실제 지정 구역은 그 모양으로, 형상이 없는 시설만 반경 ZONE_R 원(어림)
 let zoneOn = store.get('zoneOn', false), zoneShapes = [], zoneTok = 0;
 async function drawZones(){
   if (!map || !window.kakao?.maps) return;
   const t = ++zoneTok;
   zoneShapes.forEach(x => x.setMap(null)); zoneShapes = [];
   if (!zoneOn) return;
-  const z = await loadSafe(); if (t !== zoneTok || !zoneOn) return;
-  if (!z.length) return toast('어린이보호구역 정보를 불러오지 못했어요');
+  const Z = await zoneData(); if (t !== zoneTok || !zoneOn) return;
+  if (!Z.real.length && !Z.est.length) return toast('어린이보호구역 정보를 불러오지 못했어요');
   const K = kakao.maps, lv = map.getLevel();
   if (lv > 6){ if (!drawZones.warned){ drawZones.warned = true; toast('지도를 조금 더 확대하면 보호구역이 보여요'); } return; }
-  const b = map.getBounds();
-  // 같은 건물·바로 옆(40m 안)의 보호구역은 원 하나로 합친다(학원 여러 곳이 한 건물에 지정된 경우 등)
-  const G = [];
-  for (const [la, lo, nm, kind, cctv] of z){
-    if (!b.contain(new K.LatLng(la, lo))){
-      // 원이 화면에 걸칠 수 있도록 중심이 화면 밖이어도 반경만큼은 포함
-      const sw = b.getSouthWest(), ne = b.getNorthEast(), m = ZONE_R / 111000;
-      if (la < sw.getLat() - m || la > ne.getLat() + m || lo < sw.getLng() - m * 1.3 || lo > ne.getLng() + m * 1.3) continue;
+  const b = map.getBounds(), sw = b.getSouthWest?.(), ne = b.getNorthEast?.();
+  const view = sw && ne ? [sw.getLat(), sw.getLng(), ne.getLat(), ne.getLng()] : null;
+  const near = (la, lo, m = 0) => !view || (la > view[0] - m && la < view[2] + m && lo > view[1] - m * 1.3 && lo < view[3] + m * 1.3);
+  const tag = (ll, txt) => { if (lv <= 4) zoneShapes.push(new K.CustomOverlay({ map, position:new K.LatLng(ll[0], ll[1]), yAnchor:1.6, zIndex:2, content:`<div class="zone-tag">${txt}</div>` })); };
+  // 1) 실제 지정 구역
+  const named = new Set();
+  for (const z of Z.real){
+    if (view && (z.bb[2] < view[0] || z.bb[0] > view[2] || z.bb[3] < view[1] || z.bb[1] > view[3])) continue;
+    const msg = () => toast(`🛡 ${z.n} 어린이보호구역(경찰청 지정 구역${z.m ? ' · ' + z.m + ' 갱신' : ''})`, 3500);
+    for (const r of z.c){
+      const path = r.map(q => new K.LatLng(q[0], q[1]));
+      const sh = z.t === 'P'
+        ? new K.Polygon({ map, path, strokeWeight:2, strokeColor:'#e8590c', strokeOpacity:.9, strokeStyle:'solid', fillColor:'#ffb300', fillOpacity:.14, zIndex:1 })
+        : new K.Polyline({ map, path, strokeWeight:7, strokeColor:'#f08c00', strokeOpacity:.7, strokeStyle:'solid', zIndex:1 });
+      K.event.addListener(sh, 'click', msg); zoneShapes.push(sh);
     }
+    const key = z.g + '|' + z.n; if (!named.has(key)){ named.add(key); tag(z.ll, `🛡 ${esc(z.n)}`); }
+    if (zoneShapes.length > 1500) break;
+  }
+  // 2) 형상이 없는 시설: 40m 안은 원 하나로 합치고, 채우기를 아주 옅게(겹쳐도 지도가 보이게)
+  const G = [];
+  for (const [la, lo, nm, kind, cctv] of Z.est){
+    if (!near(la, lo, ZONE_R / 111000) || (b.contain && !view && !b.contain(new K.LatLng(la, lo)))) continue;
     const g = G.find(x => hav(x.ll, [la, lo]) < 40);
     if (g){ g.items.push([nm, kind, cctv]); continue; }
     G.push({ ll:[la, lo], items:[[nm, kind, cctv]] });
     if (G.length > 400) break;
   }
-  // 채우기를 아주 옅게: 원이 여러 개 겹쳐도 지도가 보이도록(테두리로 범위를 보여 준다)
-  const fill = lv <= 3 ? 0.05 : 0.08;
+  const fill = lv <= 3 ? 0.05 : 0.07;
   for (const g of G){
-    const pos = new K.LatLng(g.ll[0], g.ll[1]);
-    const c = new K.Circle({ map, center:pos, radius:ZONE_R, strokeWeight:2, strokeColor:'#e8590c', strokeOpacity:.8, strokeStyle:'shortdash', fillColor:'#ffb300', fillOpacity:fill, zIndex:1 });
+    const c = new K.Circle({ map, center:new K.LatLng(g.ll[0], g.ll[1]), radius:ZONE_R, strokeWeight:1.5, strokeColor:'#e8590c', strokeOpacity:.7, strokeStyle:'shortdash', fillColor:'#ffb300', fillOpacity:fill, zIndex:1 });
     const cctv = g.items.reduce((a, x) => a + (+x[2] || 0), 0);
-    K.event.addListener(c, 'click', () => toast(`🛡 ${g.items.map(x => `${x[0]}(${x[1]})`).join(', ')} 어린이보호구역${cctv ? ` · CCTV ${cctv}대` : ''} · 원은 반경 ${ZONE_R}m 어림이고, 실제로는 지정된 도로 구간만 해당해요`, 4500));
+    K.event.addListener(c, 'click', () => toast(`🛡 ${g.items.map(x => `${x[0]}(${x[1]})`).join(', ')} 어린이보호구역${cctv ? ` · CCTV ${cctv}대` : ''} · 실제 구역 정보가 없어 반경 ${ZONE_R}m로 어림한 원이에요`, 4500));
     zoneShapes.push(c);
-    if (lv <= 4){ const o = new K.CustomOverlay({ map, position:pos, yAnchor:1.6, zIndex:2, content:`<div class="zone-tag">🛡 ${esc(g.items[0][0])}${g.items.length > 1 ? ` 외 ${g.items.length - 1}` : ''}</div>` }); zoneShapes.push(o); }
+    tag(g.ll, `🛡 ${esc(g.items[0][0])}${g.items.length > 1 ? ` 외 ${g.items.length - 1}` : ''} <span class="zt-est">어림</span>`);
   }
 }
 function drawMarkers(){

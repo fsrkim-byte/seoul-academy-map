@@ -1,0 +1,54 @@
+# 어린이보호구역 실제 범위 갱신: 경찰청_전국 보호구역 현황(공공데이터포털 15142010)을 받아
+# data/zones.json(서울 어린이보호구역 형상)과 data/zones_probe.json(형식 요약)을 커밋합니다.
+# 필요: 저장소 Settings → Secrets and variables → Actions 에 DATAGO_KEY(공공데이터포털 일반 인증키, Decoding)
+# 수동 실행: Actions 탭 → "어린이보호구역 갱신" → Run workflow
+name: 어린이보호구역 갱신
+
+on:
+  schedule:
+    - cron: "23 19 3 * *"   # UTC 매월 3일 19:23 = 한국 시각 4일 04:23
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATAGO_KEY: ${{ secrets.DATAGO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 키 확인
+        if: env.DATAGO_KEY == ''
+        run: echo "::warning::DATAGO_KEY Secret 이 없어 건너뜁니다. 저장소 Settings → Secrets and variables → Actions 에 넣어 주세요."
+
+      - uses: actions/setup-python@v5
+        if: env.DATAGO_KEY != ''
+        with:
+          python-version: "3.12"
+
+      - name: 보호구역 받기와 정리
+        if: env.DATAGO_KEY != ''
+        run: |
+          pip install -q pyproj
+          python3 scripts/build_zones.py data
+
+      - name: 바뀐 데이터 커밋
+        if: env.DATAGO_KEY != ''
+        run: |
+          if git diff --quiet -- data/zones.json data/zones_probe.json && [ -z "$(git ls-files --others --exclude-standard data/zones.json data/zones_probe.json)" ]; then
+            echo "바뀐 보호구역이 없습니다."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/zones.json data/zones_probe.json 2>/dev/null || git add data/zones_probe.json
+          git commit -m "어린이보호구역 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1
