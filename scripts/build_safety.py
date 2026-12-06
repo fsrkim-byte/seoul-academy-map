@@ -28,6 +28,8 @@ for r in rows:
     addr = col(r, "도로명주소") or col(r, "지번주소")
     if not addr.startswith("서울"):
         continue
+    if col(r, "어린이보호구역지정여부") == "N":   # 지정 해제된 곳은 뺀다
+        continue
     try:
         la, lo = float(col(r, "위도")), float(col(r, "경도"))
     except ValueError:
