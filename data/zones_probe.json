@@ -6,30 +6,42 @@
  "crs": null,
  "samples": [],
  "errors": {
-  "종로구": "HTTPError: HTTP Error 403: Forbidden",
-  "중구": "HTTPError: HTTP Error 403: Forbidden",
-  "용산구": "HTTPError: HTTP Error 403: Forbidden",
-  "성동구": "HTTPError: HTTP Error 403: Forbidden",
-  "광진구": "HTTPError: HTTP Error 403: Forbidden",
-  "동대문구": "HTTPError: HTTP Error 403: Forbidden",
-  "중랑구": "HTTPError: HTTP Error 403: Forbidden",
-  "성북구": "HTTPError: HTTP Error 403: Forbidden",
-  "강북구": "HTTPError: HTTP Error 403: Forbidden",
-  "도봉구": "HTTPError: HTTP Error 403: Forbidden",
-  "노원구": "HTTPError: HTTP Error 403: Forbidden",
-  "은평구": "HTTPError: HTTP Error 403: Forbidden",
-  "서대문구": "HTTPError: HTTP Error 403: Forbidden",
-  "마포구": "HTTPError: HTTP Error 403: Forbidden",
-  "양천구": "HTTPError: HTTP Error 403: Forbidden",
-  "강서구": "HTTPError: HTTP Error 403: Forbidden",
-  "구로구": "HTTPError: HTTP Error 403: Forbidden",
-  "금천구": "HTTPError: HTTP Error 403: Forbidden",
-  "영등포구": "HTTPError: HTTP Error 403: Forbidden",
-  "동작구": "HTTPError: HTTP Error 403: Forbidden",
-  "관악구": "HTTPError: HTTP Error 403: Forbidden",
-  "서초구": "HTTPError: HTTP Error 403: Forbidden",
-  "강남구": "HTTPError: HTTP Error 403: Forbidden",
-  "송파구": "HTTPError: HTTP Error 403: Forbidden",
-  "강동구": "HTTPError: HTTP Error 403: Forbidden"
- }
+  "종로구": "HTTP 403: SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
+  "중구": "첫 구 오류로 중단",
+  "용산구": "첫 구 오류로 중단",
+  "성동구": "첫 구 오류로 중단",
+  "광진구": "첫 구 오류로 중단",
+  "동대문구": "첫 구 오류로 중단",
+  "중랑구": "첫 구 오류로 중단",
+  "성북구": "첫 구 오류로 중단",
+  "강북구": "첫 구 오류로 중단",
+  "도봉구": "첫 구 오류로 중단",
+  "노원구": "첫 구 오류로 중단",
+  "은평구": "첫 구 오류로 중단",
+  "서대문구": "첫 구 오류로 중단",
+  "마포구": "첫 구 오류로 중단",
+  "양천구": "첫 구 오류로 중단",
+  "강서구": "첫 구 오류로 중단",
+  "구로구": "첫 구 오류로 중단",
+  "금천구": "첫 구 오류로 중단",
+  "영등포구": "첫 구 오류로 중단",
+  "동작구": "첫 구 오류로 중단",
+  "관악구": "첫 구 오류로 중단",
+  "서초구": "첫 구 오류로 중단",
+  "강남구": "첫 구 오류로 중단",
+  "송파구": "첫 구 오류로 중단",
+  "강동구": "첫 구 오류로 중단"
+ },
+ "diag": {
+  "key": {
+   "length": 88,
+   "encoded": false
+  },
+  "nokey": {
+   "status": 401,
+   "brief": "SERVICE_KEY_IS_NULL",
+   "head": "{ \"OpenAPI_ServiceResponse\": { \"cmmMsgHeader\": { \"errMsg\": \"SERVICE_KEY_IS_NULL\", \"returnAuthMsg\": \"서비스 접근거부\", \"returnReasonCode\": \"20\" } } } "
+  }
+ },
+ "stopped": "HTTP 403: SERVICE_KEY_IS_NOT_REGISTERED_ERROR"
 }
