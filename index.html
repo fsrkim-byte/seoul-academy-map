@@ -652,6 +652,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .pk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pk-row{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .pk-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.pk-live{font-size:.82rem;font-weight:700;white-space:nowrap}
 .pk-i{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.84rem}
 .pk-i span{color:var(--muted)}
 .badge.b-pub{background:#e7f1ff;color:#1c4f9c}
@@ -3467,6 +3468,20 @@ function drawPk(a, lots, one){
   }
   if (one){ map.setLevel(3); map.setCenter(new K.LatLng(one.ll[0], one.ll[1])); } else map.setBounds(b, 60, 60, 60, 60);
 }
+async function livePk(ll, r){   // 서울 공영주차장 실시간 빈자리(Supabase 함수 parking-live, 키는 함수 비밀값)
+  if (!sbOn()) return [];
+  try {
+    const x = await fetch(`${SB_URL}/functions/v1/parking-live?lat=${ll[0]}&lng=${ll[1]}&r=${r}`, { headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY }, signal:AbortSignal.timeout?.(15000) });
+    const j = await x.json(); return Array.isArray(j?.lots) ? j.lots.filter(l => l.tot > 0 && Array.isArray(l.ll)) : [];
+  } catch { return []; }   // 함수를 아직 배포하지 않았거나 키가 없으면 조용히 넘어감
+}
+function liveTxt(v){
+  if (!v || !v.live) return '';
+  const left = Math.max(0, v.tot - v.now), t = /(\d{1,2}):(\d{2})/.exec(v.at || ''), ts = Date.parse(String(v.at || '').replace(' ', 'T') + '+09:00');
+  const old = isFinite(ts) && Date.now() - ts > 30 * 60e3;
+  const st = left === 0 ? '🔴 만차' : left <= 3 ? `🟠 ${left}면 남음` : `🟢 ${left}면 남음`;
+  return `${st}${t ? ` · ${t[1].padStart(2, '0')}:${t[2]} 기준` : ''}${old ? ' (오래된 정보)' : ''}`;
+}
 async function kakaoPk(ll, r){   // 카카오 장소 검색: 주차장(PK6) 가까운 순, 최대 45곳
   const S2 = await kSvc(); if (!S2?.Places) return null;
   const ps = new S2.Places(), out = [];
@@ -3484,7 +3499,7 @@ async function openParking(a){
     ${o?.parking ? `<div class="pk-own"><b>🏫 학원 안내</b> ${esc(o.parking)}</div>` : ''}<div id="pkZone"></div>
     <div class="chips" id="pkR" role="group" aria-label="반경">${[300, 500, 1000].map(r => `<button type="button" class="chip" data-r="${r}" aria-pressed="${r === 500}">${r < 1000 ? r + 'm' : '1km'}</button>`).join('')}</div>
     <div id="pkOut"><div class="loading">찾는 중</div></div>
-    <p class="note" style="margin:0">요금·운영 시간은 공공데이터(전국주차장정보표준데이터) 기준이라 현장과 다를 수 있어요. 목록은 카카오 장소 정보예요. 예약·정기권은 공영주차장은 구 시설관리공단, 민영은 주차 앱에서 확인해 주세요.</p>
+    <p class="note" style="margin:0">요금·운영 시간은 공공데이터(전국주차장정보표준데이터) 기준이라 현장과 다를 수 있어요. 목록은 카카오 장소 정보, 빈자리는 서울 열린데이터광장 실시간 정보(공영 일부)예요. 예약·정기권은 공영주차장은 구 시설관리공단, 민영은 주차 앱에서 확인해 주세요.</p>
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`);
   // 학원 앞이 어린이보호구역이면 정차·주차 주의
   zoneData().then(Z => {
@@ -3495,7 +3510,7 @@ async function openParking(a){
   async function load(r){
     const my = ++run, out = $('#pkOut'); if (!out) return;
     out.innerHTML = '<div class="loading">찾는 중</div>';
-    const [kk, std] = await Promise.all([kakaoPk(a.ll, r), a.gu ? loadPk(a.gu) : []]);
+    const [kk, std, live] = await Promise.all([kakaoPk(a.ll, r), a.gu ? loadPk(a.gu) : [], livePk(a.ll, r)]);
     if (my !== run || !$('#pkOut')) return;
     const near = std.filter(p => hav(a.ll, p.ll) <= r + 50), used = new Set();
     lots = (kk || []).map(x => {   // 카카오 결과에 표준데이터(요금·시간) 붙이기: 80m 안·이름 비슷, 또는 25m 안
@@ -3506,15 +3521,24 @@ async function openParking(a){
       return { ...(m ? m.p : {}), ...x, std:m?.p || null, se:m?.p.se || '' };
     });
     for (const p of near) if (!used.has(p) && hav(a.ll, p.ll) <= r) lots.push({ ...p, std:p });
+    // 실시간 빈자리 붙이기(같은 기준: 80m 안·이름 비슷, 또는 25m 안), 목록에 없으면 더한다
+    const usedL = new Set();
+    for (const l of lots){
+      const nx = pkNorm(l.n);
+      const m = live.filter(v => !usedL.has(v)).map(v => ({ v, d:hav(l.ll, v.ll), same:!!nx && !!pkNorm(v.n) && (pkNorm(v.n).includes(nx) || nx.includes(pkNorm(v.n))) }))
+        .filter(c => (c.same && c.d < 80) || c.d < 25).sort((u, w) => (w.same - u.same) || u.d - w.d)[0];
+      if (m){ usedL.add(m.v); l.live = m.v; }
+    }
+    for (const v of live) if (!usedL.has(v) && hav(a.ll, v.ll) <= r) lots.push({ n:v.n, ll:v.ll, a:v.a, live:v, std:null, se:'공영' });
     for (const l of lots){ l.d = hav(a.ll, l.ll); l.fee = l.std ? pkFee(l.std) : null; }
     lots.sort((u, v) => u.d - v.d);
     if (!lots.length){ out.innerHTML = `<p class="note">반경 ${r < 1000 ? r + 'm' : '1km'} 안에서 주차장을 찾지 못했어요${kk ? '' : '(지도 검색을 쓸 수 없어 공공데이터만 봤어요)'}. 반경을 넓혀 보세요.</p>`; return; }
     const walk = d => Math.max(1, Math.round(d * 1.25 / 67));
     out.innerHTML = `<div class="pk-top"><span class="note">${lots.length}곳 · 가까운 순</span>${map ? '<button type="button" class="bk-b" data-pkall>🗺 지도에 모두 표시</button>' : ''}</div>
       <ul class="pk-list">${lots.map((l, i) => {
-        const s = l.std, tags = [s?.se, s?.ty, s?.f === '무료' ? '무료' : ''].filter(Boolean);
-        return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${walk(l.d)}분</span></div>
-          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : '<div class="note">요금 정보 없음(카카오 장소 정보)</div>'}
+        const s = l.std, tags = [s?.se || (l.live ? '공영' : ''), s?.ty, s?.f === '무료' ? '무료' : ''].filter(Boolean), lv = liveTxt(l.live);
+        return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${walk(l.d)}분</span></div>
+          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : `<div class="note">요금 정보 없음${l.live ? `(총 ${l.live.tot}면)` : '(카카오 장소 정보)'}</div>`}
           <div class="bk-la"><button type="button" class="bk-b" data-pkmap>지도</button>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}<a class="bk-b" href="https://map.kakao.com/link/to/${encodeURIComponent(l.n)},${l.ll[0]},${l.ll[1]}" target="_blank" rel="noopener">길안내 ↗</a>${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div></li>`;
       }).join('')}</ul>`;
   }
