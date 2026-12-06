@@ -38,6 +38,7 @@
 - `scripts/build_schools.py`: 서울 초·중·고 위치(`data/schools_geo.json`, 우리 아이 학교 → 학원 동선용). `NEIS_KEY`, `KAKAO_REST_KEY` 필요
 - `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. GitHub Actions가 매달 1일 자동으로 돌립니다(아래 「학사일정 자동 갱신」). 받아오지 못한 학교는 기존 일정을 남기고, 실패가 20%를 넘으면 파일을 바꾸지 않습니다. `NEIS_KEY` 필요
 - `scripts/build_fees.py`: 교습비 정보공개 엑셀로 `data/fees/<구>.json`(반별 교습비 표, 학원 상세를 열 때 불러옴)을 만들고, `data/gu`의 빈 수강료·학년 칸을 채웁니다. `--fetch DIR`로 게시판에서 가장 최근 파일을 받습니다. `pip install xlrd` 필요. GitHub Actions가 매년 2월·3월 10일에 자동으로 돌립니다(`.github/workflows/fees.yml`).
+- `scripts/build_report.py`: 동네 리포트용. `data/fees`의 1개월 반으로 학원별 시간당 교습비 중간값(`ph` 칸)을 `data/gu`에 넣고, 서울 전체 과목×학년대 중간값(`phSeoul`)을 `data/meta.json`에 넣습니다. `build_fees.py` 다음에 실행(GitHub Actions도 같은 순서).
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
 - `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
@@ -115,6 +116,7 @@ KAKAO_REST_KEY=... python3 scripts/collect_places.py data/raw && python3 scripts
 NEIS_KEY=... KAKAO_REST_KEY=... python3 scripts/build_schools.py data
 NEIS_KEY=... python3 scripts/build_schedule.py data
 python3 scripts/build_fees.py --fetch /tmp/fees && python3 scripts/build_fees.py /tmp/fees data   # build_site_data 다음에 다시 실행
+python3 scripts/build_report.py data   # build_fees 다음에
 ```
 
 인증키는 저장소에 넣지 마세요.

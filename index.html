@@ -499,6 +499,36 @@ body.picking #map{cursor:crosshair}
 .rt-pin{font:800 12px/1 "Gothic A1",sans-serif;color:#fff;padding:6px 9px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}.rt-pin.s{background:#2f6fd6}.rt-pin.e{background:#d6455d}
 .modal-bg{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 @media (min-width:640px){.modal-bg{align-items:center}}
+.rp-bar{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);text-align:left;cursor:pointer}
+.rp-bar:hover{border-color:var(--link)}
+.rp-bar .rp-ic{font-size:1.3rem}
+.rp-bar>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rp-bar b{font-family:var(--font-display);color:var(--link)}
+.rp-bar small{color:var(--muted);font-size:.8rem}
+.rp-bar .rp-go{font-size:1.4rem;color:var(--muted)}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rp-sh{flex:none;font-size:.82rem;padding:6px 10px}
+.modal.rp section{display:flex;flex-direction:column;gap:8px}
+.modal.rp h3{font-size:.95rem;margin:0}
+.rp-sum{margin:0;color:var(--muted)}
+.rp-sum b{color:var(--fg)}
+.rp-hubs{display:flex;flex-direction:column;gap:6px}
+.rp-hub{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:9px 12px;color:var(--fg);cursor:pointer}
+.rp-hub span{grid-column:1;color:var(--muted);font-size:.8rem}
+.rp-hub i{grid-row:1/3;grid-column:2;font-style:normal;color:var(--link);font-size:.82rem;font-weight:700}
+.rp-bars{display:flex;flex-direction:column;gap:4px}
+.rp-b{display:grid;grid-template-columns:5.5em 1fr 3.2em;align-items:center;gap:8px;border:0;background:none;padding:3px 0;color:var(--fg);cursor:pointer;text-align:left;font-size:.86rem}
+.rp-bt{height:12px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.rp-bt i{display:block;height:100%;border-radius:6px}
+.rp-bn{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.rp-t{width:100%;border-collapse:collapse;font-size:.86rem}
+.rp-t th,.rp-t td{padding:7px 4px;border-top:1px solid var(--line);text-align:center}
+.rp-t thead th{border-top:0;color:var(--muted);font-weight:700}
+.rp-t tbody th{text-align:left;white-space:nowrap}
+.rp-t td b{display:block;font-variant-numeric:tabular-nums}
+.rp-t td small{color:var(--muted);font-size:.72rem}
+.rp-t td.na{color:var(--muted)}
+.ph-line{display:block;margin-top:4px;font-size:.84rem;color:var(--muted)}
 .modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
 .modal h2{font-family:var(--font-display);font-size:1.15rem;margin:0}
 .modal label{font-size:.8rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
@@ -912,17 +942,18 @@ const EXTRA_KINDS = ['돌봄', '청소년시설'];   // 구분을 고르거나 �
 const LIB_TYPES = ['국립', '시립', '구립', '사립'];
 const kindOf = r => /스터디\s*카페/.test(r[17]?.cat || '') || /스터디\s*카페/.test(r[1]) ? '스터디카페' : r[13].includes('독서실') ? '독서실' : r[2];
 const toObj = r => { const kind = kindOf(r); return { id:r[0], name:r[1], type:r[2], kind, gu:r[3], dong:r[4], addr:r[5], tel:r[6], realm:r[7], course:r[8], courses:r[9], fee:r[10], cap:r[11], reg:r[12], subj:r[13].filter(x => x !== '독서실'), grades:r[14],
-  ll:r[16], kakao:r[17] || null, checked:!!r[18], _d:null, s:(r[1]+' '+kind+' '+r[3]+' '+r[4]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() }; };
+  ll:r[16], kakao:r[17] || null, checked:!!r[18], ph:r[19] || 0, _d:null, s:(r[1]+' '+kind+' '+r[3]+' '+r[4]+' '+r[5]+' '+r[8]+' '+r[9]+' '+r[10]+' '+r[7]).toLowerCase() }; };
 /* 도서관(공공데이터·카카오)과 스터디카페(카카오): 교육청 등록 대상이 아닌 곳 */
 const plLabel = a => EXTRA_KINDS.includes(a.kind) ? a.sub || a.kind : (a.sub ? a.sub + ' ' : '') + a.kind;
 const toPlace = p => ({ id:p.id, name:p.name, type:p.kind, kind:p.kind, sub:p.sub || '', place:true, gu:p.gu, dong:p.dong || '', addr:p.addr, tel:p.tel || '', ll:p.ll, info:p.info || {}, src:p.src || '',
   kakao:null, official:true, checked:true, subj:[], grades:[], realm:'', course:'', courses:'', fee:'', cap:0, reg:'', _d:null,
   s:(p.name+' '+p.kind+' '+(p.sub || '')+' '+p.gu+' '+(p.dong || '')+' '+p.addr).toLowerCase() });
+const GUA = new Map();   // 구별로 불러온 학원·장소(동네 리포트·교습비 비교용)
 function loadGu(g){
   if (!GU.has(g)) GU.set(g, Promise.all([
       fetch(`data/gu/${encodeURIComponent(g)}.json`).then(r => { if (!r.ok) throw new Error(g + ' ' + r.status); return r.json(); }),
       fetch(`data/places/${encodeURIComponent(g)}.json`).then(r => r.ok ? r.json() : []).catch(() => [])])
-    .then(([rows, pl]) => { const a = rows.map(toObj).concat(pl.map(toPlace)); for (const x of a) byId.set(x.id, x); if (favSync(a)) setTimeout(drawMarkers, 0); return a; })
+    .then(([rows, pl]) => { const a = rows.map(toObj).concat(pl.map(toPlace)); GUA.set(g, a); for (const x of a) byId.set(x.id, x); if (favSync(a)) setTimeout(drawMarkers, 0); return a; })
     .catch(e => { GU.delete(g); throw e; }));
   return GU.get(g);
 }
@@ -1149,7 +1180,7 @@ function render(reset, refit){
     list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.${wide ? `<br><br><button type="button" class="btn primary" data-scope="all">서울 전체에서 「${esc(S.q.trim())}」 찾기</button>` : '<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.'}${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}${S.school ? '<br><br>내신 대비 학교는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
     $('#moreBtn').hidden = true;
   } else {
-    list.innerHTML = hint + `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
+    list.innerHTML = rpBar() + hint + `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
     $('#moreBtn').hidden = current.length <= shown;
     $('#moreBtn').textContent = `더 보기 · 남은 ${(current.length - shown).toLocaleString()}곳`;
   }
@@ -2950,7 +2981,7 @@ function renderSheetList(){
   sheetMode = 'list';
   const ps = $('#pinSheet'); ps.hidden = false; if (!ps.dataset.snap) setSnap('peek');
   const okN = current.filter(a => a.kakao).length;
-  $('#shC').innerHTML = `<header class="sh-h"><div><h3>${esc(scopeLabel())} · <b>${current.length.toLocaleString()}</b>곳</h3><span class="note">${cntBreak(true)}<span class="mob-only"> · 위로 올리면 목록</span></span></div></header>` +
+  $('#shC').innerHTML = `<header class="sh-h"><div><h3>${esc(scopeLabel())} · <b>${current.length.toLocaleString()}</b>곳</h3><span class="note">${cntBreak(true)}<span class="mob-only"> · 위로 올리면 목록</span></span></div>${current.some(a => !a.place) ? '<button type="button" class="btn rp-sh" data-rp>📊 리포트</button>' : ''}</header>` +
     (current.length ? current.slice(0, sheetShown).map(sheetItemHTML).join('') + (current.length > sheetShown ? `<button type="button" class="btn sh-more" id="shMore">더 보기 · 남은 ${(current.length - sheetShown).toLocaleString()}곳</button>` : '') : '<p class="note">조건에 맞는 학원이 없습니다. 위쪽 필터를 줄여 보세요.</p>');
   $('#shMore')?.addEventListener('click', () => { const y = $('#shC').scrollTop; sheetShown += 30; renderSheetList(); $('#shC').scrollTop = y; });
 }
@@ -3070,6 +3101,61 @@ function openRegion(){
     }, () => toast('위치 권한이 없어 내 위치를 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   });
 })();
+/* ---------- 동네 리포트: 지금 보는 범위의 학원가·과목·시간당 교습비 ---------- */
+const BAND = { '초등저':'초등', '초등고':'초등', '중등':'중등', '고등':'고등' }, BANDS = ['초등', '중등', '고등'], PH_MIN_N = 5;
+const bandsOf = a => [...new Set((a.grades || []).map(g => BAND[g]).filter(Boolean))];
+const median = v => { const s = [...v].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const wonH = v => won(Math.round(v / 100) * 100);
+function scopeRows(){   // 과목·학년 조건은 빼고 범위만(동네 자체를 설명)
+  return A.filter(a => !a.place && (S.scope === 'pt' ? a._d != null && a._d <= S.r : S.scope === 'gu' ? a.gu === S.gu && (!S.dong || a.dong === S.dong) : true));
+}
+function phGroups(rows){ const g = {}; for (const a of rows){ if (!a.ph) continue; for (const s of a.subj) for (const b of bandsOf(a)) (g[s + '|' + b] ||= []).push(a.ph); } return g; }
+const bldAddr = s => { const t = String(s || '').split(/\s+/), i = t.findIndex((w, j) => j > 0 && /^\d+(-\d+)?,?$/.test(w)); return i > 0 ? t.slice(1, i + 1).join(' ').replace(/,$/, '') : ''; };
+function hubs(rows){   // 학원이 모인 건물(같은 도로명 주소)
+  const m = new Map();
+  for (const a of rows){ if (!a.ll) continue; const k = bldAddr(a.addr) || a.ll.map(x => x.toFixed(4)).join(','); let h = m.get(k); if (!h) m.set(k, h = { k, n:0, ll:a.ll, subj:{} }); h.n++; for (const s of a.subj) h.subj[s] = (h.subj[s] || 0) + 1; }
+  return [...m.values()].filter(h => h.n >= 3).sort((x, y) => y.n - x.n).slice(0, 3);
+}
+const vsTxt = (v, base, near = 5) => { const d = Math.round((v / base - 1) * 100); return Math.abs(d) < near ? '비슷' : d > 0 ? `${d}% 높음` : `${-d}% 낮음`; };
+function rpBar(){
+  if (!current.some(a => !a.place)) return '';
+  return `<button type="button" class="rp-bar" data-rp><span class="rp-ic" aria-hidden="true">📊</span><span><b>${esc(scopeLabel())} 동네 리포트</b><small>학원이 모인 곳 · 과목 · 교습비 수준</small></span><span class="rp-go" aria-hidden="true">›</span></button>`;
+}
+function openReport(){
+  const rows = scopeRows(), n = rows.length;
+  if (!n) return toast('이 범위에는 학원이 없어요');
+  const ok = rows.filter(a => a.kakao).length, hs = hubs(rows);
+  const cnt = {}; for (const a of rows) for (const s of a.subj) cnt[s] = (cnt[s] || 0) + 1;
+  const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 8), mx = top[0]?.[1] || 1;
+  const g = phGroups(rows), seoul = meta.phSeoul || {};
+  const subjRows = [...new Set(['국어', '영어', '수학', '과학', ...top.map(x => x[0])])].filter(s => BANDS.some(b => (g[s + '|' + b] || []).length >= PH_MIN_N)).slice(0, 6);
+  const cell = (s, b) => { const v = g[s + '|' + b] || []; if (v.length < PH_MIN_N) return '<td class="na">—</td>'; const md = median(v), se = seoul[s + '|' + b];
+    return `<td><b>${esc(wonH(md))}</b>${se ? `<small>${(t => t === '비슷' ? '서울과 비슷' : '서울보다 ' + t)(vsTxt(md, se[0]))}</small>` : ''}</td>`; };
+  modal(`<div class="modal rp"><h2>📊 ${esc(scopeLabel())} 동네 리포트</h2>
+    <p class="rp-sum">학원·교습소 <b>${n.toLocaleString()}</b>곳 · 운영 확인 <b>${Math.round(ok / n * 100)}%</b></p>
+    ${hs.length ? `<section><h3>학원이 모인 곳</h3><div class="rp-hubs">${hs.map((h, i) => `<button type="button" class="rp-hub" data-hub="${i}"><b>${esc(h.k.includes(',') ? '같은 건물' : h.k)}</b><span>학원 ${h.n}곳 · ${esc(Object.entries(h.subj).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]).join('·'))}</span><i aria-hidden="true">지도 ›</i></button>`).join('')}</div></section>` : ''}
+    <section><h3>과목별 학원 수 <span class="note">누르면 그 과목만 보기</span></h3><div class="rp-bars">${top.map(([s, c]) => `<button type="button" class="rp-b" data-subj="${esc(s)}"><span class="rp-bl">${esc(s)}</span><span class="rp-bt"><i style="width:${Math.max(4, Math.round(c / mx * 100))}%;background:${sc(s)}"></i></span><span class="rp-bn">${c.toLocaleString()}</span></button>`).join('')}</div></section>
+    ${subjRows.length ? `<section><h3>시간당 교습비 중간값</h3><table class="rp-t"><thead><tr><th></th>${BANDS.map(b => `<th>${b}</th>`).join('')}</tr></thead><tbody>${subjRows.map(s => `<tr><th>${esc(s)}</th>${BANDS.map(b => cell(s, b)).join('')}</tr>`).join('')}</tbody></table>
+    <p class="note" style="margin:0">교육청에 신고된 반별 교습비 ÷ 수업 시간(${esc(String(meta.feesSource || '').slice(0, 4))}년 1월 1일 기준). 학원 ${PH_MIN_N}곳 미만은 「—」. 실제 받는 금액과 다를 수 있어요.</p></section>` : ''}
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+  const box = $('#mbg');
+  box.querySelectorAll('[data-hub]').forEach(b => b.addEventListener('click', () => { const h = hs[+b.dataset.hub]; box.querySelector('[data-close]').click(); goLL(h.ll, `${h.k.includes(',') ? '학원 모인 곳' : h.k} 위치로 옮겼어요`); }));
+  box.querySelectorAll('[data-subj]').forEach(b => b.addEventListener('click', () => { S.subjects = [b.dataset.subj]; box.querySelector('[data-close]').click(); update(); toast(`${b.dataset.subj} 학원만 보여요`); }));
+}
+function goLL(ll, msg){
+  if (S.view !== 'map') setView('map');
+  const go = () => { if (!map) return setTimeout(go, 300); map.setLevel(3); map.setCenter(new kakao.maps.LatLng(ll[0], ll[1])); if (msg) toast(msg); };
+  go();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-rp]')) openReport(); });
+// 학원 상세: 시간당 교습비와 같은 구·과목·학년대 중간값 비교
+function phLine(a){
+  if (!a?.ph || a.place) return '';
+  const s = a.subj[0], b = bandsOf(a)[0], rows = GUA.get(a.gu) || [];
+  const v = s && b ? rows.filter(x => x.ph && !x.place && x.subj.includes(s) && bandsOf(x).includes(b)).map(x => x.ph) : [];
+  const cmp = v.length >= PH_MIN_N ? ` · ${esc(a.gu)} ${b} ${esc(s)} 중간값${(t => t === '비슷' ? '과 비슷' : '보다 ' + t)(vsTxt(a.ph, median(v), 10))}` : '';
+  return `<span class="ph-line">시간당 약 ${esc(wonH(a.ph))}${cmp}</span>`;
+}
 let lastPlace = null;
 function showPlace(a){
   clearRoute(); lastPlace = a;
@@ -3122,7 +3208,7 @@ function showPlace(a){
         <dt>전화</dt><dd>${telD}</dd>
         ${(a.subj.length || a.grades.length) ? `<dt>대상</dt><dd><div class="tags">${a.subj.map(s2 => `<span class="tag"><span class="dot" style="background:${sc(s2)}"></span>${esc(s2)}</span>`).join('')}${a.grades.map(g => `<span class="tag g">${esc(GL[g] || g)}</span>`).join('')}</div></dd>` : ''}
         ${course ? `<dt>교습과정</dt><dd>${esc(course)}</dd>` : ''}
-        ${a.fee ? `<dt>${hasPrice(a) ? '이용료' : '수강료'}</dt><dd>${feeRange(a) && !hasPrice(a) ? `<b>월 ${esc(fmtRange(feeRange(a)))}</b><span class="note pl-sub">` : ''}${esc(fmtFee(a.fee))}${feeRange(a) && !hasPrice(a) ? '</span>' : ''} <span class="note">(교육청 신고${hasPrice(a) ? '' : ', 월'})</span></dd>` : ''}
+        ${a.fee ? `<dt>${hasPrice(a) ? '이용료' : '수강료'}</dt><dd>${feeRange(a) && !hasPrice(a) ? `<b>월 ${esc(fmtRange(feeRange(a)))}</b><span class="note pl-sub">` : ''}${esc(fmtFee(a.fee))}${feeRange(a) && !hasPrice(a) ? '</span>' : ''} <span class="note">(교육청 신고${hasPrice(a) ? '' : ', 월'})</span>${phLine(a)}</dd>` : ''}
         ${a.place ? placeRows(a).map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('') : `<dt>정원·등록</dt><dd>${a.cap ? `정원 ${a.cap}명 · ` : ''}${esc(a.type)} · ${fmtDate(a.reg)} 등록</dd>`}
       </dl>
       ${a.place ? '' : ownerHTML(a)}

@@ -31,6 +31,7 @@ jobs:
           pip install -q xlrd
           python3 scripts/build_fees.py --fetch "$RUNNER_TEMP/fees"
           python3 scripts/build_fees.py "$RUNNER_TEMP/fees" data
+          python3 scripts/build_report.py data
 
       - name: 바뀐 데이터 커밋
         run: |
