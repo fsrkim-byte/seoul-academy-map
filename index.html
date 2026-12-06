@@ -540,6 +540,27 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fees-tbl th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:700;padding:4px 6px;white-space:nowrap}
 .fees-tbl td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
 .fees-tbl td:nth-child(n+2){white-space:nowrap;text-align:right}
+.clk-f{display:flex;flex-direction:column;gap:4px}
+.clk-btn{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.clk-btn b{font-weight:600;font-variant-numeric:tabular-nums}
+.clk-pop{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.clk-card{background:var(--surface);color:var(--ink,inherit);border-radius:16px;padding:14px;width:min(320px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.clk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.clk-l{font-weight:700}
+.clk-ap{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.clk-ap button{border:0;background:none;color:inherit;font:inherit;padding:6px 12px;cursor:pointer}
+.clk-ap button[aria-pressed="true"]{background:#1d6b4f;color:#fff;font-weight:700}
+.clk-dig{font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center}
+.clk-dig button{border:0;background:none;color:inherit;font:inherit;padding:0 4px;border-radius:8px;cursor:pointer;opacity:.5}
+.clk-dig button[aria-pressed="true"]{opacity:1;background:var(--surface-2)}
+.clk-face{width:100%;max-width:260px;align-self:center;touch-action:none;user-select:none;cursor:pointer;outline:none}
+.clk-face:focus-visible .clk-bg{stroke:#1d6b4f;stroke-width:3}
+.clk-bg{fill:var(--surface-2)}
+.clk-hand{stroke:#1d6b4f;stroke-width:3;stroke-linecap:round}
+.clk-knob{fill:#1d6b4f;opacity:.9}
+.clk-dot{fill:#1d6b4f}
+.clk-nums text{font-size:15px;fill:currentColor;pointer-events:none}
+.clk-nums text.on{fill:#fff;font-weight:700}
 .tt-ed{display:flex;justify-content:flex-end;gap:10px;margin-top:2px}
 .tt-gap{font-size:.74rem;color:var(--muted);text-align:center}
 .tt-warn{color:var(--danger);font-weight:700}
@@ -1486,6 +1507,68 @@ function routeFromSchool(a){
   const go = (n = 0) => { if (rt?.a === a && $('#rtFrom')) return setFrom(k.school.name, k.school.ll); if (n < 30) setTimeout(() => go(n + 1), 150); };
   go();
 }
+/* ---------- 아날로그 시계로 시간 고르기(바늘을 끌어서) ---------- */
+const clkText = v => { if (!/^\d\d:\d\d$/.test(v || '')) return '시간 선택'; const h = +v.slice(0, 2), m = v.slice(3); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m}`; };
+const clockField = (id, label, v) => `<div class="clk-f"><span class="flabel">${esc(label)}</span><input type="hidden" id="${id}" value="${esc(v)}"><button type="button" class="clk-btn" data-clk="${id}" aria-label="${esc(label)} 시간 고르기">🕒 <b>${esc(clkText(v))}</b></button></div>`;
+function clkSync(){ document.querySelectorAll('[data-clk]').forEach(b => { const i = document.getElementById(b.dataset.clk); if (i) b.querySelector('b').textContent = clkText(i.value); }); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-clk]'); if (b) openClock(b.dataset.clk, b.getAttribute('aria-label').replace(/ 시간 고르기$/, '')); });
+function openClock(id, label){
+  const inp = document.getElementById(id); if (!inp) return;
+  let [h, m] = /^\d\d:\d\d$/.test(inp.value) ? inp.value.split(':').map(Number) : [16, 0];
+  m = Math.round(m / 5) * 5 % 60;
+  let mode = 'h';
+  const R = 96, C = 120, prev = document.activeElement;
+  const el = document.createElement('div'); el.className = 'clk-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label + ' 시간');
+  el.innerHTML = `<div class="clk-card"><div class="clk-head"><span class="clk-l">${esc(label)}</span>
+      <div class="clk-ap"><button type="button" data-ap="am">오전</button><button type="button" data-ap="pm">오후</button></div>
+      <div class="clk-dig"><button type="button" data-mode="h" class="clk-hh"></button>:<button type="button" data-mode="m" class="clk-mm"></button></div></div>
+    <svg class="clk-face" viewBox="0 0 240 240" tabindex="0" aria-label="시계. 바늘을 끌거나 숫자를 누르세요. 위아래 화살표로도 바꿀 수 있어요"><circle cx="${C}" cy="${C}" r="116" class="clk-bg"/><line class="clk-hand" x1="${C}" y1="${C}"/><circle class="clk-knob" r="18"/><circle cx="${C}" cy="${C}" r="4" class="clk-dot"/><g class="clk-nums"></g></svg>
+    <p class="note clk-tip" style="margin:0"></p>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-x="cancel">취소</button><button type="button" class="btn primary" data-x="ok">확인</button></div></div>`;
+  document.body.append(el);
+  const svg = el.querySelector('svg'), nums = el.querySelector('.clk-nums'), hand = el.querySelector('.clk-hand'), knob = el.querySelector('.clk-knob');
+  const pos = (i, r) => { const a = i / 12 * 2 * Math.PI; return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+  function draw(){
+    const pm = h >= 12, h12 = h % 12 || 12;
+    el.querySelector('.clk-hh').textContent = h12; el.querySelector('.clk-mm').textContent = String(m).padStart(2, '0');
+    el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    el.querySelectorAll('[data-ap]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.ap === 'pm') === pm));
+    el.querySelector('.clk-tip').textContent = mode === 'h' ? '바늘을 끌어 시를 고르면 분으로 넘어가요' : '바늘을 끌어 분을 고르세요(5분 단위)';
+    const sel = mode === 'h' ? h12 % 12 : m / 5;
+    nums.innerHTML = Array.from({ length:12 }, (_, i) => { const [x, y] = pos(i, R); const t = mode === 'h' ? (i || 12) : String(i * 5).padStart(2, '0'); return `<text x="${x}" y="${y}" class="${i === sel ? 'on' : ''}" dominant-baseline="central" text-anchor="middle">${t}</text>`; }).join('');
+    const [x, y] = pos(sel, R); hand.setAttribute('x2', x); hand.setAttribute('y2', y); knob.setAttribute('cx', x); knob.setAttribute('cy', y);
+  }
+  function pick(ev){
+    const r = svg.getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+    let ang = Math.atan2(dx, -dy) * 180 / Math.PI; if (ang < 0) ang += 360;
+    const i = Math.round(ang / 30) % 12;
+    if (mode === 'h'){ const pm = h >= 12; h = (i === 0 ? 0 : i) + (pm ? 12 : 0); }
+    else m = Math.round(ang / 6 / 5) * 5 % 60;
+    draw();
+  }
+  let drag = false;
+  svg.addEventListener('pointerdown', ev => { drag = true; svg.setPointerCapture(ev.pointerId); pick(ev); ev.preventDefault(); });
+  svg.addEventListener('pointermove', ev => { if (drag) pick(ev); });
+  svg.addEventListener('pointerup', () => { if (!drag) return; drag = false; if (mode === 'h'){ mode = 'm'; draw(); } });
+  el.addEventListener('keydown', ev => {
+    const d = { ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1 }[ev.key]; if (!d) return; ev.preventDefault();
+    if (mode === 'h') h = (h + d + 24) % 24; else m = (m + d * 5 + 60) % 60; draw();
+  });
+  el.addEventListener('click', ev => {
+    const t = ev.target.closest('button'); if (!t){ if (ev.target === el) done(false); return; }
+    if (t.dataset.mode){ mode = t.dataset.mode; draw(); }
+    else if (t.dataset.ap){ const pm = t.dataset.ap === 'pm'; if (pm !== h >= 12) h = (h + 12) % 24; draw(); }
+    else if (t.dataset.x) done(t.dataset.x === 'ok');
+  });
+  const onKey = ev => { if (ev.key === 'Escape'){ ev.stopImmediatePropagation(); done(false); } else if (ev.key === 'Enter' && !ev.target.closest?.('[data-x="cancel"]')){ ev.preventDefault(); ev.stopImmediatePropagation(); done(true); } };
+  document.addEventListener('keydown', onKey, true);
+  function done(ok){
+    document.removeEventListener('keydown', onKey, true); el.remove();
+    if (ok){ inp.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; inp.dispatchEvent(new Event('change', { bubbles:true })); clkSync(); }
+    prev?.focus?.({ preventScroll:true });
+  }
+  draw(); svg.focus({ preventScroll:true });
+}
 // a: 넣을 학원. edit: {k, x} 이면 그 시간표 칸의 요일·시간 수정
 function addToTimetable(a, edit){
   if (!a && !edit) return;
@@ -1494,12 +1577,12 @@ function addToTimetable(a, edit){
   const close = modal(`<form class="modal" id="ttForm"><h2>📅 ${x0 ? '시간 수정' : '시간표에 넣기'}</h2><p class="note" style="margin:0">${esc(x0 ? x0.nm : a.name)}</p>
     ${x0 ? '' : `<label for="ttKid">아이<select id="ttKid">${kids.map(k => `<option value="${esc(k.id)}" ${k === k0 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>`}
     <div class="fgroup"><span class="flabel">요일</span><div class="chips daychips" id="ttDays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-d="${d}" aria-pressed="${!!x0?.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div>
-    <div class="row2"><label for="ttS">시작<input type="time" id="ttS" value="${esc(x0?.s || '16:00')}" step="300" required></label><label for="ttE">끝<input type="time" id="ttE" value="${esc(x0?.e || '17:30')}" step="300" required></label></div>
+    <div class="row2">${clockField('ttS', '시작', x0?.s || '16:00')}${clockField('ttE', '끝', x0?.e || '17:30')}</div>
     <p class="note" id="ttErr" style="color:var(--danger);margin:0" hidden></p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">${x0 ? '저장' : '넣기'}</button></div></form>`);
   // 시작을 바꾸면 끝도 같은 길이만큼 따라 움직임
   let len = toMin($('#ttE').value) - toMin($('#ttS').value);
-  $('#ttS').addEventListener('change', () => { const s = $('#ttS').value; if (!s || !(len > 0)) return; const m = Math.min(toMin(s) + len, 23 * 60 + 55); $('#ttE').value = `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; });
+  $('#ttS').addEventListener('change', () => { const s = $('#ttS').value; if (!s || !(len > 0)) return; const m = Math.min(toMin(s) + len, 23 * 60 + 55); $('#ttE').value = `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; clkSync(); });
   $('#ttE').addEventListener('change', () => { if ($('#ttS').value && $('#ttE').value) len = toMin($('#ttE').value) - toMin($('#ttS').value); });
   document.querySelectorAll('#ttDays .chip').forEach(c => c.addEventListener('click', () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true')));
   $('#ttForm').addEventListener('submit', e => {
