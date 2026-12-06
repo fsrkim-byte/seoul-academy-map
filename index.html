@@ -2158,9 +2158,9 @@ async function drawTransit(pa){
   let prev = f;
   for (const s of pa.subs) if (s.trafficType !== 3){ segs.push({ line:[prev, [s.startY, s.startX]], color:'#5a6a62', dash:true }); prev = [s.endY, s.endX]; }
   segs.push({ line:[prev, t], color:'#5a6a62', dash:true });
-  drawRoute(segs);
+  drawRoute(segs, true);
 }
-function drawRoute(segs){
+function drawRoute(segs, noEnds){
   for (const o of rtObjs) o.setMap(null); rtObjs = [];
   if (!map || !rt) return;
   const K = kakao.maps, bounds = new K.LatLngBounds();
@@ -2169,6 +2169,16 @@ function drawRoute(segs){
     if (!sg.dash){ const halo = new K.Polyline({ path, strokeWeight:9, strokeColor:'#ffffff', strokeOpacity:.9 }); halo.setMap(map); rtObjs.push(halo); }
     const pl = new K.Polyline({ path, strokeWeight:sg.dash ? 4 : 6, strokeColor:sg.color, strokeOpacity:.95, strokeStyle:sg.dash ? 'shortdash' : 'solid' });
     pl.setMap(map); rtObjs.push(pl);
+  }
+  // 경로는 도로 위 가장 가까운 지점에서 시작·끝나므로, 실제 출발·도착 위치까지 가는 점선으로 이어 줌
+  const L = noEnds ? [] : (segs || []).filter(sg => sg.line?.length);
+  if (L.length){
+    const first = L[0], last = L[L.length - 1];
+    for (const [a, b, c] of [[rt.from.ll, first.line[0], first.color], [last.line[last.line.length - 1], rt.a.ll, last.color]]){
+      if (hav(a, b) < 3) continue;
+      const pl = new K.Polyline({ path:[new K.LatLng(a[0], a[1]), new K.LatLng(b[0], b[1])], strokeWeight:3, strokeColor:c, strokeOpacity:.7, strokeStyle:'shortdot' });
+      pl.setMap(map); rtObjs.push(pl);
+    }
   }
   for (const [ll, cls, txt] of [rt.pin ? null : [rt.from.ll, 's', '출발'], [rt.a.ll, 'e', '도착']].filter(Boolean)){   // 직접 선택 핀이 있으면 그 핀이 출발 표시
     const el = document.createElement('div'); el.className = 'rt-pin ' + cls; el.textContent = txt;
