@@ -43,6 +43,8 @@
 - `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
 - `supabase/009_owner.sql`, `supabase/admin_owner.sql`: 학원 원장 직접 등록(신청·승인·학원 제공 정보)과 운영자용 승인 쿼리
 - `supabase/011_owner_parking.sql`: 학원 제공 정보에 「주차 안내」 칸(예: 건물 지하 1시간 무료)
+- `supabase/012_admin.sql`, `admin.html`: 운영자 관리 페이지(원장 인증 승인·거절·삭제, 학원 정보 숨김·삭제, 리뷰·동네 질문 숨김·삭제). 아래 「운영자 관리 페이지」 참고
+- `supabase/admin_cleanup.sql`: 시험 데이터를 SQL Editor에서 직접 지울 때 쓰는 쿼리(관리 페이지로도 할 수 있음)
 - `scripts/build_parking.py`: 공공데이터포털 「전국주차장정보표준데이터」(인증키 없이 내려받기)로 `data/parking/<구>.json`(요금·운영 시간·면수)을 만듭니다. `python3 scripts/build_parking.py data --fetch`
 - `supabase/010_owner_notify.sql`(선택): 원장 인증 신청이 들어오면 운영자에게 메일 알림(pg_net + Resend 메일 API, 키·받는 주소는 Vault)
 - `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
@@ -55,12 +57,13 @@
 4. `009_owner.sql`(학원 원장 직접 등록)을 붙여넣고 Run
 5. (선택) `010_owner_notify.sql`(원장 신청 메일 알림)을 붙여넣고 Run — 아래 「신청 알림 메일」 참고
 6. `011_owner_parking.sql`(원장 주차 안내 칸)을 붙여넣고 Run
+6-1. `012_admin.sql`(운영자 관리 페이지)을 붙여넣고 Run
 7. `check.sql`을 Run 해서 1~16번과 18번이 ✓인지 확인(17번은 010을 실행했을 때만 ✓). ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
 
 ## 학원 원장 직접 등록 (이메일 로그인 + 운영자 승인)
 1. 원장이 학원 상세 「🏫 원장님이세요?」 → 이메일 입력 → 메일의 로그인 링크를 누름
 2. 사이트로 돌아오면 인증 신청(직책·메모). 이메일은 로그인 정보에서 자동으로 채워집니다.
-3. 운영자가 `supabase/admin_owner.sql`의 1)번 쿼리로 대기 신청을 보고, **사이트에 나온 교육청 등록 전화번호로** 전화해 확인한 뒤 3)번으로 승인
+3. 운영자가 관리 페이지(`admin.html`)의 「원장 인증」 탭에서 대기 신청을 보고, **사이트에 나온 교육청 등록 전화번호로** 전화해 확인한 뒤 「승인」(SQL로 하려면 `supabase/admin_owner.sql`)
 4. 승인된 원장은 같은 창에서 공지·소개·셔틀(노선)·교습비 안내·시간표·상담 전화·홈페이지를 고칩니다. 사이트에는 「🏫 학원 제공 정보 · 원장 인증」으로 보이고, 셔틀 표시는 위키·제보보다 학원 정보가 우선합니다.
 
 Supabase 대시보드에서 한 번 설정이 필요합니다.
@@ -126,3 +129,16 @@ python3 scripts/build_fees.py --fetch /tmp/fees && python3 scripts/build_fees.py
 - **Vercel**: Create New → Project → 이 저장소 Import → Framework Preset **Other**, Build Command·Output Directory 비움 → Deploy. 이후 `main` 푸시마다 자동 배포됩니다.
 - 새 주소에서 지도가 뜨려면 카카오 개발자 콘솔 → 앱 → 플랫폼 키 → **JavaScript 키** → **JavaScript SDK 도메인**에 그 주소(`https://…vercel.app`)를 추가해야 합니다.
 - 공유 링크(학원·비교함·시간표)는 지금 열린 사이트 주소로 만들어집니다(claude.ai·로컬에서는 GitHub Pages 주소).
+
+## 운영자 관리 페이지 (`admin.html`)
+주소: `https://fsrkim-byte.github.io/seoul-academy-map/admin.html` (사이트에는 링크가 없고, 검색 엔진에도 안 나오게 해 두었습니다)
+- 탭: **원장 인증**(대기·승인·거절·승인 취소·삭제), **학원 정보**(숨기기·삭제), **리뷰**(검색, 숨기기, 하나씩·여러 개 골라 삭제), **동네 질문**(같은 방식)
+- 로그인은 메일 링크입니다. 운영자로 등록된 계정만 관리 기능을 쓸 수 있고, 권한 확인은 DB(`012_admin.sql`의 함수)에서 합니다.
+
+처음 한 번 설정:
+1. SQL Editor에서 `supabase/012_admin.sql` 실행
+2. `admin.html`을 열어 본인 메일로 로그인(메일의 링크를 같은 브라우저에서 누름)
+3. 화면에 나오는 등록 쿼리를 SQL Editor에서 실행(본인 메일이 들어간 `insert into public.admins …`). 메일 주소는 저장소에 적지 마세요.
+4. 관리 페이지를 새로 고침
+
+운영자를 빼려면: `delete from public.admins where user_id = (select id from auth.users where email = '메일');`

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>아이안심맵 운영자</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-2:#f0f3f1;--line:#dde3e0;--fg:#1b1f1d;--muted:#5f6d66;--ink:#1d5c4a;--on-ink:#fff;--ok:#1f7a4f;--ok-soft:#e3f4ea;--warn:#9a5b00;--warn-soft:#fff3d6;--danger:#c62828;--danger-soft:#fdecea;--link:#1d6b55;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1613;--surface:#161f1b;--surface-2:#1c2823;--line:#2a3832;--fg:#e5eee9;--muted:#9bafa5;--ink:#2f8a6c;--on-ink:#fff;--ok:#5fd0a5;--ok-soft:#173a2c;--warn:#ffbf5e;--warn-soft:#3a2c14;--danger:#ff8a80;--danger-soft:#3a1c1a;--link:#5fd0a5;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+a{color:var(--link)}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:1.15rem;margin:0;flex:1}
+.note{color:var(--muted);font-size:.85rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:.88rem;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.btn.ok{color:var(--ok);border-color:var(--ok)}
+.btn.warn{color:var(--warn);border-color:var(--warn)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+input[type=email],input[type=search]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);min-width:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.tab b{margin-left:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar input[type=search]{flex:1;min-width:180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--surface-2);border-color:var(--ink);font-weight:700}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.item.dim{opacity:.65}
+.item h3{font-size:1rem;margin:0 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.item .meta{color:var(--muted);font-size:.82rem;display:flex;gap:4px 12px;flex-wrap:wrap}
+.item .body{margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.item dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:6px 0;font-size:.88rem}
+.item dt{color:var(--muted)}
+.item dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.b-pending{background:var(--warn-soft);color:var(--warn)}
+.b-approved{background:var(--ok-soft);color:var(--ok)}
+.b-rejected,.b-revoked,.b-hidden{background:var(--danger-soft);color:var(--danger)}
+.sel{display:flex;align-items:center;gap:6px}
+.sel input{width:18px;height:18px}
+.msg{padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);margin:8px 0}
+.msg.err{background:var(--danger-soft);color:var(--danger)}
+pre{background:var(--surface-2);padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:.82rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:9;max-width:90vw}
+.empty{color:var(--muted);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🛡 아이안심맵 운영자</h1><span class="note" id="who"></span><button class="btn" id="out" hidden>로그아웃</button><a class="btn" href="./">사이트로</a></header>
+  <main id="main"><div class="empty">불러오는 중…</div></main>
+</div>
+<script>
+const SB_URL = 'https://vpalbvprwljzuicgxtlj.supabase.co';
+const SB_KEY = 'sb_publishable_fSnyHifwTRaWfIufu9nHBA_M_eJ04Es';   // 공개 키(사이트와 같음). 관리 권한은 로그인 계정 + DB 의 admins 표로 확인한다
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const toast = (m, ms = 2400) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), ms); };
+const fmt = t => { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('ko-KR', { year:'2-digit', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }); };
+
+/* ---------- 로그인(메일 링크) ---------- */
+let loginErr = '';
+(function fromHash(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token')) store.set('adminSess', { at:h.get('access_token'), rt:h.get('refresh_token'), exp:+h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) });
+  else if (h.get('error_description')) loginErr = h.get('error_description');
+  else return;
+  store.set('adminPending', null);
+  history.replaceState(null, '', location.pathname);
+})();
+async function authApi(path, opt = {}){
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, { ...opt, headers:{ apikey:SB_KEY, 'Content-Type':'application/json', ...(opt.headers || {}) } });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw new Error(j?.msg || j?.error_description || j?.message || 'HTTP ' + r.status);
+  return j;
+}
+async function token(){
+  const s = store.get('adminSess', null); if (!s?.at) return null;
+  if (s.exp - 60 > Date.now() / 1000) return s.at;
+  try {
+    const j = await authApi('token?grant_type=refresh_token', { method:'POST', body:JSON.stringify({ refresh_token:s.rt }) });
+    store.set('adminSess', { at:j.access_token, rt:j.refresh_token, exp:j.expires_at || Math.floor(Date.now() / 1000) + j.expires_in });
+    return j.access_token;
+  } catch { store.set('adminSess', null); return null; }
+}
+async function rpc(fn, args = {}){
+  const t = await token(); if (!t) { showLogin('로그인이 끝났어요. 다시 로그인해 주세요.'); throw new Error('로그인 필요'); }
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:'POST', headers:{ apikey:SB_KEY, Authorization:'Bearer ' + t, 'Content-Type':'application/json' }, body:JSON.stringify(args) });
+  const x = await r.text(); let j = null; try { j = x ? JSON.parse(x) : null; } catch {}
+  if (!r.ok) throw new Error(j?.message || 'HTTP ' + r.status);
+  return j;
+}
+function showLogin(msg){
+  $('#who').textContent = ''; $('#out').hidden = true;
+  $('#main').innerHTML = `<div class="card" style="max-width:460px;margin:30px auto">
+    <h2 style="margin:0 0 6px;font-size:1.1rem">운영자 로그인</h2>
+    <p class="note" style="margin:0 0 12px">운영자로 등록된 메일로 로그인 링크를 보내요. 메일의 링크를 <b>이 브라우저</b>에서 눌러 주세요.</p>
+    ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
+    <form id="lf" class="bar"><input type="email" id="em" required placeholder="운영자 메일" autocomplete="email" style="flex:1"><button class="btn primary">링크 받기</button></form>
+    <div id="lm" class="note"></div></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    try {
+      const back = location.origin + location.pathname;
+      store.set('adminPending', Date.now());   // 링크가 사이트 첫 화면으로 돌아와도 여기로 다시 넘겨 준다
+      await authApi('otp?redirect_to=' + encodeURIComponent(back), { method:'POST', body:JSON.stringify({ email:$('#em').value.trim(), create_user:true }) });
+      $('#lm').textContent = '메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.';
+    } catch (ex){ $('#lm').textContent = '보내지 못했어요: ' + ex.message; b.disabled = false; }
+  };
+}
+$('#out').onclick = async () => {
+  const t = store.get('adminSess', null)?.at;
+  store.set('adminSess', null);
+  if (t) authApi('logout', { method:'POST', headers:{ Authorization:'Bearer ' + t } }).catch(() => {});
+  showLogin('로그아웃했어요.');
+};
+
+/* ---------- 학원 이름(리뷰에는 번호만 있어서 사이트 데이터로 찾음) ---------- */
+let names = null;
+async function loadNames(){
+  if (names) return names;
+  names = new Map();
+  try {
+    const ac = await fetch('data/all/academies.json').then(r => r.json());
+    for (const x of ac) names.set(String(x[0]), { n:x[1], g:x[3] });
+  } catch {}
+  return names;
+}
+const siteLink = (id, n, g) => `<a href="./?a=${encodeURIComponent(id)}${g ? '&g=' + encodeURIComponent(g) : ''}" target="_blank" rel="noopener">${esc(n || '학원 ' + id)} ↗</a>`;
+
+/* ---------- 화면 ---------- */
+let me = null, tab = store.get('adminTab', 'claims');
+const TABS = [['claims', '원장 인증', 'claims'], ['profiles', '학원 정보', 'profiles'], ['reviews', '리뷰', 'reviews'], ['qna', '동네 질문', 'qna']];
+async function boot(){
+  if (!(await token())) return showLogin(loginErr ? '로그인하지 못했어요: ' + loginErr : '');
+  try { me = await rpc('admin_me'); }
+  catch (ex){
+    return ($('#main').innerHTML = `<div class="msg err">관리 기능을 불러오지 못했어요: ${esc(ex.message)}</div><p class="note">Supabase SQL Editor 에서 <b>supabase/012_admin.sql</b> 을 실행했는지 확인해 주세요.</p>`);
+  }
+  $('#who').textContent = me.email || ''; $('#out').hidden = false;
+  if (!me.admin){
+    $('#main').innerHTML = `<div class="card"><div class="msg err">이 계정(${esc(me.email)})은 운영자로 등록되어 있지 않아요.</div>
+      <p>운영자로 등록하려면 Supabase → SQL Editor 에서 아래를 한 번 실행한 뒤 이 페이지를 새로 고침하세요.</p>
+      <pre>insert into public.admins (user_id)
+select id from auth.users where email = '${esc(me.email)}'
+on conflict do nothing;</pre></div>`;
+    return;
+  }
+  render();
+}
+async function refreshCounts(){ try { me = await rpc('admin_me'); drawTabs(); } catch {} }
+function drawTabs(){
+  const c = me.counts || {};
+  $('#tabs').innerHTML = TABS.map(([k, l, ck]) => `<button class="tab" data-t="${k}" aria-selected="${tab === k}">${l}<b>${k === 'claims' && c.pending ? `대기 ${c.pending}` : c[ck] ?? ''}</b></button>`).join('');
+}
+function render(){
+  $('#main').innerHTML = `<nav class="tabs" id="tabs" role="tablist"></nav><section id="pane"></section>`;
+  drawTabs();
+  $('#tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; store.set('adminTab', tab); drawTabs(); show(); };
+  show();
+}
+function show(){ ({ claims:showClaims, profiles:showProfiles, reviews:showReviews, qna:showQna })[tab](); }
+async function act(btn, fn, args, done, ask){
+  if (ask && !confirm(ask)) return;
+  btn.disabled = true;
+  try { await rpc(fn, args); toast(done); show(); refreshCounts(); }
+  catch (ex){ btn.disabled = false; toast('실패: ' + ex.message, 4000); }
+}
+
+/* 원장 인증 */
+const ST = { pending:'대기', approved:'승인', rejected:'거절', revoked:'승인 취소' };
+let claimF = 'pending';
+async function showClaims(){
+  const P = $('#pane');
+  P.innerHTML = `<div class="bar"><div class="chips" id="cf">${[['pending', '대기'], ['approved', '승인'], ['rejected', '거절'], ['revoked', '승인 취소'], ['', '전체']].map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${claimF === v}">${l}</button>`).join('')}</div></div>
+    <p class="note">승인 전에 사이트에서 학원을 열어 <b>교육청 등록 전화번호</b>로 전화해 신청자가 맞는지 확인하세요. 신청서의 메모나 다른 번호로만 확인하지 마세요.</p><div id="cl" class="empty">불러오는 중…</div>`;
+  $('#cf').onclick = e => { const b = e.target.closest('[data-v]'); if (b){ claimF = b.dataset.v; showClaims(); } };
+  let L; try { L = await rpc('admin_claims', { st:claimF || null }); } catch (ex){ return ($('#cl').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
+  const nm = await loadNames();
+  const box = $('#cl'); box.className = '';
+  if (!L.length) return (box.innerHTML = '<div class="empty">해당하는 신청이 없어요.</div>');
+  box.innerHTML = L.map(c => {
+    const g = nm.get(String(c.academy_id))?.g;
+    return `<div class="item" data-id="${c.id}"><h3><span class="badge b-${esc(c.status)}">${ST[c.status] || esc(c.status)}</span> ${siteLink(c.academy_id, c.academy_name, g)} <span class="note">#${c.id}</span></h3>
+      <dl><dt>학원 번호</dt><dd>${esc(c.academy_id)}${g ? ' · ' + esc(g) : ''}</dd><dt>신청서 전화</dt><dd>${esc(c.academy_tel || '(없음)')} <span class="note">← 사이트의 교육청 등록 번호와 같은지 확인</span></dd>
+      <dt>직책</dt><dd>${esc(c.role)}</dd><dt>로그인 메일</dt><dd>${esc(c.email || '')}</dd><dt>메모</dt><dd>${esc(c.message || '(없음)')}</dd>
+      <dt>신청</dt><dd>${fmt(c.created_at)}${c.decided_at ? ` · 처리 ${fmt(c.decided_at)}` : ''}</dd>${c.has_profile ? '<dt>학원 정보</dt><dd>입력됨 (「학원 정보」 탭)</dd>' : ''}</dl>
+      <div class="acts">${c.status !== 'approved' ? '<button class="btn ok" data-a="approved">✔ 승인</button>' : ''}${c.status === 'pending' ? '<button class="btn warn" data-a="rejected">✖ 거절</button>' : ''}${c.status === 'approved' ? '<button class="btn warn" data-a="revoked">승인 취소</button>' : ''}${c.status !== 'pending' ? '<button class="btn" data-a="pending">대기로 되돌리기</button>' : ''}<button class="btn danger" data-a="del">🗑 삭제</button></div></div>`;
+  }).join('');
+  box.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const it = b.closest('.item'), id = +it.dataset.id, c = L.find(x => x.id === id), a = b.dataset.a;
+    if (a === 'del'){
+      if (!confirm(`#${id} ${c.academy_name} 신청을 지울까요? 되돌릴 수 없어요.`)) return;
+      const withP = c.has_profile && confirm('이 학원의 「학원 제공 정보」도 함께 지울까요?\n(승인된 다른 담당자가 있으면 정보는 남겨요)\n\n확인 = 함께 지움 / 취소 = 신청만 지움');
+      return act(b, 'admin_claim_delete', { cid:id, with_profile:withP }, '신청을 지웠어요');
+    }
+    act(b, 'admin_claim_set', { cid:id, st:a }, `${ST[a]}(으)로 바꿨어요`, a === 'approved' ? `${c.academy_name} 신청을 승인할까요?\n교육청 등록 전화로 확인하셨나요?` : a === 'revoked' ? '승인을 취소할까요? 이 담당자는 학원 정보를 더 고칠 수 없게 돼요.' : null);
+  };
+}
+
+/* 학원 정보 */
+async function showProfiles(){
+  const P = $('#pane'); P.innerHTML = '<div id="pl" class="empty">불러오는 중…</div>';
+  let L; try { L = await rpc('admin_profiles'); } catch (ex){ return ($('#pl').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
+  const nm = await loadNames(), box = $('#pl'); box.className = '';
+  if (!L.length) return (box.innerHTML = '<div class="empty">원장이 입력한 학원 정보가 없어요.</div>');
+  const F = [['notice', '공지'], ['intro', '소개'], ['shuttle', '셔틀'], ['shuttle_areas', '셔틀 지역'], ['fee_note', '교습비'], ['parking', '주차'], ['timetable', '시간표'], ['phone', '상담 전화'], ['website', '홈페이지']];
+  box.innerHTML = L.map(p => {
+    const x = nm.get(String(p.academy_id));
+    return `<div class="item${p.hidden ? ' dim' : ''}" data-id="${esc(p.academy_id)}"><h3>${p.hidden ? '<span class="badge b-hidden">숨김</span>' : ''}${p.approved ? '' : '<span class="badge b-revoked">승인 없음(사이트에 안 보임)</span>'} ${siteLink(p.academy_id, p.academy_name || x?.n, x?.g)}</h3>
+      <div class="meta"><span>학원 번호 ${esc(p.academy_id)}</span><span>${esc(p.email || '')}</span><span>수정 ${fmt(p.updated_at)}</span></div>
+      <dl>${F.filter(([k]) => p[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(k === 'shuttle' ? (p[k] === 'Y' ? '운행' : '운행 안 함') : p[k])}</dd>`).join('') || '<dt></dt><dd class="note">(비어 있음)</dd>'}</dl>
+      <div class="acts"><button class="btn warn" data-a="hide">${p.hidden ? '다시 보이기' : '숨기기'}</button><button class="btn danger" data-a="del">🗑 삭제</button></div></div>`;
+  }).join('');
+  box.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const id = b.closest('.item').dataset.id, p = L.find(x => x.academy_id === id);
+    if (b.dataset.a === 'hide') act(b, 'admin_profile_hide', { aid:id, h:!p.hidden }, p.hidden ? '다시 보이게 했어요' : '숨겼어요');
+    else act(b, 'admin_profile_delete', { aid:id }, '학원 정보를 지웠어요', `학원 ${id}의 학원 제공 정보를 지울까요? 되돌릴 수 없어요.\n(원장 인증은 남아 있어서 원장이 다시 입력할 수 있어요)`);
+  };
+}
+
+/* 리뷰·동네 질문(같은 모양) */
+const LIST = {
+  reviews:{ fn:'admin_reviews', hide:'admin_review_hide', del:'admin_review_delete', idk:'rid', ph:'학원 번호, 닉네임, 내용 검색', q:'', off:0, rows:[] },
+  qna:{ fn:'admin_qna', hide:'admin_qna_hide', del:'admin_qna_delete', idk:'qid', ph:'구 이름(예: 노원구), 닉네임, 내용 검색', q:'', off:0, rows:[] },
+};
+const showReviews = () => showList('reviews'), showQna = () => showList('qna');
+async function showList(k, more){
+  const S = LIST[k], P = $('#pane');
+  if (!more){
+    S.off = 0; S.rows = [];
+    P.innerHTML = `<form class="bar" id="lf"><input type="search" id="lq" placeholder="${S.ph}" value="${esc(S.q)}"><button class="btn">검색</button></form>
+      <div class="bar"><label class="sel"><input type="checkbox" id="all"> 이 화면 전체 선택</label><button class="btn danger" id="bulk" disabled>🗑 선택 삭제</button><span class="note" id="tot"></span></div>
+      <div id="ll" class="empty">불러오는 중…</div><div style="text-align:center"><button class="btn" id="more" hidden>더 보기</button></div>`;
+    $('#lf').onsubmit = e => { e.preventDefault(); S.q = $('#lq').value.trim(); showList(k); };
+    $('#more').onclick = () => showList(k, true);
+    $('#all').onchange = e => { document.querySelectorAll('#ll .pick').forEach(c => c.checked = e.target.checked); sync(); };
+    const sync = () => { const n = document.querySelectorAll('#ll .pick:checked').length; $('#bulk').disabled = !n; $('#bulk').textContent = n ? `🗑 선택 삭제 (${n})` : '🗑 선택 삭제'; };
+    $('#ll').addEventListener('change', e => { if (e.target.classList.contains('pick')) sync(); });
+    $('#bulk').onclick = async () => {
+      const ids = [...document.querySelectorAll('#ll .pick:checked')].map(c => +c.closest('.item').dataset.id);
+      if (!ids.length || !confirm(`선택한 ${ids.length}개를 지울까요? 되돌릴 수 없어요.${k === 'qna' ? '\n(질문을 지우면 달린 답글도 함께 지워져요)' : ''}`)) return;
+      $('#bulk').disabled = true; let ok = 0, bad = '';
+      for (const id of ids){ try { await rpc(S.del, { [S.idk]:id }); ok++; } catch (ex){ bad = ex.message; } }
+      toast(`${ok}개를 지웠어요${bad ? ' · 일부 실패: ' + bad : ''}`, 3500); showList(k); refreshCounts();
+    };
+    $('#ll').addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const id = +b.closest('.item').dataset.id, r = S.rows.find(x => x.id === id);
+      if (b.dataset.a === 'hide') act(b, S.hide, { [S.idk]:id, h:!r.hidden }, r.hidden ? '다시 보이게 했어요' : '숨겼어요');
+      else act(b, S.del, { [S.idk]:id }, '지웠어요', `#${id} 「${(r.body || '').slice(0, 30)}」을(를) 지울까요? 되돌릴 수 없어요.${k === 'qna' && !r.parent_id ? '\n(달린 답글도 함께 지워져요)' : ''}`);
+    });
+  }
+  let j; try { j = await rpc(S.fn, { q:S.q, lim:50, off:S.off }); } catch (ex){ return ($('#ll').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
+  S.rows = S.rows.concat(j.rows); S.off += j.rows.length;
+  const nm = k === 'reviews' ? await loadNames() : null, box = $('#ll'); box.className = '';
+  $('#tot').textContent = `${j.total}개 중 ${S.rows.length}개`;
+  $('#more').hidden = S.rows.length >= j.total;
+  if (!S.rows.length) return (box.innerHTML = '<div class="empty">글이 없어요.</div>');
+  const html = j.rows.map(r => {
+    const x = nm?.get(String(r.academy_id));
+    const head = k === 'reviews'
+      ? `${siteLink(r.academy_id, x?.n, x?.g)} <span>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>`
+      : `<span>${esc(r.gu)}${r.dong ? ' ' + esc(r.dong) : ''}</span>${r.parent_id ? `<span class="badge">#${r.parent_id}의 답글</span>` : '<span class="badge">질문</span>'}`;
+    return `<div class="item${r.hidden ? ' dim' : ''}" data-id="${r.id}"><h3><label class="sel"><input type="checkbox" class="pick" aria-label="#${r.id} 선택"></label>${r.hidden ? '<span class="badge b-hidden">숨김</span>' : ''}${r.reports ? `<span class="badge b-pending">신고 ${r.reports}</span>` : ''}${head} <span class="note">#${r.id}</span></h3>
+      <div class="meta"><span>${esc(r.nickname)}</span>${r.grade ? `<span>${esc(r.grade)}</span>` : ''}${r.period ? `<span>${esc(r.period)}</span>` : ''}${r.tags?.length ? `<span>${esc(r.tags.join(', '))}</span>` : ''}<span>${fmt(r.created_at)}${r.updated_at ? ' (수정됨)' : ''}</span>${k === 'reviews' ? `<span>학원 ${esc(r.academy_id)}</span>` : ''}</div>
+      <div class="body">${esc(r.body)}</div>
+      <div class="acts"><button class="btn warn" data-a="hide">${r.hidden ? '다시 보이기' : '숨기기'}</button><button class="btn danger" data-a="del">🗑 삭제</button></div></div>`;
+  }).join('');
+  if (more) box.insertAdjacentHTML('beforeend', html); else box.innerHTML = html;
+}
+
+boot();
+</script>
+</body>
+</html>

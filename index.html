@@ -3254,6 +3254,9 @@ const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
 (function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
   const h = new URLSearchParams(location.hash.slice(1));
+  // 운영자 페이지(admin.html)에서 요청한 로그인 링크가 첫 화면으로 돌아온 경우: 운영자 페이지로 넘긴다
+  const ap = store.get('adminPending', 0);
+  if ((h.get('access_token') || h.get('error_description')) && ap && Date.now() - ap < 3600e3){ store.set('adminPending', null); location.replace('admin.html' + location.hash); return; }
   if (h.get('access_token')){ ownSave({ at:h.get('access_token'), rt:h.get('refresh_token'), exp:+h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) }); ownBack = true; }
   else if (h.get('error_description')) ownErr = h.get('error_description');
   else return;
