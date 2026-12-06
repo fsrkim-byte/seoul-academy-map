@@ -8,7 +8,7 @@
 - data/zones_probe.json 에 형식 요약(구별 건수, 형상 종류, 좌표계, 표본 앞부분)을 남긴다. 키·URL은 남기지 않는다.
 - 키가 없거나 받기에 실패한 구는 기존 data/zones.json 의 그 구 데이터를 그대로 둔다.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from datetime import date
 
 URL = "https://apis.data.go.kr/1320000/safetyzonedtlinfo/getdtllist"
@@ -21,18 +21,74 @@ CRS_TRY = [5186, 5179, 5174, 5181, 2097, 3857, 5185, 5187]
 
 
 # ---------- 받기 ----------
+class Fatal(RuntimeError):
+    """키·권한·접속 차단처럼 다시 해도 소용없는 오류"""
+
+
+def scrub(text, key=""):
+    t = re.sub(r"serviceKey=[^&\s\"'<]+", "serviceKey=***", str(text))
+    for k in {key, urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key)} - {""}:
+        t = t.replace(k, "***")
+    return t
+
+
+def err_brief(body):
+    """게이트웨이 오류 본문(XML·JSON·HTML)에서 코드와 메시지만"""
+    b = body.strip()
+    codes = re.findall(r"<(?:returnReasonCode|resultCode|errCode|returnAuthMsg|resultMsg|errMsg)>([^<]{1,120})<", b)
+    codes += re.findall(r'"(?:resultCode|resultMsg|errCode|errMsg|code|message)"\s*:\s*"([^"]{1,120})"', b)
+    codes += re.findall(r"\b[A-Z][A-Z_]{8,}(?:_ERROR|_DENIED|_NULL|_EXCEEDS_ERROR|_IP)?\b", b)[:3]
+    if codes:
+        return " / ".join(dict.fromkeys(c.strip() for c in codes))[:200]
+    t = re.sub(r"<[^>]+>", " ", b)
+    return re.sub(r"\s+", " ", t).strip()[:200] or "(본문 없음)"
+
+
+def get(q, key="", timeout=40):
+    """(상태코드, 본문). HTTP 오류도 본문을 읽어 돌려준다"""
+    try:
+        with urllib.request.urlopen(URL + "?" + urllib.parse.urlencode(q), timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        try:
+            body = e.read().decode("utf-8", "replace")
+        except Exception:
+            body = ""
+        return e.code, body
+
+
 def fetch(key, sgg, page):
-    q = urllib.parse.urlencode({"serviceKey": key, "sggCd": sgg, "numOfRows": 1000, "pageNo": page, "type": "json", "_type": "json"})
+    q = {"serviceKey": key, "sggCd": sgg, "numOfRows": 1000, "pageNo": page, "type": "json", "_type": "json"}
     last = None
     for i in range(3):
         try:
-            with urllib.request.urlopen(URL + "?" + q, timeout=40) as r:
-                raw = r.read().decode("utf-8", "replace")
-            return parse_resp(raw)
-        except Exception as e:   # 오류 메시지에 키가 섞이지 않게 종류만 남긴다
-            last = type(e).__name__ + ": " + re.sub(r"serviceKey=[^&\s]+", "serviceKey=***", str(e))[:200]
-            time.sleep(1.5 * (i + 1))
+            st, raw = get(q, key)
+        except Exception as e:   # 연결 실패·시간 초과
+            last = type(e).__name__ + ": " + scrub(e, key)[:200]
+            time.sleep(1.5 * (i + 1)); continue
+        if st in (401, 403):
+            raise Fatal(f"HTTP {st}: {scrub(err_brief(raw), key)}")
+        if st >= 400:
+            last = f"HTTP {st}: {scrub(err_brief(raw), key)}"
+            time.sleep(1.5 * (i + 1)); continue
+        try:
+            code, msg, total, items = parse_resp(raw)
+        except Exception:
+            last = "응답을 읽지 못함: " + scrub(err_brief(raw), key)
+            time.sleep(1.5 * (i + 1)); continue
+        if code.strip() in ("20", "22", "29", "30", "31", "32", "33") or re.search(r"SERVICE_KEY|ACCESS_DENIED|PERMISSION_DENIED|NOT_REGISTERED|BLACKLIST", f"{code} {msg}"):
+            raise Fatal(f"{code} {scrub(err_brief(raw), key)}")
+        return code, msg, total, items
     raise RuntimeError(last)
+
+
+def diag_nokey():
+    """키 없이 한 번 불러 접속 자체가 되는지(해외 IP 차단 여부) 본다"""
+    try:
+        st, body = get({"sggCd": "11350", "numOfRows": 1, "pageNo": 1, "type": "json"}, timeout=30)
+        return {"status": st, "brief": err_brief(body), "head": re.sub(r"\s+", " ", body)[:200]}
+    except Exception as e:
+        return {"status": None, "brief": type(e).__name__ + ": " + str(e)[:150]}
 
 
 def parse_resp(raw):
@@ -200,10 +256,19 @@ def main():
     if not key:
         print("DATAGO_KEY 가 없어 건너뜁니다. 기존 파일은 그대로입니다.")
         return 0
+    # Encoding 키를 넣었으면 한 번 풀어 쓴다(그대로 쓰면 urlencode 가 한 번 더 걸려 틀린 키가 됨)
+    enc = "%" in key
+    if enc:
+        key = urllib.parse.unquote(key)
     proj = Proj()
-    probe = {"v": date.today().isoformat(), "gu": {}, "kinds": {}, "types": {}, "crs": None, "samples": [], "errors": {}}
-    zones, ok = [], 0
+    probe = {"v": date.today().isoformat(), "gu": {}, "kinds": {}, "types": {}, "crs": None, "samples": [], "errors": {},
+             "diag": {"key": {"length": len(key), "encoded": enc}, "nokey": diag_nokey()}}
+    print("진단(키 없이):", probe["diag"]["nokey"].get("status"), probe["diag"]["nokey"].get("brief"))
+    zones, ok, stop = [], 0, None
     for sgg, gu in GU.items():
+        if stop:
+            probe["errors"][gu] = "첫 구 오류로 중단"
+            zones += old.get(gu, []); continue
         items, page, err = [], 1, None
         try:
             while True:
@@ -216,8 +281,12 @@ def main():
                 if not L or len(items) >= total or len(L) < 1000:
                     break
                 page += 1; time.sleep(0.3)
+        except Fatal as e:
+            err = str(e)[:300]
+            if not ok:   # 첫 구부터 키·권한 오류면 나머지도 같으므로 멈춘다
+                stop = err
         except Exception as e:
-            err = str(e)[:200]
+            err = str(e)[:300]
         if err:
             probe["errors"][gu] = err
             zones += old.get(gu, [])   # 실패한 구는 이전 데이터 유지
@@ -245,6 +314,8 @@ def main():
         print(f"{gu}: 전체 {len(items)} · 어린이 {len(kids)} · 형상 {len(got)}")
         time.sleep(0.3)
     probe["crs"] = proj.crs
+    if stop:
+        probe["stopped"] = stop
     json.dump(probe, open(ppath, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if not ok:
         print("모든 구를 받지 못했습니다. zones.json 은 그대로 둡니다.")
