@@ -811,7 +811,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
       <div class="fgroup">
         <span class="flabel">운영 확인</span>
         <label class="toggle"><input type="checkbox" id="okOnly"> 운영 확인된 곳만</label>
-        <span class="note">교육청 등록(개원)과 카카오맵 장소 등록이 모두 확인된 곳입니다.</span>
+        <span class="note">교육청 등록(개원)과 카카오맵 장소 등록이 모두 확인된 곳이에요.</span>
       </div>
       <div class="fgroup"><span class="flabel">과목</span><div class="chips" id="subjects"></div></div>
       <div class="fgroup">
@@ -823,7 +823,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
       <div class="fgroup">
         <label class="flabel" for="schoolF">내신 대비 학교</label>
         <input type="search" id="schoolF" list="schoolList" placeholder="예: 중계중, 대진고" autocomplete="off" class="sf">
-        <span class="note">이용자가 입력한 학원만 나옵니다.</span>
+        <span class="note">이용자가 입력한 학원만 나와요.</span>
       </div>
       <div class="fgroup">
         <span class="flabel">더 좁히기</span>
@@ -842,7 +842,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
       <div class="active-f" id="activeF"></div>
       <div class="split">
         <div class="listcol">
-          <div id="list"><div class="loading">학원 정보를 불러오는 중입니다</div></div>
+          <div id="list"><div class="loading">학원 정보를 불러오는 중이에요</div></div>
           <div class="morebar"><button class="btn" id="moreBtn" type="button" hidden>더 보기</button></div>
         </div>
         <div class="mapcol">
@@ -867,8 +867,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   </div>
   <footer class="inner" id="foot">
     <span id="footSrc">공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청). 위치·운영 확인: 카카오 로컬.</span>
-    <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있습니다. 등록 전에 학원에 꼭 확인하세요.</span>
-    <span class="civil"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니며, 어린이보호구역·학사일정·환불 계산 등은 참고용입니다.</span>
+    <span>셔틀·홈페이지·특화 정보는 이용자가 직접 입력한 내용이라 실제와 다를 수 있어요. 등록 전에 학원에 꼭 확인하세요.</span>
+    <span class="civil"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스예요.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니며, 어린이보호구역·학사일정·환불 계산 등은 참고용이에요.</span>
   </footer>
 </div>
 <nav class="rail" id="rail" aria-label="메뉴">
@@ -1000,9 +1000,9 @@ function scopeLabel(){
 async function refreshScope(){
   const tok = ++scopeTok, gs = scopeGus();
   const need = gs.filter(g => !GU.has(g)).length;
-  if (need){ $('#count').textContent = '불러오는 중'; if (!A.length || need > 2) $('#list').innerHTML = `<div class="loading" id="ldg">학원 정보를 불러오는 중입니다${gs.length > 3 ? ` · 0/${gs.length}개 구` : ''}</div>`; }
+  if (need){ $('#count').textContent = '불러오는 중'; if (!A.length || need > 2) $('#list').innerHTML = `<div class="loading" id="ldg">학원 정보를 불러오는 중이에요${gs.length > 3 ? ` · 0/${gs.length}개 구` : ''}</div>`; }
   let done = 0;
-  const parts = await Promise.all(gs.map(g => loadGu(g).then(x => { done++; const l = $('#ldg'); if (l && gs.length > 3) l.textContent = `학원 정보를 불러오는 중입니다 · ${done}/${gs.length}개 구`; return x; })));
+  const parts = await Promise.all(gs.map(g => loadGu(g).then(x => { done++; const l = $('#ldg'); if (l && gs.length > 3) l.textContent = `학원 정보를 불러오는 중이에요 · ${done}/${gs.length}개 구`; return x; })));
   if (tok !== scopeTok) return;
   A = parts.flat();
   syncControls(); render(true, true);
@@ -1019,13 +1019,13 @@ function toggleIn(arr, v){ const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.s
 function update(){ syncControls(); render(true); syncRail(); }
 function setPoint(k){
   if (k !== 'me'){ S.scope = 'pt'; S.pt = k; refreshScope(); return; }
-  if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않습니다'); return; }
+  if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않아요'); return; }
   toast('내 위치를 찾는 중…');
   navigator.geolocation.getCurrentPosition(p => {
     me = [p.coords.latitude, p.coords.longitude];
-    if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 서울시청 기준으로 보여줍니다'); me = SEOUL.slice(); }
+    if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 서울시청 기준으로 보여 줘요'); me = SEOUL.slice(); }
     S.scope = 'pt'; S.pt = 'me'; refreshScope();
-  }, () => toast('위치 권한이 없어 내 위치를 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+  }, () => toast('위치 권한이 없어 내 위치를 찾지 못했어요'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
 }
 function buildControls(){
   $('#q').addEventListener('input', debounce(e => { S.q = e.target.value; $('#mq').value = S.q; render(true); }, 180));
@@ -1129,7 +1129,7 @@ function renderMapFilters(){
     chip('🚌 셔틀', S.bus, () => { S.bus = !S.bus; update(); }, { cls:'bus' }),
     chip(isMob() ? '★ 저장' : '★ 즐겨찾기', S.fav, () => { S.fav = !S.fav; update(); }),
     chip('🏖 방학·돌봄', S.vac, () => { S.vac = !S.vac; update(); }), ...(S.vac ? [chip('ℹ️ 무료·지원 안내', false, () => openAid())] : []),
-    chip('🛡 보호구역', zoneOn, () => { zoneOn = !zoneOn; store.set('zoneOn', zoneOn); if (zoneOn) toast('어린이보호구역을 보여드려요. 경찰청에 지정 구역 정보가 있는 곳은 그 모양으로, 없는 곳은 시설 기준 반경 300m 원(어림)으로 표시해요', 4500); drawZones(); renderMapFilters(); }, { cls:'zone' }), sep(),
+    chip('🛡 보호구역', zoneOn, () => { zoneOn = !zoneOn; store.set('zoneOn', zoneOn); if (zoneOn) toast('어린이보호구역을 표시했어요. 지정 구역이 없는 곳은 반경 300m 원으로 어림했어요', 4500); drawZones(); renderMapFilters(); }, { cls:'zone' }), sep(),
     dropChip('구분', S.types.concat(S.libs.map(t => t + ' 도서관')), () => mapPop('types')),
     dropChip('학년', S.grades.map(g => GL[g] || g), () => mapPop('grades')),
     dropChip('과목', S.subjects, () => mapPop('subjects'))];
@@ -1168,8 +1168,8 @@ function filtered(){
 }
 const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : (S.scope === 'gu' ? (a.dong ? `<span class="dist">${esc(a.dong)}</span>` : '') : `<span class="dist">${esc(a.gu)}${a.dong ? ' ' + esc(a.dong) : ''}</span>`);
 const okBadge = a => a.place ? `<span class="badge b-kind" style="--k:${KIND_HEX[a.kind]}">${esc(plLabel(a))}</span>` : a.kakao ? '<span class="badge b-ok" role="button" tabindex="0" data-tip="✓ 운영 확인: 교육청에 개원으로 등록돼 있고, 카카오맵에도 같은 위치·이름의 장소가 있어요." title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
-  : a.checked ? '<span class="badge b-warn" role="button" tabindex="0" data-tip="확인 필요: 교육청에는 개원으로 등록돼 있지만 카카오맵에서 같은 장소를 찾지 못했어요. 문제가 있다는 뜻은 아니고, 이름·위치가 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요." title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요 ⓘ</span>'
-  : '<span class="badge b-pend" role="button" tabindex="0" data-tip="확인 전: 카카오맵과 대조하는 작업이 아직 끝나지 않은 곳이에요." title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
+  : a.checked ? '<span class="badge b-warn" role="button" tabindex="0" data-tip="확인 필요: 교육청에는 개원으로 등록돼 있지만 카카오맵에서 같은 장소를 찾지 못했어요. 이름·위치가 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요." title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했어요">확인 필요 ⓘ</span>'
+  : '<span class="badge b-pend" role="button" tabindex="0" data-tip="확인 전: 카카오맵과 대조하는 작업이 아직 끝나지 않은 곳이에요." title="카카오맵 대조가 아직 끝나지 않았어요">확인 전</span>';
 
 /* ---------- render ---------- */
 // 학원과 도서관·스터디카페 등이 섞여 있으면 나눠 보여 준다(구 선택의 숫자는 학원만)
@@ -1187,9 +1187,9 @@ function render(reset, refit){
   renderActive();
   const list = $('#list');
   const wide = S.q.trim() && S.scope !== 'all';
-  const hint = wide ? `<div class="hint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았습니다. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
+  const hint = wide ? `<div class="hint">「${esc(S.q.trim())}」 검색은 ${esc(scopeLabel())} 안에서만 찾았어요. <button type="button" class="linkbtn" data-scope="all">서울 전체에서 찾기</button></div>` : '';
   if (!current.length){
-    list.innerHTML = `<div class="empty">조건에 맞는 학원이 없습니다.${wide ? `<br><br><button type="button" class="btn primary" data-scope="all">서울 전체에서 「${esc(S.q.trim())}」 찾기</button>` : '<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.'}${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나옵니다.' : ''}${S.school ? '<br><br>내신 대비 학교는 이용자가 입력한 학원만 나옵니다.' : ''}</div>`;
+    list.innerHTML = `<div class="empty">조건에 맞는 학원이 없어요.${wide ? `<br><br><button type="button" class="btn primary" data-scope="all">서울 전체에서 「${esc(S.q.trim())}」 찾기</button>` : '<br>과목·학년 조건을 줄이거나 「학년 정보 없는 곳도 보기」를 켜 보세요.'}${S.bus ? '<br><br>셔틀 정보는 이용자가 입력한 학원만 나와요.' : ''}${S.school ? '<br><br>내신 대비 학교는 이용자가 입력한 학원만 나와요.' : ''}</div>`;
     $('#moreBtn').hidden = true;
   } else {
     list.innerHTML = rpBar() + hint + `<div class="cards">${current.slice(0, shown).map(cardHTML).join('')}</div>`;
@@ -1405,7 +1405,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('[data-id]')?.dataset.id; const a = byId.get(id); const act = b.dataset.act;
   if (act === 'fav'){ favs.has(id) ? favs.delete(id) : favs.add(id); store.set('favs', [...favs]); favSync(a ? [a] : []); document.querySelectorAll(`[data-act="fav"]`).forEach(x => { if (x.closest('[data-id]')?.dataset.id === id) x.setAttribute('aria-pressed', favs.has(id)); }); b.setAttribute('aria-pressed', favs.has(id)); if (S.fav) render(false); drawMarkers(); }
-  else if (act === 'copy'){ const v = b.dataset.v; const p = navigator.clipboard?.writeText(v); p ? p.then(() => toast('복사했습니다'), () => toast(v)) : toast(v); }
+  else if (act === 'copy'){ const v = b.dataset.v; const p = navigator.clipboard?.writeText(v); p ? p.then(() => toast('복사했어요'), () => toast(v)) : toast(v); }
   else if (act === 'edit') openEdit(a);
   else if (act === 'reviews') openReviews(a);
   else if (act === 'history') openHistory(a);
@@ -1445,7 +1445,7 @@ function applyKid(k){
   if (k.grade) S.grades = [k.grade];
   const base = k.home || k.school?.ll;
   if (base){ S.scope = 'pt'; S.pt = 'map'; S.mp = base.slice(); S.mpLabel = k.home ? `${k.name} 집` : k.school.name; S.r = Math.max(S.r || 1000, 1000); }
-  toast(`${k.name} 기준으로 보여드려요`);
+  toast(`${k.name} 기준으로 보여요`);
   refreshScope(); syncControls();
 }
 // 좌표 → "도로명 (지번)" 주소, 주소·장소 이름 → 후보 목록 (카카오맵 services, 키는 JS 키만 씀)
@@ -1509,7 +1509,7 @@ async function openKids(edit){
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
     <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button><button type="button" class="linkbtn" id="kRefund">💸 학원비 환불 계산</button></div>
-    <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b> 아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요.</p>
+    <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정이 보여요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b> 아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요.</p>
     <div id="kidList" style="display:flex;flex-direction:column;gap:10px">${kids.length ? kids.map(k => `<div class="kid-card" data-k="${esc(k.id)}" data-on="${on?.id === k.id}">
       <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? (k.homeAddr ? '집 ' + k.homeAddr : '집 위치 저장됨') : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
       <ol class="sched" data-sched="${esc(k.id)}"></ol>
@@ -1537,11 +1537,11 @@ async function openKids(edit){
   const fill = k => { editing = k; $('#kfTitle').textContent = k ? `${k.name} 수정` : '아이 추가'; $('#kfSave').textContent = k ? '저장' : '추가';
     $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; setHome(k?.home || null, k?.homeAddr || ''); $('#kfAddr').value = ''; $('#kfAddrRes').hidden = true; };
   fill(edit || null);
-  $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
-    navigator.geolocation.getCurrentPosition(p => setHome([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]), () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
+  $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않아요');
+    navigator.geolocation.getCurrentPosition(p => setHome([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]), () => toast('위치 권한이 없어 내 위치를 찾지 못했어요'), { enableHighAccuracy:true, timeout:10000 }); };
   $('#kfMap').onclick = async () => {
     await kSvc();
-    if (!window.kakao?.maps?.Map) return toast('지도를 불러오지 못해 직접 선택할 수 없습니다');
+    if (!window.kakao?.maps?.Map) return toast('지도를 불러오지 못해 직접 선택할 수 없어요');
     const sv = $('#kfSchool').value.trim(), sc = sv ? list.find(x => label(x) === sv) : null, c = map?.getCenter();
     const start = home || (sc ? [sc[4], sc[5]] : c ? [c.getLat(), c.getLng()] : [37.5666, 126.9784]);
     const r = await pickOnMap(start, '🚩 집 위치를 골라 주세요');
@@ -1556,7 +1556,7 @@ async function openKids(edit){
     hits = await searchAddr(q);
     if ($('#kfAddr').value.trim() !== q) return;
     box.innerHTML = hits.length ? hits.slice(0, 8).map((d, i) => `<button type="button" class="rt-hit" data-i="${i}"><b>${esc(d.name)}</b><span>${esc(d.sub)}</span></button>`).join('')
-      : `<p class="note">${window.kakao?.maps?.services ? '찾은 곳이 없습니다. 「노원구 동일로 1414」나 「상계동 1」처럼 구·동을 넣어 보세요.' : '지도가 준비되면 주소를 찾을 수 있습니다.'}</p>`;
+      : `<p class="note">${window.kakao?.maps?.services ? '찾은 곳이 없어요. 「노원구 동일로 1414」나 「상계동 1」처럼 구·동을 넣어 보세요.' : '지도가 준비되면 주소를 찾을 수 있어요.'}</p>`;
   };
   $('#kfAddrGo').onclick = findAddr;
   $('#kfAddr').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); findAddr(); } });
@@ -1572,7 +1572,7 @@ async function openKids(edit){
     if (act === 'apply'){ close(); applyKid(k); }
     else if (act === 'tt'){ close(); openTimetable(k); }
     else if (act === 'edit') fill(k);
-    else if (act === 'del' && confirm(`${k.name} 정보를 지울까요? 시간표도 함께 지워집니다.`)){ kids = kids.filter(x => x !== k); if (store.get('kidOn', '') === k.id) store.set('kidOn', ''); saveKids(); close(); openKids(); }
+    else if (act === 'del' && confirm(`${k.name} 정보를 지울까요? 시간표도 함께 지워져요.`)){ kids = kids.filter(x => x !== k); if (store.get('kidOn', '') === k.id) store.set('kidOn', ''); saveKids(); close(); openKids(); }
   });
   $('#kidForm').addEventListener('submit', e => {
     e.preventDefault();
@@ -1590,7 +1590,7 @@ function kidBoxHTML(a){
   if (a.place || !a.ll) return '';
   const k = kidOn();
   if (!kids.length) return `<button type="button" class="pl-wiki-empty" data-act="kids">👧 우리 아이를 등록하면 학교에서 걸어가는 시간과 시간표를 볼 수 있어요 <b>+ 등록</b></button>`;
-  return `<div class="kid-box">${k?.school ? `<div id="kidWalk">🏫 ${esc(k.school.name)}에서 · <span class="note">계산 중…</span></div>` : k ? `<div class="note">${esc(k.name)}의 학교를 등록하면 걸어가는 시간을 보여드려요</div>` : `<div class="note">우리 아이 기준을 고르면 학교에서 걸어가는 시간을 보여드려요</div>`}
+  return `<div class="kid-box">${k?.school ? `<div id="kidWalk">🏫 ${esc(k.school.name)}에서 · <span class="note">계산 중…</span></div>` : k ? `<div class="note">${esc(k.name)}의 학교를 등록하면 걸어가는 시간이 보여요</div>` : `<div class="note">우리 아이 기준을 고르면 학교에서 걸어가는 시간이 보여요</div>`}
     <div class="kb-btns">${k?.school ? '<button type="button" class="linkbtn" data-act="kid-route">↗ 학교에서 길찾기</button>' : ''}<button type="button" class="linkbtn" data-act="tt-add">📅 시간표에 넣기</button><button type="button" class="linkbtn" data-act="kids">👧 우리 아이</button></div></div>`;
 }
 let SAFE = null;   // 어린이보호구역 [위도, 경도, 이름, 종류, CCTV] — data/safety.json 이 있을 때만
@@ -1856,7 +1856,7 @@ function curGu(){
 async function openQna(gu){
   if (!meta) return;
   gu = gu && meta.gus[gu] ? gu : curGu();
-  if (!sbOn()){ modal(`<div class="modal"><h2>💬 우리 동네 질문</h2><p style="margin:0">동네 질문은 공개 지도 사이트에서 보고 쓸 수 있습니다.</p><div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`); return; }
+  if (!sbOn()){ modal(`<div class="modal"><h2>💬 우리 동네 질문</h2><p style="margin:0">동네 질문은 공개 지도 사이트에서 보고 쓸 수 있어요.</p><div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`); return; }
   const dongs = Object.keys(meta.gus[gu]?.dongs || {});
   modal(`<div class="modal wide"><h2>💬 우리 동네 질문</h2>
     <div class="row2"><label for="qaGu">구<select id="qaGu">${Object.keys(meta.gus).sort().map(g => `<option ${g === gu ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
@@ -1873,7 +1873,7 @@ async function openQna(gu){
   const load = async () => {
     const g = $('#qaGu').value, d = $('#qaDong').value;
     try { rows = await sb(`qna?gu=eq.${encodeURIComponent(g)}&order=id.desc&limit=300&select=id,gu,dong,parent_id,nickname,body,created_at`); }
-    catch (ex){ $('#qaList').innerHTML = `<p class="note">${/qna|relation|schema/.test(ex.message) ? '동네 질문 기능을 준비 중이에요(관리자가 DB 설정을 하면 열려요).' : '불러오지 못했어요. (' + esc(ex.message) + ')'}</p>`; return; }
+    catch (ex){ $('#qaList').innerHTML = `<p class="note">${/qna|relation|schema/.test(ex.message) ? '동네 질문은 아직 준비 중이에요.' : '불러오지 못했어요. (' + esc(ex.message) + ')'}</p>`; return; }
     const mine = qaTokens(), done = store.get('qaReported', []);
     const who = r => `<div class="who"><b>${esc(r.nickname)}</b>${r.dong ? `<span>${esc(r.dong)}</span>` : ''}<span>${fmtDT(r.created_at)}</span><span class="r">${mine[r.id] ? `<button type="button" class="linkbtn" data-qdel="${r.id}">삭제</button>` : done.includes(String(r.id)) ? '' : `<button type="button" class="linkbtn" data-qrep="${r.id}">신고</button>`}</span></div>`;
     const qs = rows.filter(r => !r.parent_id && (!d || r.dong === d)).slice(0, 60);
@@ -1891,7 +1891,7 @@ async function openQna(gu){
     const [row] = await sb('qna?select=id', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ gu:$('#qaGu').value, dong:$('#qaDong').value, parent_id:parent || null, nickname:nick, body, edit_token:token }) });
     if (row){ const t = qaTokens(); t[row.id] = token; store.set('qaTokens', t); }
   };
-  const fail = ex => /닉네임|2자/.test(ex.message) ? ex.message : /qna|relation|schema/.test(ex.message) ? '동네 질문 기능을 준비 중이에요(관리자가 DB 설정을 하면 열려요).' : errText(ex);
+  const fail = ex => /닉네임|2자/.test(ex.message) ? ex.message : /qna|relation|schema/.test(ex.message) ? '동네 질문은 아직 준비 중이에요.' : errText(ex);
   $('#qaGu').addEventListener('change', () => { const g = $('#qaGu').value; $('#qaDong').innerHTML = '<option value="">전체</option>' + Object.keys(meta.gus[g]?.dongs || {}).map(x => `<option>${esc(x)}</option>`).join(''); load(); });
   $('#qaDong').addEventListener('change', load);
   $('#qaForm').addEventListener('submit', async e => {
@@ -1908,10 +1908,10 @@ async function openQna(gu){
   });
   $('#qaList').addEventListener('click', async e => {
     const del = e.target.closest('[data-qdel]'), rep = e.target.closest('[data-qrep]');
-    if (del){ if (!confirm('이 글을 지울까요? 답글도 함께 지워집니다.')) return;
+    if (del){ if (!confirm('이 글을 지울까요? 답글도 함께 지워져요.')) return;
       const t = qaTokens();
       try { await sb('rpc/delete_qna', { method:'POST', body:JSON.stringify({ qna_id:Number(del.dataset.qdel), token:t[del.dataset.qdel] }) }); delete t[del.dataset.qdel]; store.set('qaTokens', t); toast('지웠어요'); load(); } catch (ex){ toast(ex.message); } }
-    if (rep){ if (!confirm('이 글을 신고할까요? 학원 홍보·비방·개인정보가 있으면 신고해 주세요. 신고가 3번 쌓이면 숨겨집니다.')) return;
+    if (rep){ if (!confirm('이 글을 신고할까요? 학원 홍보·비방·개인정보가 있으면 신고해 주세요. 신고가 3번 쌓이면 숨겨져요.')) return;
       try { await sb('rpc/report_qna', { method:'POST', body:JSON.stringify({ qna_id:Number(rep.dataset.qrep) }) }); store.set('qaReported', [...store.get('qaReported', []), rep.dataset.qrep]); rep.remove(); toast('신고했어요'); } catch { toast('신고하지 못했어요'); } }
   });
   load();
@@ -1927,7 +1927,7 @@ const AID = [
 ];
 function openAbout(){
   modal(`<div class="modal"><h2>ℹ️ 아이안심맵 안내</h2>
-    <p style="margin:0"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아닙니다.</p>
+    <p style="margin:0"><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스예요.</b> 정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니에요.</p>
     <ul class="rf-lines">
       <li>학원·교습소: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청)</li>
       <li>학교·학사일정: NEIS 「학교기본정보」「학사일정」</li>
@@ -1944,7 +1944,7 @@ function openAbout(){
 function openAid(){
   modal(`<div class="modal"><h2>ℹ️ 무료·지원 교육과 돌봄</h2>
     <div class="aid">${AID.map(([t, d, u]) => `<a class="ai" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>
-    <p class="note" style="margin:0">아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요. 지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)을 함께 보여드려요.</p>
+    <p class="note" style="margin:0">아이안심맵은 공공기관의 공식 서비스가 아닌 민간 서비스예요. 지원 대상·금액·신청 기간은 바뀔 수 있으니 각 공식 사이트에서 확인해 주세요. 지도의 「🏖 방학·돌봄」을 켜면 돌봄센터·청소년시설·도서관과 방학 특강·점심을 주는 학원(이용자 위키)도 함께 보여요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
 }
 /* ---------- 환불 계산기 (학원법 시행령 제18조 [별표 4] 교습비등 반환기준) ---------- */
@@ -1994,7 +1994,7 @@ function calcRefund(o){
 function openRefund(a){
   const today = ymd(new Date()), fee = a ? feeRange(a) : null;
   const close = modal(`<div class="modal"><h2>💸 학원비 환불 계산</h2>
-    <p class="note" style="margin:0">${a ? `<b>${esc(a.name)}</b> · ` : ''}학원법 시행령 「교습비등 반환기준」(별표 4)으로 계산한 <b>예상 금액</b>이에요. 학원·교습소·개인과외 모두 같은 기준입니다.</p>
+    <p class="note" style="margin:0">${a ? `<b>${esc(a.name)}</b> · ` : ''}학원법 시행령 「교습비등 반환기준」(별표 4)으로 계산한 <b>예상 금액</b>이에요. 학원·교습소·개인과외 모두 같은 기준이에요.</p>
     <form id="rfForm" class="fgroup" style="gap:10px">
       <div class="fgroup"><span class="flabel">그만두는 이유</span><div class="chips" id="rfWhy"><button type="button" class="chip" data-v="me" aria-pressed="true">내 사정으로 그만둠</button><button type="button" class="chip" data-v="academy" aria-pressed="false">학원 사정(폐원·휴원·교습 정지)</button></div></div>
       <div class="row2"><label for="rfPaid">낸 교습비(원)<input type="number" id="rfPaid" inputmode="numeric" min="0" step="1000" placeholder="${fee ? `예: ${fee.max}` : '예: 300000'}" value="${a && +(notes.get(a.id)?.extra?.fee) > 0 ? +notes.get(a.id).extra.fee : ''}"></label>
@@ -2022,7 +2022,7 @@ function openRefund(a){
   let msgNow = '', htmlNow = '';
   const show = h => { if (h !== htmlNow){ htmlNow = h; $('#rfOut').innerHTML = h; } };   // 같은 결과면 다시 그리지 않음(복사 버튼 누르는 중 사라지지 않게)
   $('#rfOut').addEventListener('click', e => { if (!e.target.closest('#rfCopy')) return;
-    const p = navigator.clipboard?.writeText(msgNow); p ? p.then(() => toast('복사했습니다'), () => toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요')) : toast('글을 길게 눌러 복사해 주세요'); });
+    const p = navigator.clipboard?.writeText(msgNow); p ? p.then(() => toast('복사했어요'), () => toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요')) : toast('글을 길게 눌러 복사해 주세요'); });
   function run(){
     const o = { why:val('rfWhy'), by:val('rfBy'), paid:$('#rfPaid').value, months:$('#rfMonths').value, perMonth:$('#rfPer').value, done:$('#rfDone').value, start:$('#rfStart').value, quit:$('#rfQuit').value };
     const filled = +o.paid > 0 && (o.by === 'count' ? o.perMonth !== '' && o.done !== '' : o.start && o.quit);
@@ -2097,7 +2097,7 @@ async function openCompare(){
     ${row('등록', a => a.reg ? esc(a.reg.slice(0, 4)) + '년' : dash)}
     ${row('전화', a => a.tel ? `<a class="tel" href="tel:${esc(a.tel.replace(/[^0-9+]/g, ''))}">${esc(a.tel)}</a>` : dash)}
     </tbody></table></div>
-    <p class="note" style="margin:0">수강료는 서울시교육청에 신고된 과정별 월 금액입니다. 시간당 금액은 이용자가 적은 수업 시간(한 달 4.3주)으로 계산한 대략값이에요. 굵은 글씨는 가장 싸거나 가깝거나 별점이 높은 곳입니다.</p>
+    <p class="note" style="margin:0">수강료는 서울시교육청에 신고된 과정별 월 금액이에요. 시간당 금액은 이용자가 적은 수업 시간(한 달 4.3주)으로 계산한 대략값이에요. 굵은 글씨는 가장 싸거나 가깝거나 별점이 높은 곳이에요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" id="cmpShare">🔗 비교 공유</button><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
   document.querySelectorAll('[data-cmp-rm]').forEach(b => b.addEventListener('click', () => { cmp = cmp.filter(x => x.id !== b.dataset.cmpRm); saveCmp(); $('#mbg')?.click(); if (cmp.length) openCompare(); }));
   $('#cmpShare').addEventListener('click', () => shareLink(`${SHARE_URL}?cmp=${L.map(a => encodeURIComponent(a.id)).join(',')}&g=${L.map(a => encodeURIComponent(a.gu)).join(',')}`, '학원 비교 · ' + L.map(a => a.name).join(' / ')));
@@ -2170,7 +2170,7 @@ function clearRoute(){ endPick(); removePin(); for (const o of rtObjs) o.setMap(
 const FLAG_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48"><ellipse cx="7" cy="46" rx="5" ry="2" fill="rgba(0,0,0,.25)"/><rect x="5" y="3" width="3.5" height="43" rx="1.5" fill="#3b3b3b"/><path d="M8.5 4 L37 12 L8.5 21 Z" fill="#e5483d" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>');
 const PIN_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="56" viewBox="0 0 44 56"><path d="M22 54S3 37 3 23a19 19 0 0 1 38 0c0 14-19 31-19 31z" fill="#2f6fd6" stroke="#fff" stroke-width="3"/><text x="22" y="28" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="800" fill="#fff">출발</text></svg>');
 function startPick(){
-  if (!map || !rt) return toast('지도가 준비되면 고를 수 있습니다');
+  if (!map || !rt) return toast('지도가 준비되면 고를 수 있어요');
   if (rt.picking) return endPick(true);
   if (isMob() && S.view === 'map') setSnap('peek');
   rt.picking = true; document.body.classList.add('picking'); $('#rtPick')?.setAttribute('aria-pressed', 'true');
@@ -2244,10 +2244,10 @@ function routePanel(a){
     <div class="rt-out" id="rtOut"><p class="note">출발지를 검색하거나 내 위치를 눌러 주세요.</p></div>`;
   $('#rtClose').onclick = () => { const b = rt?.a; clearRoute(); b ? showPlace(b) : closePin(); };
   $('#rtMe').onclick = () => {
-    if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
+    if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않아요');
     $('#rtOut').innerHTML = '<p class="note">내 위치를 찾는 중…</p>';
     navigator.geolocation.getCurrentPosition(pos => { me = [pos.coords.latitude, pos.coords.longitude]; setFrom('내 위치', me); },
-      () => { toast('위치 권한이 없어 내 위치를 찾지 못했습니다'); $('#rtOut').innerHTML = '<p class="note">출발지를 검색해 주세요.</p>'; }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+      () => { toast('위치 권한이 없어 내 위치를 찾지 못했어요'); $('#rtOut').innerHTML = '<p class="note">출발지를 검색해 주세요.</p>'; }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   };
   $('#rtPick').onclick = startPick;
   $('#rtQuick').onclick = e => { const b = e.target.closest('[data-from]'); if (b) setFrom(b.dataset.from, meta.presets[b.dataset.from]); };
@@ -2262,12 +2262,12 @@ function searchFrom(q, pickFirst){
   const box = $('#rtRes'); if (!box) return;
   if (q.length < 2){ box.hidden = true; return; }
   const S2 = window.kakao?.maps?.services;
-  if (!S2){ box.hidden = false; box.innerHTML = '<p class="note">지도가 준비되면 검색할 수 있습니다.</p>'; return; }
+  if (!S2){ box.hidden = false; box.innerHTML = '<p class="note">지도가 준비되면 검색할 수 있어요.</p>'; return; }
   const show = list => {
     if (!rt || $('#rtFrom').value.trim() !== q) return;
     if (pickFirst && list.length){ return setFrom(list[0].name, list[0].ll); }
     box.hidden = false;
-    box.innerHTML = list.length ? list.slice(0, 8).map((d, i) => `<button type="button" class="rt-hit" data-i="${i}"><b>${esc(d.name)}</b><span>${esc(d.addr)}</span></button>`).join('') : '<p class="note">찾은 곳이 없습니다. 역 이름이나 도로명 주소로 검색해 보세요.</p>';
+    box.innerHTML = list.length ? list.slice(0, 8).map((d, i) => `<button type="button" class="rt-hit" data-i="${i}"><b>${esc(d.name)}</b><span>${esc(d.addr)}</span></button>`).join('') : '<p class="note">찾은 곳이 없어요. 역 이름이나 도로명 주소로 검색해 보세요.</p>';
     box.onclick = e => { const b = e.target.closest('.rt-hit'); if (b){ const d = list[+b.dataset.i]; setFrom(d.name, d.ll); } };
   };
   const ll = rt.a.ll;
@@ -2334,7 +2334,7 @@ function showMode(){
   const k = rt.mode, v = rt.res[k];
   if (!v){ out.innerHTML = '<div class="loading">경로를 찾는 중</div>'; return; }
   if (v.err){
-    out.innerHTML = `<p class="note">${v.err === 'nokey' ? '대중교통 경로는 준비 중입니다. 자동차·도보 경로를 이용해 주세요.' : v.err === 'near' ? '출발지와 도착지가 가까워 대중교통 경로가 없습니다. 도보 경로를 확인해 보세요.' : v.err === 'quota' ? '오늘 대중교통 검색 한도를 모두 써서 지금은 찾을 수 없습니다. 내일 다시 시도하거나 자동차·도보 경로를 이용해 주세요.' : '경로를 찾지 못했습니다. 출발지를 바꾸거나 잠시 뒤 다시 시도해 주세요.' + (v.msg ? ` <small>(${esc(String(v.msg))})</small>` : '')}</p>`;
+    out.innerHTML = `<p class="note">${v.err === 'nokey' ? '대중교통 경로는 준비 중이에요. 자동차·도보 경로를 이용해 주세요.' : v.err === 'near' ? '출발지와 도착지가 가까워 대중교통 경로가 없어요. 도보 경로를 확인해 보세요.' : v.err === 'quota' ? '오늘 대중교통 검색 한도를 모두 써서 지금은 찾을 수 없어요. 내일 다시 시도하거나 자동차·도보 경로를 이용해 주세요.' : '경로를 찾지 못했어요. 출발지를 바꾸거나 잠시 뒤 다시 시도해 주세요.' + (v.msg ? ` <small>(${esc(String(v.msg))})</small>` : '')}</p>`;
     drawRoute(null); return;
   }
   if (k === 'traffic'){
@@ -2508,7 +2508,7 @@ function modal(html, onClose){
   $('#mbg').addEventListener('click', e => { if ((e.target.id === 'mbg' && downOut) || e.target.closest('[data-close]')) close(); downOut = false; });
   return close;
 }
-const errText = err => /잠시 뒤/.test(err?.message || '') ? '같은 학원에 너무 자주 저장했습니다. 1분 뒤 다시 시도해 주세요.' : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. (' + (err?.message || err) + ')';
+const errText = err => /잠시 뒤/.test(err?.message || '') ? '같은 학원에 너무 자주 저장했어요. 1분 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요. (' + (err?.message || err) + ')';
 const hasPrice = a => ['스터디카페', '독서실'].includes(a?.kind);   // 이용요금·영업시간을 받는 곳
 function fieldsHTML(n, a){
   return `${hasPrice(a) ? `<label for="fPrice">이용요금<input type="text" id="fPrice" maxlength="200" placeholder="예: 2시간 3,000원 · 4주 정기권 120,000원" value="${esc(n.price||'')}"></label>
@@ -2524,7 +2524,7 @@ function fieldsHTML(n, a){
       <label for="fLtNote">레테 비용·시기·조건<input type="text" id="fLtNote" maxlength="80" placeholder="예: 2만 원, 매월 첫째 토요일, 현행 진도 이상" value="${esc((n.extra || {}).ltNote || '')}"></label>
       <div class="row2"><label for="fSize">반 정원<input type="text" id="fSize" maxlength="30" placeholder="예: 8명 내외" value="${esc((n.extra || {}).size || '')}"></label>
         <label for="fCost">추가 비용<input type="text" id="fCost" maxlength="80" placeholder="예: 교재비 월 2만 원 별도" value="${esc((n.extra || {}).cost || '')}"></label></div>
-      <label for="fFee">실제 월 교습비(원, 교재비·차량비 빼고)<input type="number" id="fFee" inputmode="numeric" min="10000" max="5000000" step="1000" placeholder="${feeRange(a) ? `교육청 신고: 월 ${esc(fmtRange(feeRange(a)))}` : '예: 300000'}" value="${esc(String((n.extra || {}).fee || ''))}"><span class="note" style="font-weight:400">교육청에 신고된 금액과 비교해 드려요</span></label>
+      <label for="fFee">실제 월 교습비(원, 교재비·차량비 빼고)<input type="number" id="fFee" inputmode="numeric" min="10000" max="5000000" step="1000" placeholder="${feeRange(a) ? `교육청 신고: 월 ${esc(fmtRange(feeRange(a)))}` : '예: 300000'}" value="${esc(String((n.extra || {}).fee || ''))}"><span class="note" style="font-weight:400">교육청 신고 금액과 비교해 줘요</span></label>
       <div class="toggles"><label><input type="checkbox" id="fVac" ${(n.extra || {}).vac ? 'checked' : ''}> 방학 특강 있음</label><label><input type="checkbox" id="fLunch" ${(n.extra || {}).lunch ? 'checked' : ''}> 점심 제공</label></div>
     </fieldset></div>
     <label for="fSite">홈페이지·블로그 주소<input type="url" id="fSite" maxlength="300" placeholder="https://" value="${esc(n.website||'')}"></label>
@@ -2550,16 +2550,16 @@ function openEdit(a){
   const n = notes.get(a.id) || {};
   if (!sbOn() && !inClaude){
     modal(`<div class="modal"><h2>${esc(a.name)}</h2>
-      <p style="margin:0">셔틀·내신 대비 학교·홈페이지 정보는 함께 쓰는 공유 페이지에서 입력합니다. 공유 페이지를 열어 학원 이름을 검색한 뒤 입력해 주세요.</p>
+      <p style="margin:0">셔틀·내신 대비 학교·홈페이지 정보는 함께 쓰는 공유 페이지에서 입력해요. 공유 페이지를 열어 학원 이름을 검색한 뒤 입력해 주세요.</p>
       <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button><a class="btn primary" href="${SHARED_URL}" target="_blank" rel="noopener">공유 입력 페이지 열기</a></div></div>`);
     return;
   }
   const wiki = sbOn();
   const close = modal(`<form class="modal" id="mform">
     <h2>${esc(a.name)}</h2>
-    <p class="note" style="margin:0">${wiki ? '누구나 고칠 수 있는 위키입니다. 학원에 확인한 사실만 적어 주세요. 고친 내용은 이력에 남고 언제든 되돌릴 수 있습니다.' : '입력한 내용은 이 페이지를 여는 모든 사람에게 보입니다. 학원에 확인한 정보만 적어 주세요.'}</p>
+    <p class="note" style="margin:0">${wiki ? '누구나 고칠 수 있는 위키예요. 학원에 확인한 사실만 적어 주세요. 고친 내용은 이력에 남고 언제든 되돌릴 수 있어요.' : '입력한 내용은 이 페이지를 여는 모든 사람에게 보여요. 학원에 확인한 정보만 적어 주세요.'}</p>
     ${wiki && n.rev ? `<p class="note" style="margin:0">마지막 수정: ${esc(n.nickname || '')} · ${fmtDT(n.updatedAt)}${n.edits ? ` · 수정 ${n.edits}회` : ''} <button type="button" class="linkbtn" id="mHist">이력 보기</button></p>` : ''}
-    ${!wiki && !db ? '<p class="note" style="color:var(--danger);margin:0">공유 저장소에 연결되지 않아 저장할 수 없습니다. claude.ai에 로그인한 상태로 열어 주세요.</p>' : ''}
+    ${!wiki && !db ? '<p class="note" style="color:var(--danger);margin:0">공유 저장소에 연결되지 않아 저장할 수 없어요. claude.ai에 로그인한 상태로 열어 주세요.</p>' : ''}
     ${fieldsHTML(n, a)}
     ${wiki ? `<div class="row2"><label for="fNick">닉네임<input type="text" id="fNick" maxlength="20" required placeholder="예: 중계맘" value="${esc(nickGet())}"></label>
       <label for="fSum">무엇을 고쳤나요(선택)<input type="text" id="fSum" maxlength="100" placeholder="예: 셔틀 지역 추가"></label></div>
@@ -2581,18 +2581,18 @@ function openEdit(a){
         const nick = $('#fNick').value.trim(); if (!nick){ throw new Error('닉네임을 적어 주세요'); }
         store.set('nick', nick);
         const same = ['price','hours','lesson','shuttle','shuttleAreas','website','specialty','schools','memo'].every(k => (f[k] || '') === (n[k] || '')) && canonX(f.extra) === canonX(n.extra);
-        if (same){ close(); toast('바뀐 내용이 없습니다'); return; }
+        if (same){ close(); toast('바뀐 내용이 없어요'); return; }
         const [row] = await sb('wiki_edits', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify(toRow(a.id, f, nick, $('#fSum').value.trim())) });
         notes.set(a.id, fromRow({ ...row, edits:(n.edits || 0) + 1 }));
       } else {
         const body = { name:a.name, gu:a.gu, dong:a.dong, ...f, updatedAt:new Date().toISOString() };
         await db.collection('notes').doc(a.id).set(body); notes.set(a.id, body);
       }
-      close(); render(false); toast('저장했습니다');
+      close(); render(false); toast('저장했어요');
       if ($('#pinSheet .pl')?.dataset.id === a.id) showPlace(a);   // 열려 있는 장소 패널도 새 정보로 다시 그린다
     } catch (ex){
       err.hidden = false;
-      err.textContent = ex.message === '닉네임을 적어 주세요' ? ex.message : /denied|grant|writer/.test(ex?.code || '') ? '이 링크로는 저장 권한이 없습니다. 페이지 주인에게 권한을 요청하세요.' : errText(ex);
+      err.textContent = ex.message === '닉네임을 적어 주세요' ? ex.message : /denied|grant|writer/.test(ex?.code || '') ? '이 링크로는 저장 권한이 없어요. 페이지 주인에게 권한을 요청하세요.' : errText(ex);
       $('#mSave').disabled = false;
     }
   });
@@ -2606,8 +2606,8 @@ async function openHistory(a){
   $('#hEdit').onclick = () => { close(); openEdit(a); };
   let rows;
   try { rows = await sb(`wiki_edits?academy_id=eq.${encodeURIComponent(a.id)}&order=id.desc&limit=50`); }
-  catch (ex){ $('#hList').innerHTML = `<p class="note">이력을 불러오지 못했습니다. (${esc(ex.message)})</p>`; return; }
-  if (!rows.length){ $('#hList').innerHTML = '<p class="note">아직 입력된 정보가 없습니다.</p>'; return; }
+  catch (ex){ $('#hList').innerHTML = `<p class="note">이력을 불러오지 못했어요. (${esc(ex.message)})</p>`; return; }
+  if (!rows.length){ $('#hList').innerHTML = '<p class="note">아직 입력된 정보가 없어요.</p>'; return; }
   $('#hList').innerHTML = rows.map((r, i) => {
     const prev = rows[i + 1];
     const lines = FIELD_LABEL.map(([k, l, f]) => { const v = f ? f(r[k]) : r[k]; const changed = !prev || (f ? f(prev[k]) : prev[k] || '') !== (f ? f(r[k]) : r[k] || ''); return v || (prev && changed) ? `<div${changed ? '' : ' class="note"'}><b>${l}</b> ${esc(v) || '<span class="note">(비움)</span>'}</div>` : ''; }).join('');
@@ -2615,12 +2615,12 @@ async function openHistory(a){
   }).join('');
   $('#hList').addEventListener('click', async e => {
     const b = e.target.closest('[data-rev]'); if (!b) return;
-    let nick = nickGet() || prompt('닉네임을 적어 주세요 (이력에 남습니다)', '');
+    let nick = nickGet() || prompt('닉네임을 적어 주세요 (이력에 남아요)', '');
     if (!nick || !nick.trim()) return; nick = nick.trim().slice(0, 20); store.set('nick', nick);
     const r = rows.find(x => String(x.id) === b.dataset.rev);
     try {
       const [row] = await sb('wiki_edits', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ ...toRow(a.id, fromRow(r), nick, `되돌림 #${r.id}`) }) });
-      notes.set(a.id, fromRow({ ...row, edits:rows.length + 1 })); close(); render(false); toast(`#${r.id} 판으로 되돌렸습니다`);
+      notes.set(a.id, fromRow({ ...row, edits:rows.length + 1 })); close(); render(false); toast(`#${r.id} 판으로 되돌렸어요`);
     } catch (ex){ toast(errText(ex)); }
   });
 }
@@ -2646,7 +2646,7 @@ const newToken = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-
 async function openReviews(a){
   if (!a) return;
   if (!sbOn()){
-    modal(`<div class="modal"><h2>${esc(a.name)} · 리뷰</h2><p style="margin:0">리뷰는 공개 지도 사이트에서 보고 쓸 수 있습니다.</p>
+    modal(`<div class="modal"><h2>${esc(a.name)} · 리뷰</h2><p style="margin:0">리뷰는 공개 지도 사이트에서 보고 쓸 수 있어요.</p>
       <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">공개 사이트 열기</a>` : ''}</div></div>`);
     return;
   }
@@ -2661,7 +2661,7 @@ async function openReviews(a){
         <label for="rvPeriod">수강 기간(선택)<input type="text" id="rvPeriod" maxlength="30" placeholder="예: 2024.03~현재"></label></div>
       <div class="row2"><label for="rvNick">닉네임<input type="text" id="rvNick" maxlength="20" placeholder="예: 중계맘" value="${esc(nickGet())}"></label>
         <label for="rvGrade">아이 학년(선택)<select id="rvGrade">${GRADE_OPTS.map(g => `<option value="${esc(g)}">${g || '선택 안 함'}</option>`).join('')}</select></label></div>
-      <label for="rvBody">내용 <span class="note">(키워드를 골랐다면 선택)</span><textarea id="rvBody" rows="4" maxlength="1000" placeholder="수업 방식, 숙제량, 상담, 셔틀 등 직접 경험한 내용을 적어 주세요. 홍보·비방·개인정보는 신고되면 숨겨집니다."></textarea></label>
+      <label for="rvBody">내용 <span class="note">(키워드를 골랐다면 선택)</span><textarea id="rvBody" rows="4" maxlength="1000" placeholder="수업 방식, 숙제량, 상담, 셔틀 등 직접 경험한 내용을 적어 주세요. 홍보·비방·개인정보는 신고되면 숨겨져요."></textarea></label>
       <input class="hp" id="rvHp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="note" id="rvErr" style="color:var(--danger);margin:0" hidden></p>
       <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" id="rvCancel" hidden>수정 취소</button><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary" id="rvSave">리뷰 등록</button></div>
@@ -2688,29 +2688,29 @@ async function openReviews(a){
   const load = async () => {
     const q = `reviews?academy_id=eq.${encodeURIComponent(a.id)}&order=id.desc&limit=100&select=id,nickname,rating,grade,body,created_at`;
     try { rows = await sb(q + ',updated_at,tags,period,attended').catch(() => sb(q + ',updated_at')).catch(() => sb(q)); }
-    catch (ex){ $('#rvList').innerHTML = `<p class="note">리뷰를 불러오지 못했습니다. (${esc(ex.message)})</p>`; return; }
+    catch (ex){ $('#rvList').innerHTML = `<p class="note">리뷰를 불러오지 못했어요. (${esc(ex.message)})</p>`; return; }
     if (rows.length){ const st = rvStatsOf(rows); rstats.set(a.id, st);
       $('#rvSum').innerHTML = `<div class="rv-sum"><b>★ ${st.avg.toFixed(1)}</b><span class="note">리뷰 ${rows.length}개${st.att ? ` · 수강 경험 ${st.att}개` : ''}${st.raw !== st.avg ? ` · 단순 평균 ${st.raw.toFixed(1)}` : ''}</span></div>${tagsHTML(st, 6)}
         <p class="note" style="margin:0">별점은 수강 경험 리뷰를 더 무겁게, 하루에 몰린 리뷰와 아주 짧은 만점·최저점 리뷰는 가볍게 반영해요. 수강 경험은 작성자가 스스로 표시한 것이에요.</p>`; }
     else { rstats.delete(a.id); $('#rvSum').innerHTML = ''; }
     const mine = rvTokens();
-    $('#rvList').innerHTML = rows.length ? rows.map(r => `<div class="rv"><div class="who"><span class="st">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><b>${esc(r.nickname)}</b>${r.grade ? `<span>${esc(r.grade)}</span>` : ''}${r.attended ? `<span class="rv-att" title="작성자가 스스로 표시한 정보예요">✔ 수강 경험${r.period ? ' · ' + esc(r.period) : ''}</span>` : r.period ? `<span>${esc(r.period)}</span>` : ''}<span>${fmtDT(r.created_at)}${r.updated_at ? ' (수정됨)' : ''}</span>${mine[r.id] ? `<span class="rep"><button type="button" class="linkbtn" data-edit="${r.id}">수정</button> · <button type="button" class="linkbtn" data-del="${r.id}">삭제</button></span>` : `<button type="button" class="linkbtn rep" data-rep="${r.id}">광고·부적절 신고</button>`}</div>${(r.tags || []).length ? `<div class="rv-tags">${r.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${(r.body || '').trim() ? `<p>${esc(r.body)}</p>` : ''}</div>`).join('') : '<p class="note">아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요.</p>';
+    $('#rvList').innerHTML = rows.length ? rows.map(r => `<div class="rv"><div class="who"><span class="st">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><b>${esc(r.nickname)}</b>${r.grade ? `<span>${esc(r.grade)}</span>` : ''}${r.attended ? `<span class="rv-att" title="작성자가 스스로 표시한 정보예요">✔ 수강 경험${r.period ? ' · ' + esc(r.period) : ''}</span>` : r.period ? `<span>${esc(r.period)}</span>` : ''}<span>${fmtDT(r.created_at)}${r.updated_at ? ' (수정됨)' : ''}</span>${mine[r.id] ? `<span class="rep"><button type="button" class="linkbtn" data-edit="${r.id}">수정</button> · <button type="button" class="linkbtn" data-del="${r.id}">삭제</button></span>` : `<button type="button" class="linkbtn rep" data-rep="${r.id}">광고·부적절 신고</button>`}</div>${(r.tags || []).length ? `<div class="rv-tags">${r.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${(r.body || '').trim() ? `<p>${esc(r.body)}</p>` : ''}</div>`).join('') : '<p class="note">아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요.</p>';
   };
   $('#rvList').addEventListener('click', async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), rep = e.target.closest('[data-rep]');
     if (ed){ setEditing(rows.find(r => String(r.id) === ed.dataset.edit)); return; }
     if (del){
-      if (!confirm('내 리뷰를 삭제할까요? 되돌릴 수 없습니다.')) return;
+      if (!confirm('내 리뷰를 삭제할까요? 되돌릴 수 없어요.')) return;
       const t = rvTokens();
-      try { await sb('rpc/delete_review', { method:'POST', body:JSON.stringify({ review_id:Number(del.dataset.del), token:t[del.dataset.del] }) }); delete t[del.dataset.del]; store.set('rvTokens', t); if (editing && String(editing.id) === del.dataset.del) setEditing(null); toast('삭제했습니다'); await load(); render(false); }
-      catch (ex){ toast(/function|schema/.test(ex.message) ? '리뷰 삭제 기능이 아직 준비되지 않았습니다' : ex.message); }
+      try { await sb('rpc/delete_review', { method:'POST', body:JSON.stringify({ review_id:Number(del.dataset.del), token:t[del.dataset.del] }) }); delete t[del.dataset.del]; store.set('rvTokens', t); if (editing && String(editing.id) === del.dataset.del) setEditing(null); toast('삭제했어요'); await load(); render(false); }
+      catch (ex){ toast(/function|schema/.test(ex.message) ? '리뷰 삭제는 아직 준비 중이에요' : ex.message); }
       return;
     }
     if (!rep) return;
-    if (!confirm('이 리뷰를 신고할까요? 학원 홍보 글 같거나 비방·개인정보가 있으면 신고해 주세요. 신고가 3번 쌓이면 숨겨집니다.')) return;
-    const done = store.get('reported', []); if (done.includes(rep.dataset.rep)){ toast('이미 신고했습니다'); return; }
-    try { await sb('rpc/report_review', { method:'POST', body:JSON.stringify({ review_id:Number(rep.dataset.rep) }) }); store.set('reported', [...done, rep.dataset.rep]); toast('신고했습니다'); rep.remove(); }
-    catch { toast('신고하지 못했습니다'); }
+    if (!confirm('이 리뷰를 신고할까요? 학원 홍보 글 같거나 비방·개인정보가 있으면 신고해 주세요. 신고가 3번 쌓이면 숨겨져요.')) return;
+    const done = store.get('reported', []); if (done.includes(rep.dataset.rep)){ toast('이미 신고했어요'); return; }
+    try { await sb('rpc/report_review', { method:'POST', body:JSON.stringify({ review_id:Number(rep.dataset.rep) }) }); store.set('reported', [...done, rep.dataset.rep]); toast('신고했어요'); rep.remove(); }
+    catch { toast('신고하지 못했어요'); }
   });
   $('#rvForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -2728,7 +2728,7 @@ async function openReviews(a){
         const tk = rvTokens()[editing.id];
         try { await sb('rpc/update_review2', { method:'POST', body:JSON.stringify({ review_id:editing.id, token:tk, new_rating:rating, new_grade:grade, new_body:body, new_tags:tags, new_period:period, new_attended:attended }) }); }
         catch (ex){ if (!/function|schema cache/.test(ex.message)) throw ex; await sb('rpc/update_review', { method:'POST', body:JSON.stringify({ review_id:editing.id, token:tk, new_rating:rating, new_grade:grade, new_body:legacyBody }) }); }
-        toast('리뷰를 수정했습니다');
+        toast('리뷰를 수정했어요');
       } else {
         store.set('nick', nick);
         const token = newToken(), base = { academy_id:a.id, nickname:nick, rating, grade, body };
@@ -2741,10 +2741,10 @@ async function openReviews(a){
           catch (ex2){ if (!/edit_token|column/.test(ex2.message)) throw ex2; await sb('reviews', { method:'POST', body:JSON.stringify({ ...base, body:legacyBody }) }); }
         }
         if (row){ const t = rvTokens(); t[row.id] = token; store.set('rvTokens', t); }
-        toast('리뷰를 등록했습니다');
+        toast('리뷰를 등록했어요');
       }
       setEditing(null); await load(); render(false);
-    } catch (ex){ err.hidden = false; err.textContent = /function|schema cache/.test(ex.message) ? '리뷰 수정 기능이 아직 준비되지 않았습니다(관리자가 DB 설정 필요).' : /이 기기/.test(ex.message) ? ex.message : errText(ex); }
+    } catch (ex){ err.hidden = false; err.textContent = /function|schema cache/.test(ex.message) ? '리뷰 수정은 아직 준비 중이에요.' : /이 기기/.test(ex.message) ? ex.message : errText(ex); }
     $('#rvSave').disabled = false;
   });
   load();
@@ -2807,10 +2807,10 @@ function loadKakao(){
 async function mapRefresh(refit){
   if (!meta) return;
   if (!KAKAO_JS_KEY || typeof window.claude?.use === 'function'){
-    mapMessage(`<h3>지도는 공개 사이트에서 볼 수 있습니다</h3><p class="note">이 페이지(claude.ai)에서는 보안 정책상 카카오맵을 불러올 수 없습니다.${PUBLIC_URL ? '' : ' 각 학원 카드의 「카카오맵」 버튼으로 위치를 볼 수 있습니다.'}</p>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">지도 사이트 열기</a>` : ''}<button class="btn" type="button" onclick="document.getElementById('vList').click()">목록으로 보기</button>`);
+    mapMessage(`<h3>지도는 공개 사이트에서 볼 수 있어요</h3><p class="note">이 페이지(claude.ai)에서는 보안 정책상 카카오맵을 불러올 수 없어요.${PUBLIC_URL ? '' : ' 각 학원 카드의 「카카오맵」 버튼으로 위치를 볼 수 있어요.'}</p>${PUBLIC_URL ? `<a class="btn primary" href="${esc(PUBLIC_URL)}" target="_blank" rel="noopener">지도 사이트 열기</a>` : ''}<button class="btn" type="button" onclick="document.getElementById('vList').click()">목록으로 보기</button>`);
     return;
   }
-  try { await loadKakao(); } catch { mapMessage('<h3>카카오맵을 불러오지 못했습니다</h3><p class="note">카카오 개발자 콘솔에 이 사이트 도메인이 등록돼 있고, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.</p>'); return; }
+  try { await loadKakao(); } catch { mapMessage('<h3>카카오맵을 불러오지 못했어요</h3><p class="note">카카오 개발자 콘솔에 이 사이트 도메인이 등록돼 있고, 카카오맵 사용 설정이 켜져 있는지 확인해 주세요.</p>'); return; }
   mapMessage('');
   const K = kakao.maps;
   const base = basePoint();
@@ -2844,7 +2844,7 @@ async function mapRefresh(refit){
       if (pts.length > 1) map.setBounds(b, 40, 40, 40, 40); else { const c = pts[0]?.ll || meta.gus[S.gu]?.center || SEOUL; map.setLevel(6); map.setCenter(new K.LatLng(c[0], c[1])); }
     }
   }
-  if (current.length && !current.some(a => a.ll)) mapMessage('<h3>이 지역은 지도 준비 중입니다</h3><p class="note">학원 위치를 확인하는 중이라 아직 지도에 표시할 수 없습니다. 목록에서 먼저 확인해 주세요.</p><button class="btn" type="button" onclick="document.getElementById(\'vList\').click()">목록으로 보기</button>');
+  if (current.length && !current.some(a => a.ll)) mapMessage('<h3>이 지역은 지도 준비 중이에요</h3><p class="note">학원 위치를 확인하는 중이라 아직 지도에 표시할 수 없어요. 목록에서 먼저 확인해 주세요.</p><button class="btn" type="button" onclick="document.getElementById(\'vList\').click()">목록으로 보기</button>');
   drawMarkers();
 }
 function checkHere(){
@@ -2994,7 +2994,7 @@ function renderSheetList(){
   const ps = $('#pinSheet'); ps.hidden = false; if (!ps.dataset.snap) setSnap('peek');
   const okN = current.filter(a => a.kakao).length;
   $('#shC').innerHTML = `<header class="sh-h"><div><h3>${esc(scopeLabel())} · <b>${current.length.toLocaleString()}</b>곳</h3><span class="note">${cntBreak(true)}<span class="mob-only"> · 위로 올리면 목록</span></span></div>${current.some(a => !a.place) ? '<button type="button" class="btn rp-sh" data-rp>📊 리포트</button>' : ''}</header>` +
-    (current.length ? current.slice(0, sheetShown).map(sheetItemHTML).join('') + (current.length > sheetShown ? `<button type="button" class="btn sh-more" id="shMore">더 보기 · 남은 ${(current.length - sheetShown).toLocaleString()}곳</button>` : '') : '<p class="note">조건에 맞는 학원이 없습니다. 위쪽 필터를 줄여 보세요.</p>');
+    (current.length ? current.slice(0, sheetShown).map(sheetItemHTML).join('') + (current.length > sheetShown ? `<button type="button" class="btn sh-more" id="shMore">더 보기 · 남은 ${(current.length - sheetShown).toLocaleString()}곳</button>` : '') : '<p class="note">조건에 맞는 학원이 없어요. 위쪽 필터를 줄여 보세요.</p>');
   $('#shMore')?.addEventListener('click', () => { const y = $('#shC').scrollTop; sheetShown += 30; renderSheetList(); $('#shC').scrollTop = y; });
 }
 /* ---------- 로고 누르면 첫 화면: 창·길찾기·검색어·즐겨찾기 보기를 닫고 맨 위로(지역·조건은 그대로) ---------- */
@@ -3100,17 +3100,17 @@ function openRegion(){
   ps.addEventListener('pointerup', end); ps.addEventListener('pointercancel', end);
   addEventListener('resize', debounce(() => { if (meta && ((S.view === 'map') !== document.body.classList.contains('mv') || isMob() === document.body.classList.contains('pc'))) setView(S.view, true); }, 200));
   $('#myLoc').addEventListener('click', () => {
-    if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않습니다'); return; }
+    if (!navigator.geolocation){ toast('이 브라우저는 위치 찾기를 지원하지 않아요'); return; }
     navigator.geolocation.getCurrentPosition(pos => {
       me = [pos.coords.latitude, pos.coords.longitude];
       if (!map) return; const K = kakao.maps, ll = new K.LatLng(me[0], me[1]);
       if (meDot) meDot.setMap(null);
       const el = document.createElement('div'); el.className = 'me-dot';
       meDot = new K.CustomOverlay({ map, position:ll, content:el, zIndex:4 });
-      if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 검색 기준은 그대로 둡니다'); if (map.getLevel() > 4) map.setLevel(4); map.panTo(ll); return; }
+      if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 검색 기준은 그대로 둬요'); if (map.getLevel() > 4) map.setLevel(4); map.panTo(ll); return; }
       S.scope = 'pt'; S.pt = 'me'; refreshScope();   // 검색도 내 위치 주변으로(지도는 반경에 맞춰 이동)
       toast('내 위치 주변으로 찾아요');
-    }, () => toast('위치 권한이 없어 내 위치를 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+    }, () => toast('위치 권한이 없어 내 위치를 찾지 못했어요'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   });
 })();
 /* ---------- 동네 리포트: 지금 보는 범위의 학원가·과목·시간당 교습비 ---------- */
@@ -3185,7 +3185,7 @@ function fillSchools(sec, d){
       <div class="si-tabs" role="group" aria-label="학교급">${kinds.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === cur}" ${cnt(k) ? '' : 'disabled'}>${SI_LB[k]} ${cnt(k)}</button>`).join('')}</div>
       <ul class="si-list">${(all ? v : v.slice(0, 8)).map(row).join('')}</ul>
       ${v.length > 8 && !all ? `<button type="button" class="btn si-more">${v.length - 8}곳 더 보기</button>` : ''}
-      <p class="note" style="margin:0">학교알리미 ${esc(String(yr))}년 공시${pc ? ` · 서울 ${SI_LB[cur]} 학급당 학생 수 중간값 ${pc}명` : ''}. 순위가 아니에요. 학업성취도·진학 현황은 학교 이름을 눌러 학교알리미에서 보세요.</p>`;
+      <p class="note" style="margin:0">학교알리미 ${esc(String(yr))}년 공시${pc ? ` · 서울 ${SI_LB[cur]} 학급당 학생 수 중간값 ${pc}명` : ''}. 순위가 아니에요. 학업성취도는 학교 이름을 눌러 학교알리미에서 보세요.</p>`;
     sec.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.k; all = false; draw(); }));
     sec.querySelector('.si-more')?.addEventListener('click', () => { all = true; draw(); });
   };
@@ -3269,7 +3269,7 @@ function showPlace(a){
       ${a.place ? '' : '<h4 class="pl-grp">📌 등록 전에 확인하기</h4>'}
       ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
-      ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS·교습비 정보공개)</p>`}
+      ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있어요.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했어요. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았어요.'} 출처: 서울시교육청(NEIS·교습비 정보공개)</p>`}
       <button class="btn mob-only" type="button" data-act="card">목록에서 보기</button>
     </div>`;
   $('#pinClose').onclick = closePin;
@@ -3294,7 +3294,7 @@ async function bookApi(qs){
   BK.set(qs, p); p.catch(() => BK.delete(qs));
   return p;
 }
-const bookErr = e => ({ off:'책 찾기를 준비 중이에요. 관리자가 서버 함수를 켜면 바로 쓸 수 있어요.', quota:'오늘 조회 한도를 다 썼어요. 내일 다시 찾아 주세요.', slow_down:'너무 빨리 찾고 있어요. 1분 뒤 다시 시도해 주세요.' })[e?.message] || '정보를 가져오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+const bookErr = e => ({ off:'책 찾기는 아직 준비 중이에요.', quota:'오늘 조회 한도를 다 썼어요. 내일 다시 찾아 주세요.', slow_down:'너무 빨리 찾고 있어요. 1분 뒤 다시 시도해 주세요.' })[e?.message] || '정보를 가져오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 // 도서관 대출 예약은 각 도서관(또는 구·교육청 통합) 홈페이지에서 한다. 주소를 모르는 국공립은 검색으로 잇는다
 function libSite(a){
   const w = webUrl(a.info?.web);
@@ -3318,7 +3318,7 @@ function openBooks(lib, q0){
   const here = lib?.ll || basePoint() || kidOn()?.home || kidOn()?.school?.ll || (map ? [map.getCenter().getLat(), map.getCenter().getLng()] : null);
   modal(`<div class="modal wide bk"><h2>📚 책 찾기${lib ? ` · <span class="bk-lib">${esc(lib.name)}</span>` : ''}</h2>
     <form id="bkForm" class="bk-form" role="search"><input type="search" id="bkQ" maxlength="60" placeholder="책 제목이나 지은이 (예: 마당을 나온 암탉)" value="${esc(q0 || '')}" aria-label="책 제목이나 지은이" enterkeyhint="search"><button type="submit" class="btn primary">찾기</button></form>
-    <div id="bkOut" class="bk-out" aria-live="polite"><p class="note" style="margin:0">${lib ? '이 도서관에 그 책이 있는지, 빌릴 수 있는지 알려 드려요.' : '책을 고르면 서울에서 그 책이 있는 도서관을 가까운 순으로 보여 드려요.'}</p></div>
+    <div id="bkOut" class="bk-out" aria-live="polite"><p class="note" style="margin:0">${lib ? '이 도서관에 그 책이 있는지, 빌릴 수 있는지 알려 줘요.' : '책을 고르면 서울에서 그 책이 있는 도서관이 가까운 순으로 나와요.'}</p></div>
     <p class="note" style="margin:0">자료: 도서관 정보나루(국립중앙도서관). 대출 가능 여부는 전날 기준이라 실제와 다를 수 있어요. 정보나루에 참여하는 공공도서관만 나오고, 작은도서관은 빠질 수 있어요. 예약은 각 도서관 홈페이지에서 회원 로그인 후 할 수 있어요.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button></div></div>`);
   const out = $('#bkOut');
@@ -3481,7 +3481,7 @@ function openOwner(a){
     if (!t){   // 1) 이메일 로그인
       body().innerHTML = `${ownErr ? `<p class="note" style="color:var(--danger);margin:0">로그인 링크가 만료됐거나 올바르지 않아요(${esc(ownErr)}). 다시 받아 주세요.</p>` : ''}
         <p style="margin:0">학원 원장·관계자가 셔틀 노선, 실제 교습비, 시간표, 공지를 직접 올릴 수 있어요. 올린 정보는 <b>🏫 학원 제공</b>으로 표시돼요.</p>
-        <ol class="own-steps"><li>이메일로 받은 로그인 링크를 눌러요(이 브라우저에서).</li><li>인증 신청을 하면 운영자가 <b>교육청에 등록된 학원 전화${a.tel ? `(${esc(a.tel)})` : ''}</b>로 확인 연락을 드려요.</li><li>승인되면 학원 정보를 직접 고칠 수 있어요.</li></ol>
+        <ol class="own-steps"><li>이메일로 받은 로그인 링크를 눌러요(이 브라우저에서).</li><li>인증 신청을 하면 운영자가 <b>교육청에 등록된 학원 전화${a.tel ? `(${esc(a.tel)})` : ''}</b>로 확인 연락을 해요.</li><li>승인되면 학원 정보를 직접 고칠 수 있어요.</li></ol>
         <form id="ownMail" class="fgroup" style="gap:8px"><label for="ownEmail">이메일<input type="email" id="ownEmail" required autocomplete="email" placeholder="학원 대표 이메일" maxlength="120"></label>
         <p class="note" id="ownMsg" style="margin:0" hidden></p><div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">로그인 링크 받기</button></div></form>${foot('')}`;
       ownErr = '';
@@ -3501,7 +3501,7 @@ function openOwner(a){
     if (!s.email){ try { const u = await authApi('user', { headers:{ Authorization:'Bearer ' + t } }); s = { ...s, email:u.email }; ownSave(s); } catch {} }
     let claims;
     try { claims = await ownSb(`owner_claims?academy_id=eq.${encodeURIComponent(a.id)}&select=id,status,role,created_at`); }
-    catch (ex){ body().innerHTML = `<p class="note" style="margin:0">${/relation|schema cache|404/.test(ex.message) ? '학원 직접 등록 기능이 아직 준비되지 않았어요(관리자가 DB 설정 필요).' : esc(ex.message)}</p>${foot(s.email)}`; bindOut(); return; }
+    catch (ex){ body().innerHTML = `<p class="note" style="margin:0">${/relation|schema cache|404/.test(ex.message) ? '학원 직접 등록은 아직 준비 중이에요.' : esc(ex.message)}</p>${foot(s.email)}`; bindOut(); return; }
     const c = claims[0];
     if (!c){   // 2) 인증 신청
       body().innerHTML = `<form id="ownClaim" class="fgroup" style="gap:8px">
@@ -3606,7 +3606,7 @@ document.addEventListener('click', async e => {
     toast(next == null ? '제보를 취소했어요' : '알려 주셔서 고마워요');
   } catch (ex){
     apply(prev, prevMine);
-    toast(/function|schema cache|404/.test(ex.message) ? '셔틀 제보 기능이 아직 준비되지 않았어요(관리자가 DB 설정 필요)' : ex.message || '저장하지 못했어요');
+    toast(/function|schema cache|404/.test(ex.message) ? '셔틀 제보는 아직 준비 중이에요' : ex.message || '저장하지 못했어요');
   } finally { svBusy = false; }
 });
 /* ---------- 반별 교습비(서울시교육청 교습비 등 정보공개, data/fees/<구>.json) ---------- */
@@ -3818,7 +3818,7 @@ function civilNotice(){
   if (seen) return;
   const el = document.createElement('div'); el.className = 'civil-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'civilH');
   el.innerHTML = `<div class="cp-card"><div class="cp-logo" aria-hidden="true">🛡</div><h2 id="civilH">아이안심맵 안내</h2>
-    <p><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스입니다.</b><br>정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니에요.</p>
+    <p><b>아이안심맵은 공공데이터와 이용자 정보로 만든 민간 서비스예요.</b><br>정부·교육청·지자체·경찰 등 공공기관이 운영하는 공식 서비스가 아니에요.</p>
     <ul><li>학원·학교·학사일정·어린이보호구역은 공공데이터를 바탕으로 해요.</li><li>교습비·셔틀·리뷰 등은 이용자가 직접 입력한 정보라 실제와 다를 수 있어요.</li><li>환불 계산·규정 안내는 참고용이에요. 등록·결제 전에는 학원에, 법적 판단은 관할 교육지원청에 확인하세요.</li></ul>
     <button type="button" class="btn primary" id="civilOk">확인했어요</button></div>`;
   document.body.append(el);
@@ -3832,7 +3832,7 @@ function civilNotice(){
 }
 syncCmp();
 civilNotice();
-load().then(() => openLink().catch(() => {})).catch(err => { $('#list').innerHTML = `<div class="empty">데이터를 불러오지 못했습니다. 새로고침해 주세요. (${esc(err.message)})</div>`; });
+load().then(() => openLink().catch(() => {})).catch(err => { $('#list').innerHTML = `<div class="empty">데이터를 불러오지 못했어요. 새로고침해 주세요. (${esc(err.message)})</div>`; });
 connectNotes();
 })();
 </script>
