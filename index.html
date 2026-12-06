@@ -658,6 +658,13 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .badge.b-pub{background:#e7f1ff;color:#1c4f9c}
 .pk-pin{width:22px;height:22px;border-radius:6px;background:#1c64c8;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .pk-pin.on{background:#e8590c;transform:scale(1.15)}
+.pk-pin{cursor:pointer;padding:0}
+.pk-card{position:relative;margin-bottom:20px;width:min(270px,78vw);background:#fff;color:#1b1f24;border:1px solid #c9d6ea;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.22);padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal;text-align:left}
+.pk-card::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1px solid #c9d6ea;border-bottom:1px solid #c9d6ea;transform:translateX(-50%) rotate(45deg)}
+.pk-card h3{margin:0 22px 4px 0;font-size:14px}
+.pk-card .pk-x{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;color:#666}
+.pk-card .pk-i{margin:4px 0}
+.pk-card .bk-la{margin-top:6px}
 .pk-tag{background:rgba(255,255,255,.95);border:1px solid #1c64c8;color:#123e7c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
@@ -3228,7 +3235,7 @@ function telInput(el){   // 입력하면서 '-' 를 넣고, 커서는 숫자 기
   });
 }
 let OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice', 'parking'];
-const ownNoPark = ex => /parking/.test(ex?.message || '') && OWN_F.includes('parking') && (OWN_F = OWN_F.filter(f => f !== 'parking'), true);   // 011_owner_parking.sql 실행 전
+const ownNoPark = ex => /parking|permission|42501|42703/.test(ex?.message || '') && OWN_F.includes('parking') && (OWN_F = OWN_F.filter(f => f !== 'parking'), true);   // 011_owner_parking.sql 실행 전
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
 (function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
@@ -3452,21 +3459,50 @@ function pkToday(p){
   if (p.d && !p.d.includes(need) && !(k === 2 && p.d.includes('일요일'))) return `오늘은 운영 요일(${p.d}) 아님 · 현장 확인`;
   const h = p.h?.[k]; return h ? `오늘 ${h}` : '';
 }
-let pkObjs = [], pkFor = null;
-function clearPk(){ for (const o of pkObjs) o.setMap(null); pkObjs = []; pkFor = null; }
+let pkObjs = [], pkFor = null, pkCardO = null, pkPinOn = null;
+const pkWalk = d => Math.max(1, Math.round(d * 1.25 / 67));
+function pkCardClose(){ pkCardO?.setMap(null); pkCardO = null; pkPinOn?.classList.remove('on'); pkPinOn = null; }
+function clearPk(){ pkCardClose(); for (const o of pkObjs) o.setMap(null); pkObjs = []; pkFor = null; }
+function pkTags(l){ const s = l.std; return [s?.se || (l.live || /공영/.test(l.n) ? '공영' : ''), s?.ty || (/노상/.test(l.n) ? '노상' : ''), s?.f === '무료' ? '무료' : ''].filter(Boolean); }
+// 주차장 한 곳의 요금·시간·빈자리(목록 줄과 지도 카드에 같이 씀)
+function pkBody(l){
+  const s = l.std;
+  return s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}`
+    : `<div class="note">요금 정보 없음${l.live ? ` · 총 ${l.live.tot}면` : ''}${webUrl(l.url) ? ' · 「상세」에서 확인' : ''}</div>`;
+}
+function pkBtns(l, mapBtn){
+  return `<div class="bk-la">${mapBtn ? '<button type="button" class="bk-b" data-pkmap>지도</button>' : ''}${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}<a class="bk-b" href="https://map.kakao.com/link/to/${encodeURIComponent(l.n)},${l.ll[0]},${l.ll[1]}" target="_blank" rel="noopener">길안내 ↗</a>${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div>`;
+}
+// 지도에서 P 아이콘을 누르면 그 주차장 정보 카드
+function pkCard(l, pin){
+  const K = kakao.maps, same = pkPinOn === pin && pkCardO;
+  pkCardClose(); if (same) return;
+  const lv = liveTxt(l.live), el = document.createElement('div'); el.className = 'pk-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', l.n + ' 주차장 정보');
+  el.innerHTML = `<button type="button" class="pk-x" aria-label="닫기">×</button><h3>🅿️ ${esc(l.n)}</h3>
+    <div class="pk-h">${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${pkTags(l).map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}${l.d != null ? `<span class="note">학원에서 ${fmtDist(l.d)} · 걸어서 ${pkWalk(l.d)}분</span>` : ''}</div>
+    ${pkBody(l)}${l.a ? `<div class="note">${esc(l.a)}</div>` : ''}${pkBtns(l, false)}`;
+  for (const ev of ['mousedown', 'touchstart', 'pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive:true });
+  el.querySelector('.pk-x').onclick = e => { e.stopPropagation(); pkCardClose(); };
+  pkCardO = new K.CustomOverlay({ map, position:new K.LatLng(l.ll[0], l.ll[1]), content:el, yAnchor:1, zIndex:9, clickable:true });
+  pin.classList.add('on'); pkPinOn = pin;
+}
 function drawPk(a, lots, one){
   if (!map || !window.kakao?.maps) return;
   clearPk(); pkFor = a.id;
   const K = kakao.maps, b = new K.LatLngBounds(); b.extend(new K.LatLng(a.ll[0], a.ll[1]));
+  let onePin = null;
   for (const l of one ? [one] : lots.slice(0, 30)){
-    const el = document.createElement('div'); el.className = 'pk-pin' + (l === one ? ' on' : ''); el.textContent = 'P';
-    el.title = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : '');
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'pk-pin'; el.textContent = 'P';
+    el.title = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : ''); el.setAttribute('aria-label', l.n + ' 주차장 정보 보기');
+    for (const ev of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(ev, e => e.stopPropagation(), { passive:true });
+    el.addEventListener('click', e => { e.stopPropagation(); pkCard(l, el); });
+    if (l === one) onePin = el;
     const lab = document.createElement('div'); lab.className = 'pk-tag'; lab.textContent = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : '');
     const pos = new K.LatLng(l.ll[0], l.ll[1]); b.extend(pos);
-    pkObjs.push(new K.CustomOverlay({ map, position:pos, content:el, yAnchor:.5, zIndex:7 }));
-    if (one || lots.length <= 8) pkObjs.push(new K.CustomOverlay({ map, position:pos, content:lab, yAnchor:2.1, zIndex:7 }));
+    pkObjs.push(new K.CustomOverlay({ map, position:pos, content:el, yAnchor:.5, zIndex:7, clickable:true }));
+    if (!one && lots.length <= 8) pkObjs.push(new K.CustomOverlay({ map, position:pos, content:lab, yAnchor:2.1, zIndex:7 }));
   }
-  if (one){ map.setLevel(3); map.setCenter(new K.LatLng(one.ll[0], one.ll[1])); } else map.setBounds(b, 60, 60, 60, 60);
+  if (one){ map.setLevel(3); map.setCenter(new K.LatLng(one.ll[0], one.ll[1])); if (onePin) pkCard(one, onePin); } else map.setBounds(b, 60, 60, 60, 60);
 }
 async function livePk(ll, r, gu){   // 서울 공영주차장 실시간 빈자리(Supabase 함수 parking-live, 키는 함수 비밀값)
   if (!sbOn()) return [];
@@ -3533,13 +3569,12 @@ async function openParking(a){
     for (const l of lots){ l.d = hav(a.ll, l.ll); l.fee = l.std ? pkFee(l.std) : null; }
     lots.sort((u, v) => u.d - v.d);
     if (!lots.length){ out.innerHTML = `<p class="note">반경 ${r < 1000 ? r + 'm' : '1km'} 안에서 주차장을 찾지 못했어요${kk ? '' : '(지도 검색을 쓸 수 없어 공공데이터만 봤어요)'}. 반경을 넓혀 보세요.</p>`; return; }
-    const walk = d => Math.max(1, Math.round(d * 1.25 / 67));
     out.innerHTML = `<div class="pk-top"><span class="note">${lots.length}곳 · 가까운 순</span>${map ? '<button type="button" class="bk-b" data-pkall>🗺 지도에 모두 표시</button>' : ''}</div>
       <ul class="pk-list">${lots.map((l, i) => {
-        const s = l.std, tags = [s?.se || (l.live || /공영/.test(l.n) ? '공영' : ''), s?.ty || (/노상/.test(l.n) ? '노상' : ''), s?.f === '무료' ? '무료' : ''].filter(Boolean), lv = liveTxt(l.live);
-        return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${walk(l.d)}분</span></div>
-          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : `<div class="note">요금 정보 없음${l.live ? ` · 총 ${l.live.tot}면` : ''}${webUrl(l.url) ? ' · 「상세」에서 확인' : ''}</div>`}
-          <div class="bk-la"><button type="button" class="bk-b" data-pkmap>지도</button>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}<a class="bk-b" href="https://map.kakao.com/link/to/${encodeURIComponent(l.n)},${l.ll[0]},${l.ll[1]}" target="_blank" rel="noopener">길안내 ↗</a>${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div></li>`;
+        const tags = pkTags(l), lv = liveTxt(l.live);
+        return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${pkWalk(l.d)}분</span></div>
+          ${pkBody(l)}
+          ${pkBtns(l, true)}</li>`;
       }).join('')}</ul>`;
   }
   const goMap = one => { document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click()); if (S.view !== 'map') setView('map'); setTimeout(() => drawPk(a, lots, one), 80); };
