@@ -38,15 +38,13 @@ def call(api, sgg, kind, year=None):
 
 
 def probe():
-    for api in ("0", "62", "52"):
-        for kind in ("03", "04"):
-            for year in (None, 2025, 2024):
-                j = call(api, 11350, kind, year)
-                rows = j.get("list") or []
-                print(f"== apiType={api} kind={kind} pbanYr={year} result={j.get('resultCode')} {j.get('resultMsg')} rows={len(rows)}")
-                if rows:
-                    print(json.dumps(rows[0], ensure_ascii=False)[:3000])
-                    print("pbanYr values:", sorted({str(r.get('PBAN_YR') or r.get('GS_YR') or '') for r in rows}))
+    for api, kind, sgg, year in [("52", "03", 11680, 2026), ("52", "03", 11680, 2023), ("52", "04", 11680, 2022),
+                                 ("52", "03", 11110, 2025), ("62", "03", 11350, 2026), ("51", "04", 11350, 2025)]:
+        j = call(api, sgg, kind, year)
+        rows = j.get("list") or []
+        print(f"== apiType={api} kind={kind} sgg={sgg} pbanYr={year} result={j.get('resultCode')} {j.get('resultMsg')} rows={len(rows)}")
+        if rows:
+            print(json.dumps(rows[0], ensure_ascii=False)[:3000])
 
 
 if __name__ == "__main__":
