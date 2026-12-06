@@ -3468,10 +3468,10 @@ function drawPk(a, lots, one){
   }
   if (one){ map.setLevel(3); map.setCenter(new K.LatLng(one.ll[0], one.ll[1])); } else map.setBounds(b, 60, 60, 60, 60);
 }
-async function livePk(ll, r){   // 서울 공영주차장 실시간 빈자리(Supabase 함수 parking-live, 키는 함수 비밀값)
+async function livePk(ll, r, gu){   // 서울 공영주차장 실시간 빈자리(Supabase 함수 parking-live, 키는 함수 비밀값)
   if (!sbOn()) return [];
   try {
-    const x = await fetch(`${SB_URL}/functions/v1/parking-live?lat=${ll[0]}&lng=${ll[1]}&r=${r}`, { headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY }, signal:AbortSignal.timeout?.(15000) });
+    const x = await fetch(`${SB_URL}/functions/v1/parking-live?lat=${ll[0]}&lng=${ll[1]}&r=${r}${gu ? '&gu=' + encodeURIComponent(gu) : ''}`, { headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY }, signal:AbortSignal.timeout?.(15000) });
     const j = await x.json(); return Array.isArray(j?.lots) ? j.lots.filter(l => l.tot > 0 && Array.isArray(l.ll)) : [];
   } catch { return []; }   // 함수를 아직 배포하지 않았거나 키가 없으면 조용히 넘어감
 }
@@ -3510,7 +3510,7 @@ async function openParking(a){
   async function load(r){
     const my = ++run, out = $('#pkOut'); if (!out) return;
     out.innerHTML = '<div class="loading">찾는 중</div>';
-    const [kk, std, live] = await Promise.all([kakaoPk(a.ll, r), a.gu ? loadPk(a.gu) : [], livePk(a.ll, r)]);
+    const [kk, std, live] = await Promise.all([kakaoPk(a.ll, r), a.gu ? loadPk(a.gu) : [], livePk(a.ll, r, a.gu)]);
     if (my !== run || !$('#pkOut')) return;
     const near = std.filter(p => hav(a.ll, p.ll) <= r + 50), used = new Set();
     lots = (kk || []).map(x => {   // 카카오 결과에 표준데이터(요금·시간) 붙이기: 80m 안·이름 비슷, 또는 25m 안
