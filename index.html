@@ -560,7 +560,14 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .modal-bg{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-.kf-pick #kfPickMap{width:100%;height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:8px}
+.fpick{position:fixed;inset:0;z-index:80;background:var(--bg)}
+.fpick .fp-map{position:absolute;inset:0}
+.fpick .fp-top{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top,0px));left:12px;right:12px;margin:0 auto;max-width:520px;background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
+.fpick .fp-top span{font-size:.8rem;color:var(--muted)}
+.fpick .fp-bot{position:absolute;z-index:2;bottom:max(12px,env(safe-area-inset-bottom,0px));left:12px;right:12px;margin:0 auto;max-width:520px;background:var(--surface);color:var(--fg);border-radius:14px;padding:12px 14px;box-shadow:0 -2px 16px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px}
+.fpick .fp-addr{font-weight:700;line-height:1.4}
+.fpick .fp-btns{display:flex;gap:8px;justify-content:flex-end}
+.fpick .fp-btns .btn{flex:1}
 .kf-addr{display:flex;gap:8px;margin-top:8px}.kf-addr input{flex:1;min-width:0}
 .kf-res{display:flex;flex-direction:column;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 </style>
@@ -1202,6 +1209,36 @@ async function searchAddr(q){
       return { name:x.place_name, sub:a, addr:`${a} · ${x.place_name}`, ll:[+(+x.y).toFixed(5), +(+x.x).toFixed(5)] }; }) : [])); } catch { res([]); } });
   return Promise.all([byAddr, byPlace]).then(([a, b]) => [...a.filter(x => x.name), ...b]);
 }
+// 전체 화면 지도에서 깃발로 위치 고르기 → { ll, addr } 또는 취소 시 null
+function pickOnMap(start, title){
+  return new Promise(done => {
+    const K = kakao.maps, el = document.createElement('div');
+    el.className = 'fpick'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
+    el.innerHTML = `<div class="fp-map"></div>
+      <div class="fp-top"><b>${esc(title)}</b><span>깃발을 끌어다 놓거나 지도를 누르세요</span></div>
+      <div class="fp-bot"><div class="fp-addr" aria-live="polite">주소 확인 중…</div>
+        <div class="fp-btns"><button type="button" class="btn" data-fp="no">취소</button><button type="button" class="btn primary" data-fp="ok">이 위치로 저장</button></div></div>`;
+    document.body.append(el);
+    let ll = [+(+start[0]).toFixed(5), +(+start[1]).toFixed(5)], addr = '', tok = 0;
+    const pos = new K.LatLng(ll[0], ll[1]);
+    const m = new K.Map(el.querySelector('.fp-map'), { center:pos, level:3 });
+    m.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
+    const mk = new K.Marker({ position:pos, draggable:true, zIndex:5, image:new K.MarkerImage(FLAG_SRC, new K.Size(40, 48), { offset:new K.Point(7, 46) }) });
+    mk.setMap(m);
+    const box = el.querySelector('.fp-addr'), okB = el.querySelector('[data-fp="ok"]');
+    const put = q => { ll = [+q.getLat().toFixed(5), +q.getLng().toFixed(5)]; addr = ''; const t = ++tok; box.textContent = '주소 확인 중…';
+      addrOf(ll).then(a => { if (t !== tok) return; addr = a; box.textContent = a ? '📍 ' + a : `📍 (${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}) · 주소를 찾지 못했어요`; }); };
+    K.event.addListener(mk, 'dragend', () => put(mk.getPosition()));
+    K.event.addListener(m, 'click', e => { mk.setPosition(e.latLng); put(e.latLng); });
+    put(pos);
+    const end = v => { document.removeEventListener('keydown', onKey, true); el.remove(); done(v); };
+    const onKey = e => { if (e.key === 'Escape'){ e.stopImmediatePropagation(); e.preventDefault(); end(null); } };
+    document.addEventListener('keydown', onKey, true);
+    el.querySelector('[data-fp="no"]').onclick = () => end(null);
+    okB.onclick = () => end({ ll, addr });
+    okB.focus({ preventScroll:true });
+  });
+}
 async function openKids(edit){
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
@@ -1216,8 +1253,7 @@ async function openKids(edit){
       <div class="row2"><label for="kfName">별명<input type="text" id="kfName" maxlength="12" required placeholder="예: 첫째"></label>
         <label for="kfGrade">학년<select id="kfGrade">${Object.entries(GL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
       <label for="kfSchool">다니는 학교(선택)<input type="text" id="kfSchool" list="kfSchools" autocomplete="off" placeholder="학교 이름을 입력해 고르세요"><datalist id="kfSchools"></datalist></label>
-      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap" aria-pressed="false">🚩 지도에서 직접 선택</button><button type="button" class="chip" id="kfNoHome">지우기</button></div>
-        <div id="kfPick" class="kf-pick" hidden><div id="kfPickMap"></div><p class="note" style="margin:6px 0 0">🚩 깃발을 끌어다 놓거나 지도를 누르면 그 위치의 주소가 저장돼요</p></div>
+      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap">🚩 지도에서 직접 선택</button><button type="button" class="chip" id="kfNoHome">지우기</button></div>
         <div class="kf-addr"><input type="search" id="kfAddr" autocomplete="off" enterkeyhint="search" placeholder="도로명·지번 주소나 아파트 이름으로 찾기" aria-label="집 주소 검색"><button type="button" class="btn" id="kfAddrGo">찾기</button></div>
         <div id="kfAddrRes" class="kf-res" hidden></div>
         <span class="note" id="kfHome">저장 안 함</span></div>
@@ -1230,9 +1266,7 @@ async function openKids(edit){
   $('#kfSchools') && ($('#kfSchools').innerHTML = list.map(x => `<option value="${esc(label(x))}">`).join(''));
   let home = null, homeAddr = '', editing = null, geoTok = 0;
   const showHome = () => { $('#kfHome').textContent = !home ? '저장 안 함' : homeAddr ? `저장됨 · ${homeAddr}` : `저장됨 · 주소 확인 중… (${home[0].toFixed(4)}, ${home[1].toFixed(4)})`; };
-  let pick = null;   // 직접 선택용 작은 지도 { m, mk }
-  const setHome = (ll, addr, fromPin) => { home = ll; homeAddr = addr || ''; const t = ++geoTok; showHome();
-    if (pick && ll && !fromPin){ const q = new kakao.maps.LatLng(ll[0], ll[1]); pick.mk.setPosition(q); pick.m.setCenter(q); }
+  const setHome = (ll, addr) => { home = ll; homeAddr = addr || ''; const t = ++geoTok; showHome();
     if (ll && !addr) addrOf(ll).then(a => { if (t !== geoTok) return; homeAddr = a || `(${ll[0].toFixed(4)}, ${ll[1].toFixed(4)})`; showHome(); }); };
   const fill = k => { editing = k; $('#kfTitle').textContent = k ? `${k.name} 수정` : '아이 추가'; $('#kfSave').textContent = k ? '저장' : '추가';
     $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; setHome(k?.home || null, k?.homeAddr || ''); $('#kfAddr').value = ''; $('#kfAddrRes').hidden = true; };
@@ -1240,24 +1274,12 @@ async function openKids(edit){
   $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
     navigator.geolocation.getCurrentPosition(p => setHome([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]), () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
   $('#kfMap').onclick = async () => {
-    const btn = $('#kfMap'), box = $('#kfPick');
-    if (!box.hidden){ box.hidden = true; btn.setAttribute('aria-pressed', 'false'); return; }
     await kSvc();
-    if (!window.kakao?.maps?.Map || !$('#kfPick')) return toast('지도를 불러오지 못해 직접 선택할 수 없습니다');
-    box.hidden = false; btn.setAttribute('aria-pressed', 'true');
-    const K = kakao.maps, sv = $('#kfSchool').value.trim(), sc = sv ? list.find(x => label(x) === sv) : null, c = map?.getCenter();
+    if (!window.kakao?.maps?.Map) return toast('지도를 불러오지 못해 직접 선택할 수 없습니다');
+    const sv = $('#kfSchool').value.trim(), sc = sv ? list.find(x => label(x) === sv) : null, c = map?.getCenter();
     const start = home || (sc ? [sc[4], sc[5]] : c ? [c.getLat(), c.getLng()] : [37.5666, 126.9784]);
-    const pos = new K.LatLng(start[0], start[1]);
-    if (!pick){
-      const m = new K.Map($('#kfPickMap'), { center:pos, level:3 });
-      const mk = new K.Marker({ position:pos, draggable:true, zIndex:5, image:new K.MarkerImage(FLAG_SRC, new K.Size(40, 48), { offset:new K.Point(7, 46) }) });
-      mk.setMap(m); pick = { m, mk };
-      const put = q => setHome([+q.getLat().toFixed(5), +q.getLng().toFixed(5)], '', true);
-      K.event.addListener(mk, 'dragend', () => put(mk.getPosition()));
-      K.event.addListener(m, 'click', e => { mk.setPosition(e.latLng); put(e.latLng); });
-    } else { pick.m.relayout(); pick.m.setCenter(pos); pick.mk.setPosition(pos); }
-    if (!home) setHome([+start[0].toFixed(5), +start[1].toFixed(5)], '', true);
-    box.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    const r = await pickOnMap(start, '🚩 집 위치를 골라 주세요');
+    if (r) setHome(r.ll, r.addr);
   };
   $('#kfNoHome').onclick = () => setHome(null);
   let hits = [];
