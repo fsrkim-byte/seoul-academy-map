@@ -1501,12 +1501,23 @@ function kidBoxHTML(a){
 }
 let SAFE = null;   // 어린이보호구역 [위도, 경도, 이름, 종류, CCTV] — data/safety.json 이 있을 때만
 const loadSafe = () => SAFE ? Promise.resolve(SAFE) : fetch('data/safety.json').then(r => r.ok ? r.json() : []).catch(() => []).then(x => (SAFE = Array.isArray(x) ? x : []));
-async function zonesOn(line){   // 경로 150m 안의 보호구역 수
+// 보호구역 범위: 자료에는 시설 위치(점)만 있어 시설 기준 반경으로 어림한다(법: 주출입문 반경 300m 안 도로, 최대 500m).
+// 지도에 그리는 원과 경로에서 세는 기준을 같게 둔다.
+const ZONE_R = 300;
+async function zonesOn(line){   // 경로가 보호구역 반경(ZONE_R) 안을 지나는 곳 수
   const z = await loadSafe(); if (!z.length || !line?.length) return null;
-  const pts = line.filter((p, i) => i % 2 === 0 || i === line.length - 1);
-  return z.filter(q => pts.some(p => Math.abs(p[0] - q[0]) < 0.002 && Math.abs(p[1] - q[1]) < 0.0025 && hav(p, q) < 150)).length;
+  // 경로 점 사이가 멀면 중간 점을 채워 원을 스치고 지나가는 경우도 센다
+  const pts = [];
+  for (let i = 0; i < line.length; i++){
+    const p = line[i]; pts.push(p);
+    const n = line[i + 1]; if (!n) break;
+    const k = Math.floor(hav(p, n) / 50);
+    for (let j = 1; j <= k; j++) pts.push([p[0] + (n[0] - p[0]) * j / (k + 1), p[1] + (n[1] - p[1]) * j / (k + 1)]);
+  }
+  const dl = ZONE_R / 111000 * 1.05, dn = ZONE_R / 88000 * 1.05;
+  return z.filter(q => pts.some(p => Math.abs(p[0] - q[0]) < dl && Math.abs(p[1] - q[1]) < dn && hav(p, q) < ZONE_R)).length;
 }
-const zoneText = n => n == null ? '' : n ? `🛡 어린이보호구역 ${n}곳 지남` : '🛡 어린이보호구역 없음';
+const zoneText = n => n == null ? '' : n ? `🛡 어린이보호구역 ${n}곳 근처 지남(반경 ${ZONE_R}m 어림)` : `🛡 어린이보호구역 근처 안 지남(반경 ${ZONE_R}m 어림)`;
 const WALKC = new Map();
 async function walkInfo(f, t){
   const key = f.join() + '>' + t.join();
@@ -2693,7 +2704,7 @@ function checkHere(){
   else if (S.scope === 'gu'){ let best = null, bd = 1e12; for (const [k, g] of Object.entries(meta.gus)) if (g.center){ const d = hav(pt, g.center); if (d < bd){ bd = d; best = k; } } away = best !== S.gu; }
   btn.hidden = !away || map.getLevel() > 8;
 }
-// 어린이보호구역 지도 표시: 보이는 영역 안의 보호구역을 반경 300m 원으로(확대했을 때만)
+// 어린이보호구역 지도 표시: 보이는 영역 안의 보호구역을 반경 ZONE_R 원으로(확대했을 때만)
 let zoneOn = store.get('zoneOn', false), zoneShapes = [], zoneTok = 0;
 async function drawZones(){
   if (!map || !window.kakao?.maps) return;
@@ -2705,14 +2716,28 @@ async function drawZones(){
   const K = kakao.maps, lv = map.getLevel();
   if (lv > 6){ if (!drawZones.warned){ drawZones.warned = true; toast('지도를 조금 더 확대하면 보호구역이 보여요'); } return; }
   const b = map.getBounds();
+  // 같은 건물·바로 옆(40m 안)의 보호구역은 원 하나로 합친다(학원 여러 곳이 한 건물에 지정된 경우 등)
+  const G = [];
   for (const [la, lo, nm, kind, cctv] of z){
-    const pos = new K.LatLng(la, lo);
-    if (!b.contain(pos)) continue;
-    const c = new K.Circle({ map, center:pos, radius:300, strokeWeight:1.5, strokeColor:'#e8590c', strokeOpacity:.75, strokeStyle:'shortdash', fillColor:'#ffc107', fillOpacity:.18, zIndex:1 });
-    K.event.addListener(c, 'click', () => toast(`🛡 ${nm}(${kind}) 어린이보호구역${cctv ? ` · CCTV ${cctv}대` : ''}`));
+    if (!b.contain(new K.LatLng(la, lo))){
+      // 원이 화면에 걸칠 수 있도록 중심이 화면 밖이어도 반경만큼은 포함
+      const sw = b.getSouthWest(), ne = b.getNorthEast(), m = ZONE_R / 111000;
+      if (la < sw.getLat() - m || la > ne.getLat() + m || lo < sw.getLng() - m * 1.3 || lo > ne.getLng() + m * 1.3) continue;
+    }
+    const g = G.find(x => hav(x.ll, [la, lo]) < 40);
+    if (g){ g.items.push([nm, kind, cctv]); continue; }
+    G.push({ ll:[la, lo], items:[[nm, kind, cctv]] });
+    if (G.length > 400) break;
+  }
+  // 채우기를 아주 옅게: 원이 여러 개 겹쳐도 지도가 보이도록(테두리로 범위를 보여 준다)
+  const fill = lv <= 3 ? 0.05 : 0.08;
+  for (const g of G){
+    const pos = new K.LatLng(g.ll[0], g.ll[1]);
+    const c = new K.Circle({ map, center:pos, radius:ZONE_R, strokeWeight:2, strokeColor:'#e8590c', strokeOpacity:.8, strokeStyle:'shortdash', fillColor:'#ffb300', fillOpacity:fill, zIndex:1 });
+    const cctv = g.items.reduce((a, x) => a + (+x[2] || 0), 0);
+    K.event.addListener(c, 'click', () => toast(`🛡 ${g.items.map(x => `${x[0]}(${x[1]})`).join(', ')} 어린이보호구역${cctv ? ` · CCTV ${cctv}대` : ''} · 원은 반경 ${ZONE_R}m 어림이고, 실제로는 지정된 도로 구간만 해당해요`, 4500));
     zoneShapes.push(c);
-    if (lv <= 4){ const o = new K.CustomOverlay({ map, position:pos, yAnchor:1.6, zIndex:2, content:`<div class="zone-tag">🛡 ${esc(nm)}</div>` }); zoneShapes.push(o); }
-    if (zoneShapes.length > 600) break;
+    if (lv <= 4){ const o = new K.CustomOverlay({ map, position:pos, yAnchor:1.6, zIndex:2, content:`<div class="zone-tag">🛡 ${esc(g.items[0][0])}${g.items.length > 1 ? ` 외 ${g.items.length - 1}` : ''}</div>` }); zoneShapes.push(o); }
   }
 }
 function drawMarkers(){
