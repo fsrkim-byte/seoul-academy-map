@@ -529,6 +529,17 @@ body.picking #map{cursor:crosshair}
 .rp-t td b{display:block;font-variant-numeric:tabular-nums}
 .rp-t td small{color:var(--muted);font-size:.72rem}
 .rp-t td.na{color:var(--muted)}
+.si-tabs{display:flex;gap:6px}
+.si-tabs button{flex:1;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--fg);padding:6px 4px;font-size:.82rem;cursor:pointer}
+.si-tabs button[aria-pressed="true"]{background:var(--link);border-color:var(--link);color:var(--surface);font-weight:700}
+.si-tabs button:disabled{opacity:.45;cursor:default}
+.si-list{list-style:none;margin:0;padding:0}
+.si-list li{padding:8px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.si-list li:first-child{border-top:0}
+.si-list a{font-weight:700;color:var(--link)}
+.si-list em{font-style:normal;font-size:.72rem;border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;color:var(--muted)}
+.si-list span{flex-basis:100%;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.si-more{align-self:center;font-size:.82rem}
 .ph-line{display:block;margin-top:4px;font-size:.84rem;color:var(--muted)}
 .modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
 .modal h2{font-family:var(--font-display);font-size:1.15rem;margin:0}
@@ -3138,10 +3149,47 @@ function openReport(){
     <section><h3>과목별 학원 수 <span class="note">누르면 그 과목만 보기</span></h3><div class="rp-bars">${top.map(([s, c]) => `<button type="button" class="rp-b" data-subj="${esc(s)}"><span class="rp-bl">${esc(s)}</span><span class="rp-bt"><i style="width:${Math.max(4, Math.round(c / mx * 100))}%;background:${sc(s)}"></i></span><span class="rp-bn">${c.toLocaleString()}</span></button>`).join('')}</div></section>
     ${subjRows.length ? `<section><h3>시간당 교습비 중간값</h3><table class="rp-t"><thead><tr><th></th>${BANDS.map(b => `<th>${b}</th>`).join('')}</tr></thead><tbody>${subjRows.map(s => `<tr><th>${esc(s)}</th>${BANDS.map(b => cell(s, b)).join('')}</tr>`).join('')}</tbody></table>
     <p class="note" style="margin:0">교육청에 신고된 반별 교습비 ÷ 수업 시간(${esc(String(meta.feesSource || '').slice(0, 4))}년 1월 1일 기준). 학원 ${PH_MIN_N}곳 미만은 「—」. 실제 받는 금액과 다를 수 있어요.</p></section>` : ''}
+    ${S.scope !== 'all' ? '<section id="rpSch"><h3>동네 학교</h3><p class="note" style="margin:0">불러오는 중…</p></section>' : ''}
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
   const box = $('#mbg');
+  if (S.scope !== 'all') loadSI().then(d => fillSchools(box.querySelector('#rpSch'), d));
   box.querySelectorAll('[data-hub]').forEach(b => b.addEventListener('click', () => { const h = hs[+b.dataset.hub]; box.querySelector('[data-close]').click(); goLL(h.ll, `${h.k.includes(',') ? '학원 모인 곳' : h.k} 위치로 옮겼어요`); }));
   box.querySelectorAll('[data-subj]').forEach(b => b.addEventListener('click', () => { S.subjects = [b.dataset.subj]; box.querySelector('[data-close]').click(); update(); toast(`${b.dataset.subj} 학원만 보여요`); }));
+}
+// 동네 학교: 학교알리미 공시(학교기본정보·학교 현황). 순위는 매기지 않는다
+let SI = null;
+const SI_LB = { 초:'초등학교', 중:'중학교', 고:'고등학교' };
+const loadSI = () => SI ? Promise.resolve(SI) : fetch('data/schoolinfo.json').then(r => r.ok ? r.json() : null).catch(() => null).then(x => (SI = x));
+const siName = s => (s.k === '초' && s.nm.length > 7 ? s.nm.replace(/^서울/, '') : s.nm).replace(/초등학교$/, '초').replace(/중학교$/, '중').replace(/고등학교$/, '고');
+function siRows(d){
+  const b = basePoint();
+  return d.schools.map(r => ({ nm:r[0], k:r[1], hs:r[2], fond:r[3], coed:r[4], gu:r[5], dong:r[6], ll:[r[7], r[8]], n:r[9], pc:r[10], id:r[11], y:r[12] }))
+    .map(x => (x.d = b ? Math.round(hav(b, x.ll)) : null, x))
+    .filter(x => S.scope === 'pt' ? x.d != null && x.d <= S.r : x.gu === S.gu && (!S.dong || x.dong === S.dong))
+    .sort((x, y) => x.d != null ? x.d - y.d : siName(x).localeCompare(siName(y), 'ko'));
+}
+function fillSchools(sec, d){
+  if (!sec || !sec.isConnected) return;
+  if (!d) return sec.remove();
+  const list = siRows(d), kinds = ['초', '중', '고'], cnt = k => list.filter(x => x.k === k).length;
+  if (!list.length){ sec.querySelector('.note').textContent = '이 범위에는 학교가 없어요'; return; }
+  let cur = kinds.find(cnt), all = false;
+  const yr = Math.max(...list.map(x => x.y)) || '';
+  const row = x => { const tags = [x.hs && x.hs !== '일반고' ? x.hs : '', x.fond === '사' ? '사립' : x.fond === '국' ? '국립' : '', x.coed === '남' ? '남학교' : x.coed === '여' ? '여학교' : ''].filter(Boolean);
+    const where = x.d != null ? fmtM(x.d) : !S.dong && x.dong ? x.dong : '';
+    return `<li><a href="https://www.schoolinfo.go.kr/ei/ss/Pneiss_b01_s0.do?SHL_IDF_CD=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(siName(x))}</a>${tags.map(t => `<em>${esc(t)}</em>`).join('')}
+      <span>${where ? esc(where) + ' · ' : ''}${x.n ? `학생 ${x.n.toLocaleString()}명 · 학급당 ${x.pc}명` : '학생 수 공시 없음'}</span></li>`; };
+  const draw = () => {
+    const v = list.filter(x => x.k === cur), pc = d.perClassSeoul?.[cur];
+    sec.innerHTML = `<h3>동네 학교</h3>
+      <div class="si-tabs" role="group" aria-label="학교급">${kinds.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === cur}" ${cnt(k) ? '' : 'disabled'}>${SI_LB[k]} ${cnt(k)}</button>`).join('')}</div>
+      <ul class="si-list">${(all ? v : v.slice(0, 8)).map(row).join('')}</ul>
+      ${v.length > 8 && !all ? `<button type="button" class="btn si-more">${v.length - 8}곳 더 보기</button>` : ''}
+      <p class="note" style="margin:0">학교알리미 ${esc(String(yr))}년 공시${pc ? ` · 서울 ${SI_LB[cur]} 학급당 학생 수 중간값 ${pc}명` : ''}. 순위가 아니에요. 학업성취도·진학 현황은 학교 이름을 눌러 학교알리미에서 보세요.</p>`;
+    sec.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.k; all = false; draw(); }));
+    sec.querySelector('.si-more')?.addEventListener('click', () => { all = true; draw(); });
+  };
+  draw();
 }
 function goLL(ll, msg){
   if (S.view !== 'map') setView('map');
