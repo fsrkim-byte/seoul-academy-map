@@ -7,9 +7,12 @@ alter table public.wiki_edits add constraint wiki_edits_extra_check
   check (jsonb_typeof(extra) = 'object' and pg_column_size(extra) < 2000);
 
 -- 현재 판 뷰 맨 끝에 extra 칸을 덧붙입니다.
+-- 칸 수가 다른 예전 뷰가 있어도 다시 실행할 수 있게 지우고 새로 만든다(권한은 아래에서 다시 줌)
+drop view if exists public.wiki_current;
 create or replace view public.wiki_current with (security_invoker = true) as
   select distinct on (academy_id) id, academy_id, shuttle, shuttle_areas, website, specialty, schools, memo, nickname, created_at,
          (select count(*) from public.wiki_edits e2 where e2.academy_id = e.academy_id) as edits,
          price, hours, lesson, extra
   from public.wiki_edits e
   order by academy_id, id desc;
+grant select on public.wiki_current to anon, authenticated;

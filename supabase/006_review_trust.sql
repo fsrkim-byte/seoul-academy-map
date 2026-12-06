@@ -38,6 +38,7 @@ grant execute on function public.update_review2(bigint, uuid, smallint, text, te
 -- 3) 학원별 통계: 신뢰도 가중 평균(avg), 단순 평균(raw_avg), 키워드 집계(tags), 수강 경험 리뷰 수(attended_n)
 --    가중치: 수강 경험 표시 ×1.5 / 같은 학원에 하루(24시간) 안에 3개 이상 몰린 리뷰 ×0.5
 --           / 키워드 없이 아주 짧은(15자 미만) 만점·최저점 리뷰 ×0.5
+drop view if exists public.review_stats;   -- 칸이 다른 예전 뷰가 있어도 다시 실행할 수 있게
 create or replace view public.review_stats with (security_invoker = true) as
   with w as (
     select r1.academy_id, r1.rating, r1.attended,

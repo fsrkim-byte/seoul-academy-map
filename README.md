@@ -32,9 +32,16 @@
 - `scripts/build_site_data.py`: 캐시로 `data/gu/`와 `data/meta.json`을 만듭니다.
 - `scripts/collect_places.py`, `scripts/build_places.py`: 도서관·스터디카페·돌봄(지역아동센터·우리동네키움센터)·청소년시설을 카카오 장소 검색으로 모아 `data/places/`를 만듭니다.
 - `scripts/build_schools.py`: 서울 초·중·고 위치(`data/schools_geo.json`, 우리 아이 학교 → 학원 동선용). `NEIS_KEY`, `KAKAO_REST_KEY` 필요
-- `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. 한 달에 한 번쯤 다시 돌립니다. `NEIS_KEY` 필요
+- `scripts/build_schedule.py`: 학교별 학사일정(방학·시험·휴업일)을 `data/schedule/<구>.json`으로 만듭니다. GitHub Actions가 매달 1일 자동으로 돌립니다(아래 「학사일정 자동 갱신」). 받아오지 못한 학교는 기존 일정을 남기고, 실패가 20%를 넘으면 파일을 바꾸지 않습니다. `NEIS_KEY` 필요
 - `scripts/build_safety.py`: 공공데이터포털 「전국어린이보호구역표준데이터」 CSV(직접 내려받기)로 `data/safety.json`을 만듭니다. 이 파일이 있으면 도보 경로에 보호구역 수가 표시됩니다.
-- `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A). 번호 순서대로 SQL Editor에서 실행합니다.
+- `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
+- `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
+- `supabase/check.sql`: 설치 확인용 읽기 전용 쿼리. 항목마다 ✓/✗와 필요한 파일을 보여 줍니다.
+
+## Supabase SQL 실행 순서
+1. (처음 한 번) `schema.sql` → `002_review_edit.sql`
+2. `all_003_to_007.sql` 전체를 SQL Editor에 붙여넣고 Run
+3. `check.sql`을 Run 해서 12개 항목이 모두 ✓인지 확인. ✗가 있으면 2번을 다시 실행
 
 ## 갱신
 
@@ -49,6 +56,11 @@ NEIS_KEY=... python3 scripts/build_schedule.py data
 ```
 
 인증키는 저장소에 넣지 마세요.
+
+## 학사일정 자동 갱신 (GitHub Actions)
+- `.github/workflows/schedule.yml`이 매달 1일 한국 시각 12:17에 학사일정을 다시 받아, 바뀐 게 있으면 `data/schedule`을 커밋합니다(커밋되면 사이트도 자동 재배포).
+- 준비: 저장소 **Settings → Secrets and variables → Actions → New repository secret**, 이름 `NEIS_KEY`, 값에 NEIS 인증키. 키가 없으면 경고만 남기고 아무것도 바꾸지 않습니다.
+- 바로 돌리기: **Actions** 탭 → 「학사일정 자동 갱신」 → **Run workflow**.
 
 ## 배포
 - **GitHub Pages**: `main`에 푸시하면 https://fsrkim-byte.github.io/seoul-academy-map/ 에 자동 반영됩니다.

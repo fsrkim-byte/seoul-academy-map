@@ -3,6 +3,8 @@ NEIS 「학사일정」(SchoolSchedule)을 학교마다 부른다. build_schools
 사용법: NEIS_KEY=... python3 scripts/build_schedule.py data [시작일 YYYYMMDD] [끝일 YYYYMMDD]
          (기본: 오늘부터 9개월). 한 달에 한 번쯤 다시 돌리면 된다.
 결과: data/schedule/<구>.json  {학교코드: [[시작일, 끝일, 행사명], ...]}
+받아오지 못한 학교는 기존 파일의 일정을 그대로 남긴다. 실패가 너무 많으면(20% 초과) 아무 파일도 바꾸지 않고 끝낸다.
+GitHub Actions(.github/workflows/schedule.yml)가 매달 1일 자동으로 돌린다.
 """
 import collections, concurrent.futures as cf, datetime as dt, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -27,12 +29,15 @@ def fetch(code):
                 break
             except Exception:
                 if i == 3:
-                    return code, rows
+                    return code, rows, False
                 time.sleep(1.5 * (i + 1))
+        err = (j.get("RESULT") or {}).get("CODE", "")
+        if err and err != "INFO-200":   # INFO-200 = 해당 데이터 없음. 그 밖의 코드(키 오류·호출 한도 등)는 실패로 본다
+            return code, rows, False
         part = (j.get("SchoolSchedule") or [{}, {}])[1].get("row", [])
         rows += part
         if len(part) < 1000:
-            return code, rows
+            return code, rows, True
         p += 1
 
 
@@ -60,18 +65,31 @@ def ranges(rows):
 def main():
     schools = json.load(open(os.path.join(out_dir, "schools_geo.json"), encoding="utf-8"))
     gu_of = {s[0]: s[3] for s in schools}
-    res = collections.defaultdict(dict)
+    sdir = os.path.join(out_dir, "schedule")
+    old = {}
+    for gu in set(gu_of.values()):
+        f = os.path.join(sdir, gu + ".json")
+        if os.path.exists(f):
+            old.update(json.load(open(f, encoding="utf-8")))
+    res, failed, kept = collections.defaultdict(dict), 0, 0
     with cf.ThreadPoolExecutor(6) as ex:
-        for i, (code, rows) in enumerate(ex.map(fetch, gu_of)):
+        for i, (code, rows, ok) in enumerate(ex.map(fetch, gu_of)):
+            if not ok:
+                failed += 1
+                if old.get(code):
+                    res[gu_of[code]][code] = old[code]; kept += 1
+                continue
             ev = ranges(rows)
             if ev:
                 res[gu_of[code]][code] = ev
             if i % 200 == 0:
                 print(i, "/", len(gu_of), flush=True)
-    os.makedirs(os.path.join(out_dir, "schedule"), exist_ok=True)
+    if failed > len(gu_of) * 0.2:
+        sys.exit(f"받아오지 못한 학교가 {failed}/{len(gu_of)}곳이라 파일을 바꾸지 않습니다. NEIS 키나 서버 상태를 확인하세요.")
+    os.makedirs(sdir, exist_ok=True)
     for gu, m in res.items():
         json.dump(m, open(os.path.join(out_dir, "schedule", gu + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("학교", sum(len(m) for m in res.values()), "곳 일정,", FROM, "~", TO)
+    print("학교", sum(len(m) for m in res.values()), "곳 일정,", FROM, "~", TO, f"(실패 {failed}곳, 그중 기존 일정 유지 {kept}곳)")
 
 
 main()

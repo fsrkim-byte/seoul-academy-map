@@ -1,0 +1,51 @@
+# 학사일정 자동 갱신: 매달 1일 낮(한국 시각 12:17)에 NEIS 학사일정을 다시 받아 data/schedule 을 커밋합니다.
+# 준비: 저장소 Settings → Secrets and variables → Actions → New repository secret 에 이름 NEIS_KEY 로 NEIS 인증키를 넣으세요.
+# 수동 실행: Actions 탭 → "학사일정 자동 갱신" → Run workflow
+name: 학사일정 자동 갱신
+
+on:
+  schedule:
+    - cron: "17 3 1 * *"   # UTC 03:17 = 한국 시각 매달 1일 12:17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: schedule-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEIS_KEY: ${{ secrets.NEIS_KEY }}
+    steps:
+      - name: 키 확인
+        if: env.NEIS_KEY == ''
+        run: echo "::warning::NEIS_KEY Secret 이 없어 학사일정을 갱신하지 않았습니다. 저장소 Settings → Secrets and variables → Actions 에서 NEIS_KEY 를 추가하세요."
+
+      - uses: actions/checkout@v4
+        if: env.NEIS_KEY != ''
+
+      - uses: actions/setup-python@v5
+        if: env.NEIS_KEY != ''
+        with:
+          python-version: "3.12"
+
+      - name: 학사일정 받기
+        if: env.NEIS_KEY != ''
+        run: python3 scripts/build_schedule.py data
+
+      - name: 바뀐 일정 커밋
+        if: env.NEIS_KEY != ''
+        run: |
+          if git diff --quiet -- data/schedule && [ -z "$(git ls-files --others --exclude-standard data/schedule)" ]; then
+            echo "바뀐 일정이 없습니다."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/schedule
+          git commit -m "학사일정 자동 갱신 $(TZ=Asia/Seoul date +%Y-%m)"
+          git push

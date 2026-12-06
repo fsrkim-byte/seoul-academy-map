@@ -19,6 +19,8 @@ create table if not exists public.wiki_edits (
 create index if not exists wiki_edits_academy_idx on public.wiki_edits (academy_id, id desc);
 
 -- 현재 판(학원별 마지막 편집)
+-- 칸 수가 다른 예전 뷰가 있어도 다시 실행할 수 있게 지우고 새로 만든다(권한은 아래에서 다시 줌)
+drop view if exists public.wiki_current;
 create or replace view public.wiki_current with (security_invoker = true) as
   select distinct on (academy_id) id, academy_id, shuttle, shuttle_areas, website, specialty, schools, memo, nickname, created_at,
          (select count(*) from public.wiki_edits e2 where e2.academy_id = e.academy_id) as edits
@@ -40,6 +42,7 @@ create table if not exists public.reviews (
 create index if not exists reviews_academy_idx on public.reviews (academy_id, id desc);
 
 -- 학원별 리뷰 수와 평균 별점(숨겨진 리뷰 제외)
+drop view if exists public.review_stats;   -- 칸이 다른 예전 뷰가 있어도 다시 실행할 수 있게
 create or replace view public.review_stats with (security_invoker = true) as
   select academy_id, count(*)::int as n, round(avg(rating)::numeric, 1) as avg
   from public.reviews where not hidden group by academy_id;
