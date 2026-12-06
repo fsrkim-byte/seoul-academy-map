@@ -560,6 +560,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .modal-bg{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.kf-pick #kfPickMap{width:100%;height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:8px}
 .kf-addr{display:flex;gap:8px;margin-top:8px}.kf-addr input{flex:1;min-width:0}
 .kf-res{display:flex;flex-direction:column;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 </style>
@@ -1215,7 +1216,8 @@ async function openKids(edit){
       <div class="row2"><label for="kfName">별명<input type="text" id="kfName" maxlength="12" required placeholder="예: 첫째"></label>
         <label for="kfGrade">학년<select id="kfGrade">${Object.entries(GL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
       <label for="kfSchool">다니는 학교(선택)<input type="text" id="kfSchool" list="kfSchools" autocomplete="off" placeholder="학교 이름을 입력해 고르세요"><datalist id="kfSchools"></datalist></label>
-      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap">🗺️ 지금 지도 중심</button><button type="button" class="chip" id="kfNoHome">지우기</button></div>
+      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap" aria-pressed="false">🚩 지도에서 직접 선택</button><button type="button" class="chip" id="kfNoHome">지우기</button></div>
+        <div id="kfPick" class="kf-pick" hidden><div id="kfPickMap"></div><p class="note" style="margin:6px 0 0">🚩 깃발을 끌어다 놓거나 지도를 누르면 그 위치의 주소가 저장돼요</p></div>
         <div class="kf-addr"><input type="search" id="kfAddr" autocomplete="off" enterkeyhint="search" placeholder="도로명·지번 주소나 아파트 이름으로 찾기" aria-label="집 주소 검색"><button type="button" class="btn" id="kfAddrGo">찾기</button></div>
         <div id="kfAddrRes" class="kf-res" hidden></div>
         <span class="note" id="kfHome">저장 안 함</span></div>
@@ -1228,14 +1230,35 @@ async function openKids(edit){
   $('#kfSchools') && ($('#kfSchools').innerHTML = list.map(x => `<option value="${esc(label(x))}">`).join(''));
   let home = null, homeAddr = '', editing = null, geoTok = 0;
   const showHome = () => { $('#kfHome').textContent = !home ? '저장 안 함' : homeAddr ? `저장됨 · ${homeAddr}` : `저장됨 · 주소 확인 중… (${home[0].toFixed(4)}, ${home[1].toFixed(4)})`; };
-  const setHome = (ll, addr) => { home = ll; homeAddr = addr || ''; const t = ++geoTok; showHome();
+  let pick = null;   // 직접 선택용 작은 지도 { m, mk }
+  const setHome = (ll, addr, fromPin) => { home = ll; homeAddr = addr || ''; const t = ++geoTok; showHome();
+    if (pick && ll && !fromPin){ const q = new kakao.maps.LatLng(ll[0], ll[1]); pick.mk.setPosition(q); pick.m.setCenter(q); }
     if (ll && !addr) addrOf(ll).then(a => { if (t !== geoTok) return; homeAddr = a || `(${ll[0].toFixed(4)}, ${ll[1].toFixed(4)})`; showHome(); }); };
   const fill = k => { editing = k; $('#kfTitle').textContent = k ? `${k.name} 수정` : '아이 추가'; $('#kfSave').textContent = k ? '저장' : '추가';
     $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; setHome(k?.home || null, k?.homeAddr || ''); $('#kfAddr').value = ''; $('#kfAddrRes').hidden = true; };
   fill(edit || null);
   $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
     navigator.geolocation.getCurrentPosition(p => setHome([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]), () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
-  $('#kfMap').onclick = () => { if (!map) return toast('지도 화면을 한 번 연 뒤 다시 눌러 주세요'); const c = map.getCenter(); setHome([+c.getLat().toFixed(5), +c.getLng().toFixed(5)]); };
+  $('#kfMap').onclick = async () => {
+    const btn = $('#kfMap'), box = $('#kfPick');
+    if (!box.hidden){ box.hidden = true; btn.setAttribute('aria-pressed', 'false'); return; }
+    await kSvc();
+    if (!window.kakao?.maps?.Map || !$('#kfPick')) return toast('지도를 불러오지 못해 직접 선택할 수 없습니다');
+    box.hidden = false; btn.setAttribute('aria-pressed', 'true');
+    const K = kakao.maps, sv = $('#kfSchool').value.trim(), sc = sv ? list.find(x => label(x) === sv) : null, c = map?.getCenter();
+    const start = home || (sc ? [sc[4], sc[5]] : c ? [c.getLat(), c.getLng()] : [37.5666, 126.9784]);
+    const pos = new K.LatLng(start[0], start[1]);
+    if (!pick){
+      const m = new K.Map($('#kfPickMap'), { center:pos, level:3 });
+      const mk = new K.Marker({ position:pos, draggable:true, zIndex:5, image:new K.MarkerImage(FLAG_SRC, new K.Size(40, 48), { offset:new K.Point(7, 46) }) });
+      mk.setMap(m); pick = { m, mk };
+      const put = q => setHome([+q.getLat().toFixed(5), +q.getLng().toFixed(5)], '', true);
+      K.event.addListener(mk, 'dragend', () => put(mk.getPosition()));
+      K.event.addListener(m, 'click', e => { mk.setPosition(e.latLng); put(e.latLng); });
+    } else { pick.m.relayout(); pick.m.setCenter(pos); pick.mk.setPosition(pos); }
+    if (!home) setHome([+start[0].toFixed(5), +start[1].toFixed(5)], '', true);
+    box.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  };
   $('#kfNoHome').onclick = () => setHome(null);
   let hits = [];
   const findAddr = async () => {
@@ -1579,6 +1602,7 @@ const fmtDist = d => d < 1000 ? Math.round(d) + 'm' : (d/1000).toFixed(d < 10000
 function clearRoute(){ endPick(); removePin(); for (const o of rtObjs) o.setMap(null); rtObjs = []; rt = null; }
 // 지도에서 출발지 고르기: 버튼을 누른 뒤 지도를 한 번 누르면 그 자리가 출발지가 된다
 // 직접 선택: 지도에 출발 핀을 놓고, 끌어다 놓거나 지도를 누른 곳이 출발지가 된다. 핀은 남아 있어 다시 끌면 출발지가 바뀐다
+const FLAG_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48"><ellipse cx="7" cy="46" rx="5" ry="2" fill="rgba(0,0,0,.25)"/><rect x="5" y="3" width="3.5" height="43" rx="1.5" fill="#3b3b3b"/><path d="M8.5 4 L37 12 L8.5 21 Z" fill="#e5483d" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>');
 const PIN_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="56" viewBox="0 0 44 56"><path d="M22 54S3 37 3 23a19 19 0 0 1 38 0c0 14-19 31-19 31z" fill="#2f6fd6" stroke="#fff" stroke-width="3"/><text x="22" y="28" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="800" fill="#fff">출발</text></svg>');
 function startPick(){
   if (!map || !rt) return toast('지도가 준비되면 고를 수 있습니다');
