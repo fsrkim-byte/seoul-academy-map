@@ -273,6 +273,7 @@ body.map-full{overflow:hidden}
 .aid a.ai b{font-size:.95rem}.aid a.ai span{font-size:.84rem;color:var(--muted)}
 .badge.b-kind{background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k);font-weight:700}
 .libs-g{display:flex;flex-direction:column;gap:6px;margin-top:8px}.libs-g[hidden]{display:none}
+.mk.fav b{border-color:#f08c00;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(240,140,0,.45)}.mk.fav i{border-color:#f08c00}.mk.fav.only b{background:#fff8e6}
 .mk.bus b{border-color:#e0a800}.mk.bus b::before{background:radial-gradient(circle,#fff 0 3px,#e0a800 3.5px)}.mk.bus i{border-color:#e0a800}
 .mk.sel b{background:#1d8a5f;color:#fff;transform:scale(1.15)}.mk.sel b::before{background:radial-gradient(circle,#1d8a5f 0 3px,#fff 3.5px)}.mk.sel i{background:#1d8a5f}
 .cl{border-radius:50%;background:rgba(29,138,95,.92);color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font:800 13px/1 "Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -806,6 +807,10 @@ const fresh = x => Object.assign(JSON.parse(JSON.stringify(DEFAULT)), x || {});
 let S = fresh(store.get('seoul-filters', {}));
 if (S.scope === 'pt' && (S.pt === 'me' || (S.pt === 'map' && !S.mp))) S.pt = '대치동';
 let favs = new Set(store.get('favs', []));
+// 즐겨찾기 위치(지도에 늘 ★ 핀으로 표시): { id: [구, 이름, [위도, 경도]] }. 예전 즐겨찾기는 그 구를 열 때 채워진다
+let favMeta = store.get('favMeta', {});
+function favRemember(a){ if (!a?.ll || !favs.has(a.id)) return false; const m = [a.gu, (a.kakao?.name || a.name).slice(0, 40), a.ll]; if (JSON.stringify(favMeta[a.id]) === JSON.stringify(m)) return false; favMeta[a.id] = m; return true; }
+function favSync(list){ let ch = false; for (const a of list || []) if (favs.has(a.id) && favRemember(a)) ch = true; for (const id of Object.keys(favMeta)) if (!favs.has(id)){ delete favMeta[id]; ch = true; } if (ch) store.set('favMeta', favMeta); return ch; }
 let A = [], byId = new Map(), meta = null, notes = new Map(), shown = PAGE, db = null, inClaude = false, current = [], me = null, scopeTok = 0;
 const GU = new Map();
 const sn = s => String(s || '').trim().replace(/등학교$/, '').replace(/학교$/, '');
@@ -829,7 +834,7 @@ function loadGu(g){
   if (!GU.has(g)) GU.set(g, Promise.all([
       fetch(`data/gu/${encodeURIComponent(g)}.json`).then(r => { if (!r.ok) throw new Error(g + ' ' + r.status); return r.json(); }),
       fetch(`data/places/${encodeURIComponent(g)}.json`).then(r => r.ok ? r.json() : []).catch(() => [])])
-    .then(([rows, pl]) => { const a = rows.map(toObj).concat(pl.map(toPlace)); for (const x of a) byId.set(x.id, x); return a; })
+    .then(([rows, pl]) => { const a = rows.map(toObj).concat(pl.map(toPlace)); for (const x of a) byId.set(x.id, x); if (favSync(a)) setTimeout(drawMarkers, 0); return a; })
     .catch(e => { GU.delete(g); throw e; }));
   return GU.get(g);
 }
@@ -1259,7 +1264,7 @@ function cardHTML(a){
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('[data-id]')?.dataset.id; const a = byId.get(id); const act = b.dataset.act;
-  if (act === 'fav'){ favs.has(id) ? favs.delete(id) : favs.add(id); store.set('favs', [...favs]); b.setAttribute('aria-pressed', favs.has(id)); if (S.fav) render(false); }
+  if (act === 'fav'){ favs.has(id) ? favs.delete(id) : favs.add(id); store.set('favs', [...favs]); favSync(a ? [a] : []); document.querySelectorAll(`[data-act="fav"]`).forEach(x => { if (x.closest('[data-id]')?.dataset.id === id) x.setAttribute('aria-pressed', favs.has(id)); }); b.setAttribute('aria-pressed', favs.has(id)); if (S.fav) render(false); drawMarkers(); }
   else if (act === 'copy'){ const v = b.dataset.v; const p = navigator.clipboard?.writeText(v); p ? p.then(() => toast('복사했습니다'), () => toast(v)) : toast(v); }
   else if (act === 'edit') openEdit(a);
   else if (act === 'reviews') openReviews(a);
@@ -2597,7 +2602,8 @@ function drawMarkers(){
   const bounds = map.getBounds(), level = map.getLevel();
   const pts = current.filter(a => a.ll && bounds.contain(new K.LatLng(a.ll[0], a.ll[1])));
   const leg = $('#mapLegend'); leg.hidden = false;
-  leg.textContent = `화면 안 ${pts.length.toLocaleString()}곳 · 노란 핀 = 셔틀 운행`;
+  leg.textContent = `화면 안 ${pts.length.toLocaleString()}곳 · 노란 핀 = 셔틀 운행${favs.size ? ' · ★ = 즐겨찾기' : ''}`;
+  const drawn = new Set();   // 일반 핀으로 이미 그린 즐겨찾기
   const bld = new Map();
   for (const a of pts){ const k = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); if (!bld.has(k)) bld.set(k, []); bld.get(k).push(a); }
   if (level >= 5 && bld.size > 40){
@@ -2612,17 +2618,36 @@ function drawMarkers(){
       el.addEventListener('click', () => { map.setLevel(Math.max(level - 2, 2), { anchor:pos }); });
       overlays.push(new K.CustomOverlay({ map, position:pos, content:el, xAnchor:.5, yAnchor:.5, zIndex:5 }));
     }
-    return;
+    return drawFavPins(drawn, bounds);
   }
   for (const [k, list] of bld){
-    const bus = list.some(a => busOn(a, notes.get(a.id)));
+    const bus = list.some(a => busOn(a, notes.get(a.id))), fav = list.some(a => favs.has(a.id));
+    if (fav) list.forEach(a => drawn.add(a.id));
     const nm = list[0].kakao?.name || list[0].name;
-    const label = list.length > 1 ? `${list.length}곳` : (nm.length > 9 ? nm.slice(0, 9) + '…' : nm);
+    const label = (fav ? '★ ' : '') + (list.length > 1 ? `${list.length}곳` : (nm.length > 9 ? nm.slice(0, 9) + '…' : nm));
     const kc = { '도서관':' k-lib', '독서실':' k-rd', '스터디카페':' k-cafe', '돌봄':' k-care', '청소년시설':' k-youth' }[list[0].kind] || '';
-    const el = document.createElement('div'); el.className = `mk${kc}${bus ? ' bus' : ''}${k === selKey ? ' sel' : ''}`;
+    const el = document.createElement('div'); el.className = `mk${kc}${bus ? ' bus' : ''}${fav ? ' fav' : ''}${k === selKey ? ' sel' : ''}`;
     const b = document.createElement('b'); b.textContent = label; el.append(b, document.createElement('i'));
     el.addEventListener('click', () => { selKey = k; openPin(list); drawMarkers(); });
-    overlays.push(new K.CustomOverlay({ map, position:new K.LatLng(list[0].ll[0], list[0].ll[1]), content:el, yAnchor:1, zIndex: k === selKey ? 10 : (bus ? 8 : 6) }));
+    overlays.push(new K.CustomOverlay({ map, position:new K.LatLng(list[0].ll[0], list[0].ll[1]), content:el, yAnchor:1, zIndex: k === selKey ? 10 : fav ? 9 : (bus ? 8 : 6) }));
+  }
+  drawFavPins(drawn, bounds);
+}
+// 즐겨찾기 ★ 핀: 지금 조건·구와 상관없이 늘 표시(일반 핀으로 이미 그린 곳은 건너뜀)
+function drawFavPins(drawn, bounds){
+  const K = kakao.maps;
+  for (const [id, [g, nm, ll]] of Object.entries(favMeta)){
+    if (!favs.has(id) || drawn.has(id) || !Array.isArray(ll)) continue;
+    const pos = new K.LatLng(ll[0], ll[1]); if (!bounds.contain(pos)) continue;
+    const el = document.createElement('div'); el.className = 'mk fav only';
+    const b = document.createElement('b'); b.textContent = '★ ' + (nm.length > 9 ? nm.slice(0, 9) + '…' : nm); el.append(b, document.createElement('i'));
+    el.title = nm + ' (즐겨찾기)';
+    el.addEventListener('click', async () => {
+      const a = byId.get(id) || (g && meta.gus[g] ? (await loadGu(g).catch(() => [])).find(x => x.id === id) : null);
+      if (!a) return toast('학원을 찾지 못했어요. 폐원했거나 정보가 바뀌었을 수 있어요');
+      selKey = null; pinList = [a]; showPlace(a);
+    });
+    overlays.push(new K.CustomOverlay({ map, position:pos, content:el, yAnchor:1, zIndex:9 }));
   }
 }
 let pinList = null;
