@@ -250,8 +250,9 @@ body.map-full{overflow:hidden}
 .pl-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pl-quick{display:flex;justify-content:space-around;border-block:1px solid var(--line);padding:10px 0}
 .pl-quick>*{border:0;background:none;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78rem;cursor:pointer;text-decoration:none;min-width:52px}
-.pl-quick .qi{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink-2)}
-.pl-quick [aria-pressed="true"] .qi{background:#fff4c9;border-color:#e5a500;color:#e5a500}
+.pl-quick .qi{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--link);background:var(--surface)}
+.pl-quick [aria-pressed="true"] .qi{background:var(--bus-soft);border-color:var(--bus);color:var(--bus)}
+.pl-quick [aria-pressed="true"] .qi path{fill:currentColor}
 .pl-info{row-gap:8px}.pl-info dd{display:flex;flex-direction:column;gap:2px}.pl-sub{font-size:.76rem}
 .pl-grp{margin:10px 0 -2px;font-size:.86rem;color:var(--muted);font-weight:700;padding-top:12px;border-top:1px solid var(--line)}
 .pl-wiki-empty{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;text-align:left;color:var(--muted);cursor:pointer;font-size:.84rem}
@@ -3195,11 +3196,11 @@ function showPlace(a){
       <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
       <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
       <div class="pl-quick">
-        ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi">📞</span>전화</a>` : ''}
-        <button type="button" data-act="route"><span class="qi">↗</span>길찾기</button>
-        <button type="button" data-act="fav" aria-pressed="${favs.has(a.id)}"><span class="qi">★</span>저장</button>
-        <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
-        <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
+        ${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>전화</a>` : ''}
+        <button type="button" data-act="route"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-7a3 3 0 0 1 3-3h9M14 6l4 4-4 4"/></svg></span>길찾기</button>
+        <button type="button" data-act="fav" aria-pressed="${favs.has(a.id)}"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span>저장</button>
+        <button type="button" data-act="reviews"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>리뷰${r ? ' ' + r.n : ''}</button>
+        <button type="button" data-act="edit"><span class="qi"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg></span>정보 수정</button>
       </div>
       <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.ll ? '<button type="button" class="linkbtn" data-act="parking">🅿️ 주변 주차장</button>' : ''}${a.kind === '도서관' ? '<button type="button" class="linkbtn" data-act="books">📚 이 도서관에서 책 찾기</button>' + libSite(a) : ''}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
       ${kidBoxHTML(a)}
