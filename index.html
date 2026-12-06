@@ -659,10 +659,12 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .pk-pin{width:22px;height:22px;border-radius:6px;background:#1c64c8;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .pk-pin.on{background:#e8590c;transform:scale(1.15)}
 .pk-pin{cursor:pointer;padding:0}
-.pk-card{position:relative;margin-bottom:20px;width:min(270px,78vw);background:#fff;color:#1b1f24;border:1px solid #c9d6ea;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.22);padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal;text-align:left}
-.pk-card::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1px solid #c9d6ea;border-bottom:1px solid #c9d6ea;transform:translateX(-50%) rotate(45deg)}
+.pk-card{position:relative;margin-bottom:20px;width:min(270px,78vw);background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.22);padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal;text-align:left}
+.pk-card::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:var(--surface);border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);transform:translateX(-50%) rotate(45deg)}
 .pk-card h3{margin:0 22px 4px 0;font-size:14px}
-.pk-card .pk-x{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;color:#666}
+.pk-card .pk-x{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;color:var(--muted)}
+.pk-card:focus{outline:none}.pk-card:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.pk-card .bk-b{padding:4px 8px}
 .pk-card .pk-i{margin:4px 0}
 .pk-card .bk-la{margin-top:6px}
 .pk-tag{background:rgba(255,255,255,.95);border:1px solid #1c64c8;color:#123e7c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
@@ -2428,7 +2430,10 @@ function modal(html, onClose){
   const close = () => { onClose?.(); root.innerHTML = ''; document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
-  $('#mbg').addEventListener('click', e => { if (e.target.id === 'mbg' || e.target.closest('[data-close]')) close(); });
+  // 바깥 클릭으로 닫기: 누른 곳과 뗀 곳이 모두 바깥일 때만(입력칸에서 글자를 드래그하다 바깥에서 떼도 안 닫히게)
+  let downOut = false;
+  $('#mbg').addEventListener('pointerdown', e => { downOut = e.target.id === 'mbg'; });
+  $('#mbg').addEventListener('click', e => { if ((e.target.id === 'mbg' && downOut) || e.target.closest('[data-close]')) close(); downOut = false; });
   return close;
 }
 const errText = err => /잠시 뒤/.test(err?.message || '') ? '같은 학원에 너무 자주 저장했습니다. 1분 뒤 다시 시도해 주세요.' : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요. (' + (err?.message || err) + ')';
@@ -3235,7 +3240,16 @@ function telInput(el){   // 입력하면서 '-' 를 넣고, 커서는 숫자 기
   });
 }
 let OWN_F = ['intro', 'shuttle', 'shuttle_areas', 'fee_note', 'timetable', 'phone', 'website', 'notice', 'parking'];
-const ownNoPark = ex => /parking|permission|42501|42703/.test(ex?.message || '') && OWN_F.includes('parking') && (OWN_F = OWN_F.filter(f => f !== 'parking'), true);   // 011_owner_parking.sql 실행 전
+// 011_owner_parking.sql 실행 전(주차 칸이 없거나 그 칸 권한이 없음)인지: 칸 없음 문구, 또는 표 권한 오류
+const ownParkErr = ex => /column [^ ]*parking[^ ]* does not exist|permission denied for (table|column) owner_profiles/.test(ex?.message || '');
+// 주차 칸 때문에 실패하면 주차 칸만 빼고 한 번 더. 그래도 실패하면 원래대로 돌려 둔다(일시 오류로 칸이 계속 숨지 않게)
+async function ownTry(fn){
+  try { return await fn(); } catch (ex){
+    if (!ownParkErr(ex) || !OWN_F.includes('parking')) throw ex;
+    const keep = OWN_F; OWN_F = OWN_F.filter(f => f !== 'parking');
+    try { return await fn(); } catch (e2){ OWN_F = keep; throw e2; }
+  }
+}
 const ownSess = () => store.get('ownerSess', null);
 const ownSave = v => store.set('ownerSess', v || null);
 (function ownFromHash(){   // 로그인 링크로 돌아오면 주소 # 뒤에 토큰이 붙어 온다
@@ -3267,7 +3281,7 @@ async function ownSb(path, opt = {}){
 async function loadOwners(){
   try {
     const get = () => sbAll('owner_profiles?select=academy_id,' + OWN_F.join(',') + ',updated_at');
-    const r = await get().catch(ex => { if (ownNoPark(ex)) return get(); throw ex; });
+    const r = await ownTry(get);
     ownerInfo = new Map(r.map(x => [x.academy_id, x]));
     if (ownerInfo.size){ render(false); if (lastPlace && ownerInfo.has(lastPlace.id) && !$('#ownBox')) showPlace(lastPlace); }
   } catch {}   // 009_owner.sql 실행 전이면 조용히 넘어감
@@ -3342,7 +3356,7 @@ function openOwner(a){
     // 4) 승인됨 → 학원 제공 정보 편집
     let o = ownerInfo.get(a.id);
     const getO = () => ownSb(`owner_profiles?academy_id=eq.${encodeURIComponent(a.id)}&select=${OWN_F.join(',')}`);
-    try { o = (await getO().catch(ex => { if (ownNoPark(ex)) return getO(); throw ex; }))[0] || o; } catch {}
+    try { o = (await ownTry(getO))[0] || o; } catch {}
     o = o || {};
     let sh = o.shuttle || '';
     body().innerHTML = `<form id="ownForm" class="fgroup" style="gap:8px"><p class="note" style="margin:0">✅ 인증된 ${esc(c.role)}님이에요. 비워 둔 칸은 표시되지 않아요.</p>
@@ -3368,11 +3382,13 @@ function openOwner(a){
         const put = r => ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(r) });
         let noPark = false;
         await put(row).catch(ex => {   // 주차 칸 권한(011)이 아직 없으면 주차 안내만 빼고 저장
-          if (!('parking' in row) || !/parking|permission|42501|42703/.test(ex.message || '')) throw ex;
-          noPark = true; delete row.parking; return put(row);
+          if (!('parking' in row) || !ownParkErr(ex)) throw ex;
+          const v = row.parking; delete row.parking;
+          return put(row).then(() => { noPark = true; OWN_F = OWN_F.filter(f => f !== 'parking'); }, e2 => { row.parking = v; throw e2; });
         });
-        ownerInfo.set(a.id, { ...row, updated_at:new Date().toISOString() }); toast(noPark ? '저장했어요. 주차 안내는 아직 준비 중이라 빠졌어요' : '학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
-      } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : ex.message; }
+        // 이번에 보내지 않은 칸(주차 안내 등)은 원래 값을 그대로 둔다
+        ownerInfo.set(a.id, { ...(ownerInfo.get(a.id) || {}), ...row, updated_at:new Date().toISOString() }); toast(noPark ? '저장했어요. 주차 안내는 아직 준비 중이라 빠졌어요' : '학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
+      } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : /parking_check|check constraint.*parking/.test(ex.message) ? '주차 안내는 300자까지 쓸 수 있어요' : ex.message; }
     });
   }
   step();
@@ -3466,7 +3482,7 @@ function pkToday(p){
 }
 let pkObjs = [], pkFor = null, pkCardO = null, pkPinOn = null;
 const pkWalk = d => Math.max(1, Math.round(d * 1.25 / 67));
-function pkCardClose(){ pkCardO?.setMap(null); pkCardO = null; pkPinOn?.classList.remove('on'); pkPinOn = null; }
+function pkCardClose(){ pkCardO?.setMap(null); pkCardO = null; pkPinOn?.classList.remove('on'); pkPinOn?.setAttribute('aria-expanded', 'false'); pkPinOn = null; }
 function clearPk(){ pkCardClose(); for (const o of pkObjs) o.setMap(null); pkObjs = []; pkFor = null; }
 function pkTags(l){ const s = l.std; return [s?.se || (l.live || /공영/.test(l.n) ? '공영' : ''), s?.ty || (/노상/.test(l.n) ? '노상' : ''), s?.f === '무료' ? '무료' : ''].filter(Boolean); }
 // 주차장 한 곳의 요금·시간·빈자리(목록 줄과 지도 카드에 같이 씀)
@@ -3475,24 +3491,46 @@ function pkBody(l){
   return s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}`
     : `<div class="note">요금 정보 없음${l.live ? ` · 총 ${l.live.tot}면` : ''}${webUrl(l.url) ? ' · 「상세」에서 확인' : ''}</div>`;
 }
-// 길안내: 기본은 주차장 → 학원 걷기, 주차장까지 운전 길은 따로
+// 길안내: 기본은 사이트 안 길찾기(주차장 → 학원 도보), 주차장까지 운전 길은 카카오맵
 const pkPt = (n, ll) => `${encodeURIComponent(String(n).replace(/[,/]/g, ' '))},${ll[0]},${ll[1]}`;
-function pkBtns(l, mapBtn, a){
-  const walk = a?.ll ? `<a class="bk-b" href="https://map.kakao.com/link/by/walk/${pkPt(l.n, l.ll)}/${pkPt(a.name, a.ll)}" target="_blank" rel="noopener" title="주차장에서 학원까지 걷는 길">🚶 학원까지 길안내 ↗</a>` : '';
-  return `<div class="bk-la">${mapBtn ? '<button type="button" class="bk-b" data-pkmap>지도</button>' : ''}${walk}<a class="bk-b" href="https://map.kakao.com/link/to/${pkPt(l.n, l.ll)}" target="_blank" rel="noopener" title="지금 위치에서 이 주차장까지">🚗 주차장까지 ↗</a>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div>`;
+function pkBtns(l, mapBtn, a, short){
+  const walk = a?.ll ? `<button type="button" class="bk-b" data-pkwalk title="이 주차장에서 학원까지 걷는 길">🚶 학원까지${short ? '' : ' 길안내'}</button>` : '';
+  return `<div class="bk-la">${mapBtn ? '<button type="button" class="bk-b" data-pkmap>지도</button>' : ''}${walk}<a class="bk-b" href="https://map.kakao.com/link/to/${pkPt(l.n, l.ll)}" target="_blank" rel="noopener" title="지금 위치에서 이 주차장까지(카카오맵)">🚗 주차장${short ? '' : '까지'} ↗</a>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}" aria-label="전화" title="${esc(l.t)}">📞${short ? '' : ' 전화'}</a>` : ''}${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div>`;
+}
+// 주차장에서 학원까지 걷는 길: 사이트의 길찾기 화면을 열고 출발지를 주차장으로, 도보 탭으로
+function pkWalkTo(a, l){
+  document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click());
+  clearPk(); openRoute(a);
+  const t0 = Date.now(), go = () => {
+    if (rt?.a === a && $('#rtFrom')){ setFrom(l.n + ' (주차장)', l.ll); if (rt){ rt.mode = 'walk'; showMode(); } return; }
+    if (Date.now() - t0 < 8000) setTimeout(go, 120);
+  };
+  go();
 }
 // 지도에서 P 아이콘을 누르면 그 주차장 정보 카드
 function pkCard(l, pin, a){
   const K = kakao.maps, same = pkPinOn === pin && pkCardO;
-  pkCardClose(); if (same) return;
-  const lv = liveTxt(l.live), el = document.createElement('div'); el.className = 'pk-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', l.n + ' 주차장 정보');
+  pkCardClose(); if (same){ pin.focus({ preventScroll:true }); return; }
+  const lv = liveTxt(l.live), el = document.createElement('div'); el.className = 'pk-card'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', l.n + ' 주차장 정보'); el.tabIndex = -1;
   el.innerHTML = `<button type="button" class="pk-x" aria-label="닫기">×</button><h3>🅿️ ${esc(l.n)}</h3>
     <div class="pk-h">${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${pkTags(l).map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}${l.d != null ? `<span class="note">학원에서 ${fmtDist(l.d)} · 걸어서 ${pkWalk(l.d)}분</span>` : ''}</div>
-    ${pkBody(l)}${l.a ? `<div class="note">${esc(l.a)}</div>` : ''}${pkBtns(l, false, a)}`;
+    ${pkBody(l)}${l.a ? `<div class="note">${esc(l.a)}</div>` : ''}${pkBtns(l, false, a, true)}`;
   for (const ev of ['mousedown', 'touchstart', 'pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive:true });
-  el.querySelector('.pk-x').onclick = e => { e.stopPropagation(); pkCardClose(); };
+  const shut = () => { pkCardClose(); pin.focus({ preventScroll:true }); };
+  el.querySelector('.pk-x').onclick = e => { e.stopPropagation(); shut(); };
+  el.querySelector('[data-pkwalk]')?.addEventListener('click', e => { e.stopPropagation(); pkWalkTo(a, l); });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); shut(); } });
   pkCardO = new K.CustomOverlay({ map, position:new K.LatLng(l.ll[0], l.ll[1]), content:el, yAnchor:1, zIndex:9, clickable:true });
-  pin.classList.add('on'); pkPinOn = pin;
+  pin.classList.add('on'); pin.setAttribute('aria-expanded', 'true'); pkPinOn = pin;
+  el.focus({ preventScroll:true });
+  // 카드가 지도 위쪽에서 잘리지 않게: 카드 윗변이 지도 밖이면 그만큼 지도를 내린다
+  requestAnimationFrame(() => {
+    const box = map.getNode?.() || document.getElementById('map'), cr = el.getBoundingClientRect(), mr = box?.getBoundingClientRect?.();
+    if (!mr || !cr.height) return;
+    const top = Math.max(mr.top, document.getElementById('mapF')?.getBoundingClientRect().bottom || 0) + 8;
+    const dy = top - cr.top, dx = cr.left < mr.left + 8 ? mr.left + 8 - cr.left : cr.right > mr.right - 8 ? mr.right - 8 - cr.right : 0;
+    if (dy > 0 || dx) map.panBy?.(-dx, -Math.max(0, dy));
+  });
 }
 function drawPk(a, lots, one){
   if (!map || !window.kakao?.maps) return;
@@ -3501,7 +3539,7 @@ function drawPk(a, lots, one){
   let onePin = null;
   for (const l of one ? [one] : lots.slice(0, 30)){
     const el = document.createElement('button'); el.type = 'button'; el.className = 'pk-pin'; el.textContent = 'P';
-    el.title = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : ''); el.setAttribute('aria-label', l.n + ' 주차장 정보 보기');
+    el.title = l.n + (l.fee?.hour ? ' · ' + l.fee.hour : ''); el.setAttribute('aria-label', l.n + ' 주차장 정보 보기'); el.setAttribute('aria-expanded', 'false');
     for (const ev of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(ev, e => e.stopPropagation(), { passive:true });
     el.addEventListener('click', e => { e.stopPropagation(); pkCard(l, el, a); });
     if (l === one) onePin = el;
@@ -3588,6 +3626,7 @@ async function openParking(a){
   const goMap = one => { document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click()); if (S.view !== 'map') setView('map'); setTimeout(() => drawPk(a, lots, one), 80); };
   $('#pkOut').addEventListener('click', e => {
     if (e.target.closest('[data-pkall]')) return goMap(null);
+    const w = e.target.closest('[data-pkwalk]') && e.target.closest('.pk-row'); if (w) return pkWalkTo(a, lots[+w.dataset.i]);
     const r = e.target.closest('[data-pkmap]') && e.target.closest('.pk-row'); if (r) goMap(lots[+r.dataset.i]);
   });
   $('#pkR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#pkR').querySelectorAll('[data-r]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(+b.dataset.r); });
@@ -3615,7 +3654,8 @@ function civilNotice(){
   const onKey = e => { if (e.key === 'Escape'){ e.stopImmediatePropagation(); done(); } };
   document.addEventListener('keydown', onKey, true);
   el.querySelector('#civilOk').onclick = done;
-  el.addEventListener('click', e => { if (e.target === el) done(); });
+  let downOut = false; el.addEventListener('pointerdown', e => { downOut = e.target === el; });
+  el.addEventListener('click', e => { if (e.target === el && downOut) done(); downOut = false; });
   setTimeout(() => el.querySelector('#civilOk')?.focus({ preventScroll:true }), 50);
 }
 syncCmp();
