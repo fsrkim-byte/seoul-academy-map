@@ -560,6 +560,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .modal-bg{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.kf-addr{display:flex;gap:8px;margin-top:8px}.kf-addr input{flex:1;min-width:0}
+.kf-res{display:flex;flex-direction:column;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -1172,13 +1174,40 @@ function applyKid(k){
   toast(`${k.name} 기준으로 보여드려요`);
   refreshScope(); syncControls();
 }
+// 좌표 → "도로명 (지번)" 주소, 주소·장소 이름 → 후보 목록 (카카오맵 services, 키는 JS 키만 씀)
+const kSvc = async () => { if (!window.kakao?.maps?.services && KAKAO_JS_KEY && !inClaude){ try { await loadKakao(); } catch {} } return window.kakao?.maps?.services; };
+const trimSeoul = t => (t || '').replace(/^서울(특별시)?\s*/, '');
+async function addrOf(ll){
+  const S2 = await kSvc();
+  if (!S2) return Promise.resolve('');
+  return new Promise(res => { try {
+    new S2.Geocoder().coord2Address(ll[1], ll[0], (r, st) => {
+      const x = st === S2.Status.OK && r[0]; if (!x) return res('');
+      const road = trimSeoul(x.road_address?.address_name), jb = trimSeoul(x.address?.address_name);
+      const bld = x.road_address?.building_name;
+      res(road ? `${road}${bld ? ' ' + bld : ''}${jb ? ` (${jb.replace(/^\S+구\s*/, '')})` : ''}` : jb);
+    });
+  } catch { res(''); } });
+}
+async function searchAddr(q){
+  const S2 = await kSvc();
+  if (!S2) return Promise.resolve([]);
+  const fmt = (road, jb, bld) => { road = trimSeoul(road); jb = trimSeoul(jb); return road ? `${road}${bld ? ' ' + bld : ''}${jb ? ` (${jb.replace(/^\S+구\s*/, '')})` : ''}` : jb; };
+  const byAddr = new Promise(res => { try { new S2.Geocoder().addressSearch(q, (d, st) => res(st === S2.Status.OK ? d.map(x => {
+      const a = fmt(x.road_address?.address_name, x.address?.address_name || (x.road_address ? '' : x.address_name), x.road_address?.building_name);
+      return { name:a, sub:x.road_address ? '도로명 주소' : '지번 주소', addr:a, ll:[+(+x.y).toFixed(5), +(+x.x).toFixed(5)] }; }) : [])); } catch { res([]); } });
+  const byPlace = new Promise(res => { try { new S2.Places().keywordSearch(q, (d, st) => res(st === S2.Status.OK ? d.filter(x => /^서울/.test(x.road_address_name || x.address_name)).map(x => {
+      const a = fmt(x.road_address_name, x.address_name);
+      return { name:x.place_name, sub:a, addr:`${a} · ${x.place_name}`, ll:[+(+x.y).toFixed(5), +(+x.x).toFixed(5)] }; }) : [])); } catch { res([]); } });
+  return Promise.all([byAddr, byPlace]).then(([a, b]) => [...a.filter(x => x.name), ...b]);
+}
 async function openKids(edit){
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
     <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button></div>
     <p class="note" style="margin:0">아이 학년·학교·집 위치를 저장하면 학년 필터와 거리 기준이 바로 맞춰지고, 학교에서 학원까지 걸어가는 시간과 학사일정을 보여드려요. <b>이 정보는 이 기기 브라우저에만 저장되고 서버로 보내지 않아요.</b></p>
     <div id="kidList" style="display:flex;flex-direction:column;gap:10px">${kids.length ? kids.map(k => `<div class="kid-card" data-k="${esc(k.id)}" data-on="${on?.id === k.id}">
-      <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? '집 위치 저장됨' : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
+      <div class="kc-top"><b>${esc(k.name)}</b><span class="note">${esc([GL[k.grade] || '', k.school?.name || '학교 미정', k.home ? (k.homeAddr ? '집 ' + k.homeAddr : '집 위치 저장됨') : ''].filter(Boolean).join(' · '))}</span>${on?.id === k.id ? '<span class="badge b-ok">지금 기준</span>' : ''}</div>
       <ol class="sched" data-sched="${esc(k.id)}"></ol>
       <div class="kc-btns"><button type="button" class="btn primary" data-kact="apply">이 아이 기준으로 보기</button><button type="button" class="btn" data-kact="tt">📅 시간표${(k.tt || []).length ? ' ' + k.tt.length : ''}</button><button type="button" class="btn" data-kact="edit">수정</button><button type="button" class="btn" data-kact="del">삭제</button></div></div>`).join('') : '<p class="note" style="margin:0">아직 등록한 아이가 없어요.</p>'}</div>
     <form id="kidForm" class="fgroup" style="gap:10px;border-top:1px solid var(--line);padding-top:12px">
@@ -1186,7 +1215,10 @@ async function openKids(edit){
       <div class="row2"><label for="kfName">별명<input type="text" id="kfName" maxlength="12" required placeholder="예: 첫째"></label>
         <label for="kfGrade">학년<select id="kfGrade">${Object.entries(GL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
       <label for="kfSchool">다니는 학교(선택)<input type="text" id="kfSchool" list="kfSchools" autocomplete="off" placeholder="학교 이름을 입력해 고르세요"><datalist id="kfSchools"></datalist></label>
-      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap">🗺️ 지금 지도 중심</button><button type="button" class="chip" id="kfNoHome">지우기</button></div><span class="note" id="kfHome">저장 안 함</span></div>
+      <div class="fgroup"><span class="flabel">집 위치(선택)</span><div class="chips"><button type="button" class="chip" id="kfGps">${GPS_I} 지금 내 위치</button><button type="button" class="chip" id="kfMap">🗺️ 지금 지도 중심</button><button type="button" class="chip" id="kfNoHome">지우기</button></div>
+        <div class="kf-addr"><input type="search" id="kfAddr" autocomplete="off" enterkeyhint="search" placeholder="도로명·지번 주소나 아파트 이름으로 찾기" aria-label="집 주소 검색"><button type="button" class="btn" id="kfAddrGo">찾기</button></div>
+        <div id="kfAddrRes" class="kf-res" hidden></div>
+        <span class="note" id="kfHome">저장 안 함</span></div>
       <p class="note" id="kfErr" style="color:var(--danger);margin:0" hidden></p>
       <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary" id="kfSave">추가</button></div>
     </form></div>`);
@@ -1194,15 +1226,31 @@ async function openKids(edit){
   const list = await loadSchools();
   const label = x => `${x[1]} (${x[3]})`;
   $('#kfSchools') && ($('#kfSchools').innerHTML = list.map(x => `<option value="${esc(label(x))}">`).join(''));
-  let home = null, editing = null;
-  const showHome = () => { $('#kfHome').textContent = home ? `저장됨 (${home[0].toFixed(4)}, ${home[1].toFixed(4)})` : '저장 안 함'; };
+  let home = null, homeAddr = '', editing = null, geoTok = 0;
+  const showHome = () => { $('#kfHome').textContent = !home ? '저장 안 함' : homeAddr ? `저장됨 · ${homeAddr}` : `저장됨 · 주소 확인 중… (${home[0].toFixed(4)}, ${home[1].toFixed(4)})`; };
+  const setHome = (ll, addr) => { home = ll; homeAddr = addr || ''; const t = ++geoTok; showHome();
+    if (ll && !addr) addrOf(ll).then(a => { if (t !== geoTok) return; homeAddr = a || `(${ll[0].toFixed(4)}, ${ll[1].toFixed(4)})`; showHome(); }); };
   const fill = k => { editing = k; $('#kfTitle').textContent = k ? `${k.name} 수정` : '아이 추가'; $('#kfSave').textContent = k ? '저장' : '추가';
-    $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; home = k?.home || null; showHome(); };
+    $('#kfName').value = k?.name || ''; $('#kfGrade').value = k?.grade || '초등저'; $('#kfSchool').value = k?.school ? `${k.school.name} (${k.school.gu})` : ''; setHome(k?.home || null, k?.homeAddr || ''); $('#kfAddr').value = ''; $('#kfAddrRes').hidden = true; };
   fill(edit || null);
   $('#kfGps').onclick = () => { if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
-    navigator.geolocation.getCurrentPosition(p => { home = [+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]; showHome(); }, () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
-  $('#kfMap').onclick = () => { if (!map) return toast('지도 화면을 한 번 연 뒤 다시 눌러 주세요'); const c = map.getCenter(); home = [+c.getLat().toFixed(5), +c.getLng().toFixed(5)]; showHome(); };
-  $('#kfNoHome').onclick = () => { home = null; showHome(); };
+    navigator.geolocation.getCurrentPosition(p => setHome([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)]), () => toast('위치 권한이 없어 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000 }); };
+  $('#kfMap').onclick = () => { if (!map) return toast('지도 화면을 한 번 연 뒤 다시 눌러 주세요'); const c = map.getCenter(); setHome([+c.getLat().toFixed(5), +c.getLng().toFixed(5)]); };
+  $('#kfNoHome').onclick = () => setHome(null);
+  let hits = [];
+  const findAddr = async () => {
+    const q = $('#kfAddr').value.trim(), box = $('#kfAddrRes');
+    if (q.length < 2){ box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = '<p class="note">찾는 중…</p>';
+    hits = await searchAddr(q);
+    if ($('#kfAddr').value.trim() !== q) return;
+    box.innerHTML = hits.length ? hits.slice(0, 8).map((d, i) => `<button type="button" class="rt-hit" data-i="${i}"><b>${esc(d.name)}</b><span>${esc(d.sub)}</span></button>`).join('')
+      : `<p class="note">${window.kakao?.maps?.services ? '찾은 곳이 없습니다. 「노원구 동일로 1414」나 「상계동 1」처럼 구·동을 넣어 보세요.' : '지도가 준비되면 주소를 찾을 수 있습니다.'}</p>`;
+  };
+  $('#kfAddrGo').onclick = findAddr;
+  $('#kfAddr').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); findAddr(); } });
+  $('#kfAddrRes').onclick = e => { const b = e.target.closest('.rt-hit'); if (!b) return; const d = hits[+b.dataset.i];
+    setHome(d.ll, d.addr); $('#kfAddrRes').hidden = true; $('#kfAddr').value = ''; };
   $('#kAid').onclick = () => { close(); openAid(); };
   $('#kQna').onclick = () => { close(); openQna(); };
   $('#kidList').addEventListener('click', e => {
@@ -1221,8 +1269,8 @@ async function openKids(edit){
     if (!name){ err.hidden = false; err.textContent = '별명을 적어 주세요'; return; }
     if (sv && !sc){ err.hidden = false; err.textContent = '목록에서 학교를 골라 주세요'; return; }
     const school = sc ? { code:sc[0], name:sc[1], kind:sc[2], gu:sc[3], ll:[sc[4], sc[5]] } : null;
-    if (editing) Object.assign(editing, { name, grade:$('#kfGrade').value, school, home });
-    else kids.push({ id:newToken().slice(0, 8), name, grade:$('#kfGrade').value, school, home, tt:[] });
+    if (editing) Object.assign(editing, { name, grade:$('#kfGrade').value, school, home, homeAddr:home ? homeAddr : '' });
+    else kids.push({ id:newToken().slice(0, 8), name, grade:$('#kfGrade').value, school, home, homeAddr:home ? homeAddr : '', tt:[] });
     saveKids(); close(); toast('저장했어요'); openKids();
   });
 }
