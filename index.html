@@ -3536,9 +3536,9 @@ async function openParking(a){
     const walk = d => Math.max(1, Math.round(d * 1.25 / 67));
     out.innerHTML = `<div class="pk-top"><span class="note">${lots.length}곳 · 가까운 순</span>${map ? '<button type="button" class="bk-b" data-pkall>🗺 지도에 모두 표시</button>' : ''}</div>
       <ul class="pk-list">${lots.map((l, i) => {
-        const s = l.std, tags = [s?.se || (l.live ? '공영' : ''), s?.ty, s?.f === '무료' ? '무료' : ''].filter(Boolean), lv = liveTxt(l.live);
+        const s = l.std, tags = [s?.se || (l.live || /공영/.test(l.n) ? '공영' : ''), s?.ty || (/노상/.test(l.n) ? '노상' : ''), s?.f === '무료' ? '무료' : ''].filter(Boolean), lv = liveTxt(l.live);
         return `<li class="pk-row" data-i="${i}"><div class="pk-h"><b>${esc(l.n)}</b>${lv ? `<span class="pk-live">${esc(lv)}</span>` : ''}${tags.map(t => `<span class="badge${t === '공영' ? ' b-pub' : ''}">${esc(t)}</span>`).join('')}<span class="note">${fmtDist(l.d)} · 걸어서 ${walk(l.d)}분</span></div>
-          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : `<div class="note">요금 정보 없음${l.live ? `(총 ${l.live.tot}면)` : '(카카오 장소 정보)'}</div>`}
+          ${s ? `<div class="pk-i">${l.fee?.hour ? `<b>${esc(l.fee.hour)}</b>` : ''}${l.fee?.detail ? `<span>${esc(l.fee.detail)}</span>` : ''}${pkToday(s) ? `<span>${esc(pkToday(s))}</span>` : ''}${s.c ? `<span>${s.c}면</span>` : ''}${s.m ? `<span>월정기 ${pkWon(s.m)}</span>` : ''}</div>${s.x ? `<div class="note">${esc(s.x)}</div>` : ''}` : `<div class="note">요금 정보 없음${l.live ? ` · 총 ${l.live.tot}면` : ''}${webUrl(l.url) ? ' · 「상세」에서 확인' : ''}</div>`}
           <div class="bk-la"><button type="button" class="bk-b" data-pkmap>지도</button>${l.t ? `<a class="bk-b" href="tel:${esc(String(l.t).replace(/[^0-9+]/g, ''))}">📞 전화</a>` : ''}<a class="bk-b" href="https://map.kakao.com/link/to/${encodeURIComponent(l.n)},${l.ll[0]},${l.ll[1]}" target="_blank" rel="noopener">길안내 ↗</a>${webUrl(l.url) ? `<a class="bk-b" href="${esc(webUrl(l.url))}" target="_blank" rel="noopener">상세 ↗</a>` : ''}</div></li>`;
       }).join('')}</ul>`;
   }
