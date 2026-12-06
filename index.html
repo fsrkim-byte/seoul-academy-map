@@ -62,6 +62,7 @@ a{color:var(--link)}
 .logo svg{flex:none}
 h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1rem + 1.4vw,2rem);letter-spacing:-.03em;margin:0;line-height:1.15}
 .sub{color:var(--on-ink-muted);font-size:.82rem;margin:2px 0 0}
+.icon-btn .t-s{display:none}
 .icon-btn{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--on-ink);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.82rem}
 .searchbox{position:relative;display:flex;align-items:center}
 .searchbox svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
@@ -88,10 +89,17 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
   .brand{flex-wrap:nowrap;align-items:flex-start}
   .icon-btn{padding:6px 10px;flex:none}
   .icon-btn .t-txt{display:none}
+  #kidBtn{display:none}   /* 우리 아이는 아래 메뉴에 있음 */
+  .brand h1{white-space:nowrap;font-size:1.4rem}
+  .logo{min-width:0}.logo>div{min-width:0}
+  .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hd-btns{gap:4px}
+  .icon-btn{display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-width:42px;padding:4px 5px;border-radius:12px;font-size:1.05rem;line-height:1.1}
+  .icon-btn .t-s{display:block;font-size:.62rem;color:var(--on-ink-muted);white-space:nowrap}
   #q{padding:11px 14px 11px 42px;font-size:.95rem}
   .rg-sel select{font-size:.92rem;padding:9px 30px 9px 11px}
   .pt{font-size:.8rem;padding:5px 10px;min-height:34px}
-  .rg-pts .lbl{display:none}
+  .rg-pts .lbl{display:inline;margin-left:4px}
 }
 .sf{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 11px;color:var(--fg)}
 .b-pend{background:var(--surface-2);color:var(--muted)}
@@ -166,7 +174,7 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1100px){.pin-sheet{max-height:72%}}
 @media (min-width:1101px){.pin-sheet{left:auto;width:380px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
-.map-filters{position:absolute;left:0;right:0;top:0;z-index:8;display:flex;gap:6px;overflow-x:auto;padding:10px 54px 10px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 24px))}
+.map-filters{position:absolute;left:0;right:0;top:0;z-index:8;display:flex;gap:6px;overflow-x:auto;padding:10px 54px 10px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent calc(100% - 30px));-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent calc(100% - 30px))}
 .map-filters .chip.drop::after{content:"";width:0;height:0;border:4px solid transparent;border-top:5px solid currentColor;margin:4px 0 0 2px}
 .map-pop{position:absolute;left:10px;top:58px;z-index:9;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px 14px;width:min(420px,calc(100% - 20px));display:flex;flex-direction:column;gap:10px}
 .map-pop .mp-h{display:flex;align-items:baseline;gap:8px}.map-pop .chips{flex-wrap:wrap}
@@ -245,7 +253,8 @@ body.map-full{overflow:hidden}
 .pl-quick .qi{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink-2)}
 .pl-quick [aria-pressed="true"] .qi{background:#fff4c9;border-color:#e5a500;color:#e5a500}
 .pl-info{row-gap:8px}.pl-info dd{display:flex;flex-direction:column;gap:2px}.pl-sub{font-size:.76rem}
-.pl-wiki-empty{border:1px dashed var(--line-2);background:none;border-radius:10px;padding:10px 12px;text-align:left;color:var(--muted);cursor:pointer;font-size:.84rem}
+.pl-grp{margin:10px 0 -2px;font-size:.86rem;color:var(--muted);font-weight:700;padding-top:12px;border-top:1px solid var(--line)}
+.pl-wiki-empty{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;text-align:left;color:var(--muted);cursor:pointer;font-size:.84rem}
 .pl-wiki-empty b{color:var(--link);white-space:nowrap}
 .pl-src{margin:0}
 .pl-name{font-family:var(--font-display);font-size:1.12rem;margin:0;line-height:1.35}
@@ -537,7 +546,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .own .h{font-weight:700;font-size:.82rem;color:var(--muted)}
 .own-notice{background:var(--surface-2);border-radius:6px;padding:5px 8px;font-weight:600}
 .own-steps{margin:0;padding-left:1.2em;font-size:.86rem;display:flex;flex-direction:column;gap:2px}
-.sv{border:1px dashed var(--line-2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.sv{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .sv-q{font-weight:700;font-size:.88rem}
 .sv-btns{display:flex;gap:8px;flex-wrap:wrap}
 .sv-btns .chip b{margin-left:4px;font-variant-numeric:tabular-nums}
@@ -606,7 +615,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .qs summary{cursor:pointer;font-weight:700;font-size:.9rem}
 .qs ol{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:.88rem}
 .qs ol .note{display:block;font-size:.8rem}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:.88rem;z-index:70}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:.88rem;z-index:70;max-width:min(92vw,520px);width:max-content;text-align:center;line-height:1.45}
+.toast{word-break:keep-all;border-radius:14px}
 /* PC(네이버지도 방식): 왼쪽 아이콘 메뉴 + 목록 패널 + 넓은 지도 */
 .rail,.mob-only{display:none}
 @media (max-width:900px){.mob-only{display:inline-flex}}
@@ -712,8 +722,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
           <p class="sub" id="src">서울시교육청 등록 학원 불러오는 중…</p>
         </div>
       </div>
-      <div class="hd-btns"><button class="icon-btn" id="qnaBtn" type="button" aria-label="우리 동네 질문">💬<span class="t-txt"> 동네 질문</span></button><button class="icon-btn" id="kidBtn" type="button" aria-label="우리 아이">👧<span class="t-txt"> 우리 아이</span></button><button class="icon-btn" id="bookBtn" type="button" aria-label="책 찾기">📚<span class="t-txt"> 책 찾기</span></button>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span></button></div>
+      <div class="hd-btns"><button class="icon-btn" id="qnaBtn" type="button" aria-label="우리 동네 질문">💬<span class="t-txt"> 동네 질문</span><span class="t-s">질문</span></button><button class="icon-btn" id="kidBtn" type="button" aria-label="우리 아이">👧<span class="t-txt"> 우리 아이</span></button><button class="icon-btn mob-only" id="aboutBtn" type="button" aria-label="서비스 안내">ⓘ<span class="t-s">안내</span></button><button class="icon-btn" id="bookBtn" type="button" aria-label="책 찾기">📚<span class="t-txt"> 책 찾기</span><span class="t-s">책 찾기</span></button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span><span class="t-s">테마</span></button></div>
     </div>
     <label class="searchbox" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -826,6 +836,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <button type="button" data-rail="fav" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>즐겨찾기</button>
   <button type="button" data-rail="kid" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>우리 아이</button>
   <button type="button" data-rail="qna" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>동네 질문</button>
+  <button type="button" data-rail="book" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>책 찾기</button>
   <button type="button" data-rail="filter" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="railN" hidden>0</span></button>
   <span class="rail-sp"></span>
   <button type="button" data-rail="about" aria-label="서비스 안내"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>안내</button>
@@ -921,9 +932,10 @@ async function load(){
     if (q.has('a') && meta.gus[g]){ S.scope = 'gu'; S.gu = g; S.dong = ''; S.q = ''; } }
   if (S.scope === 'pt' && !['me', 'map'].includes(S.pt) && !meta.presets[S.pt]) S.pt = ['은행사거리', '노원역', '창동역'].includes(S.pt) ? '중계동' : Object.keys(meta.presets)[0];
   if (!meta.gus[S.gu]) S.gu = '노원구';
-  $('#src').textContent = `서울시교육청 등록 학원·교습소 ${meta.total.toLocaleString()}곳 · 운영 확인 ${meta.kakao.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
+  $('#src').textContent = `학원 ${meta.total.toLocaleString()}곳 · ${String(meta.verifiedAt).slice(5).replace('-', '/')} 기준`;
+  $('#src').title = `서울시교육청 등록 학원·교습소 ${meta.total.toLocaleString()}곳 · 운영 확인 ${meta.kakao.toLocaleString()}곳 · ${meta.verifiedAt} 확인`;
   fetch('data/places/summary.json').then(r => r.json()).then(x => { const n = Object.values(x['도서관'] || {}).reduce((a, b) => a + b, 0);
-    $('#src').textContent += ` · 도서관 ${n.toLocaleString()}곳 · 스터디카페 ${(x['스터디카페'] || 0).toLocaleString()}곳${x['돌봄'] ? ` · 돌봄 ${x['돌봄'].toLocaleString()}곳` : ''}`; }).catch(() => {});
+    $('#src').title += ` · 도서관 ${n.toLocaleString()}곳 · 스터디카페 ${(x['스터디카페'] || 0).toLocaleString()}곳${x['돌봄'] ? ` · 돌봄 ${x['돌봄'].toLocaleString()}곳` : ''}`; }).catch(() => {});
   $('#footSrc').textContent = `공식 데이터: NEIS 교육정보개방포털 「학원교습소정보」(서울특별시교육청, ${fmtDate(meta.sourceLoadDate)} 적재). 위치·운영 확인: 카카오 로컬 API(${meta.verifiedAt}). 학교 목록: NEIS 학교기본정보.`;
   buildControls();
   fetch('data/schools.json').then(r => r.json()).then(list => { $('#schoolList').innerHTML = [...new Set(list.map(x => sn(x[0])))].map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
@@ -1019,12 +1031,14 @@ function syncControls(){
   else if (S.scope === 'pt'){ dg.innerHTML = [500, 1000, 2000, 3000].map(r => `<option value="${r}">반경 ${fmtM(r)}</option>`).join(''); dg.disabled = false; dg.value = String(S.r); }
   else dg.innerHTML = '<option>동 전체</option>';
   const pts = $('#pts'); pts.replaceChildren();
-  const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '4대 학원가'; pts.append(lbl);
-  for (const k of [...Object.keys(meta.presets), 'me']){
+  const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = '4대 학원가'; lbl.title = '서울 대표 학원가로 바로 이동(지금 고른 구와 상관없어요)'; pts.append(lbl);
+  for (const k of ['me', ...Object.keys(meta.presets)]){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pt';
     b.setAttribute('aria-pressed', S.scope === 'pt' && S.pt === k);
     b.innerHTML = k === 'me' ? GPS_I + '내 위치' : `<i style="background:${PT_HEX[k] || '#888'}"></i>${esc(k)}`;
-    b.addEventListener('click', () => setPoint(k)); pts.append(b);
+    b.addEventListener('click', () => setPoint(k));
+    if (k === 'me'){ pts.insertBefore(b, lbl); continue; }   // 내 위치 → 「4대 학원가」 이름 → 학원가들
+    pts.append(b);
   }
   $('#subjects').replaceChildren(...SUBJ().map(s => chip(s, S.subjects.includes(s), () => { toggleIn(S.subjects, s); update(); }, { dot:sc(s) })));
   $('#grades').replaceChildren(...meta.grades.map(g => chip(GL[g] || g, S.grades.includes(g), () => { toggleIn(S.grades, g); update(); })));
@@ -1110,18 +1124,23 @@ function filtered(){
   return out.sort(cmp);
 }
 const distHTML = a => a._d != null ? `<span class="dist"><i style="background:${PT_HEX[S.pt] || '#888'}"></i>${esc(baseLabel())} ${fmtM(a._d)}</span>` : (S.scope === 'gu' ? (a.dong ? `<span class="dist">${esc(a.dong)}</span>` : '') : `<span class="dist">${esc(a.gu)}${a.dong ? ' ' + esc(a.dong) : ''}</span>`);
-const okBadge = a => a.place ? `<span class="badge b-kind" style="--k:${KIND_HEX[a.kind]}">${esc(plLabel(a))}</span>` : a.kakao ? '<span class="badge b-ok" title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
-  : a.checked ? '<span class="badge b-warn" title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요</span>'
-  : '<span class="badge b-pend" title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
+const okBadge = a => a.place ? `<span class="badge b-kind" style="--k:${KIND_HEX[a.kind]}">${esc(plLabel(a))}</span>` : a.kakao ? '<span class="badge b-ok" role="button" tabindex="0" data-tip="✓ 운영 확인: 교육청에 개원으로 등록돼 있고, 카카오맵에도 같은 위치·이름의 장소가 있어요." title="교육청 개원 등록 + 카카오맵 장소 등록 확인">✓ 운영 확인</span>'
+  : a.checked ? '<span class="badge b-warn" role="button" tabindex="0" data-tip="확인 필요: 교육청에는 개원으로 등록돼 있지만 카카오맵에서 같은 장소를 찾지 못했어요. 문제가 있다는 뜻은 아니고, 이름·위치가 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요." title="교육청에는 개원으로 등록돼 있지만 카카오맵에서 찾지 못했습니다">확인 필요 ⓘ</span>'
+  : '<span class="badge b-pend" role="button" tabindex="0" data-tip="확인 전: 카카오맵과 대조하는 작업이 아직 끝나지 않은 곳이에요." title="카카오맵 대조가 아직 끝나지 않았습니다">확인 전</span>';
 
 /* ---------- render ---------- */
+// 학원과 도서관·스터디카페 등이 섞여 있으면 나눠 보여 준다(구 선택의 숫자는 학원만)
+function cntBreak(long){
+  const ac = current.filter(a => !a.place).length, pl = current.length - ac, ok = current.filter(a => a.kakao).length;
+  return pl ? `학원 ${ac.toLocaleString()} · 도서관 등 ${pl.toLocaleString()}${long ? ` · 운영 확인 ${ok.toLocaleString()}` : ''}` : `운영 확인 ${ok.toLocaleString()}`;
+}
 function render(reset, refit){
   if (!meta) return;
   if (reset) shown = PAGE;
   store.set('seoul-filters', S);
   current = filtered();
   const okN = current.filter(a => a.kakao).length;
-  $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>운영 확인 ${okN.toLocaleString()}</small>`;
+  $('#count').innerHTML = `<b>${current.length.toLocaleString()}</b>곳<small>${cntBreak()}</small>`;
   renderActive();
   const list = $('#list');
   const wide = S.q.trim() && S.scope !== 'all';
@@ -1856,6 +1875,7 @@ async function openQna(gu){
 }
 $('#qnaBtn').addEventListener('click', () => openQna());
 $('#bookBtn').addEventListener('click', () => openBooks());
+$('#aboutBtn').addEventListener('click', () => openAbout());
 const AID = [
   ['우리동네키움센터', '초등학생 방과 후·방학 돌봄. 아침돌봄·야간 연장돌봄을 하는 곳도 있어요. 서울시 우리동네키움포털에서 예약해요.', 'https://umppa.seoul.go.kr/icare/'],
   ['아이돌봄서비스', '돌보미가 집으로 찾아오는 정부 돌봄(만 12세 이하). 소득에 따라 비용을 지원해요.', 'https://www.idolbom.go.kr'],
@@ -2063,6 +2083,9 @@ async function openLink(){   // ?a=아이디&g=구  /  ?cmp=아이디,아이디&
   if (a.ll){ setView('map'); focusOnMap(a); } else showCard(a);
   if (q.get('owner')) setTimeout(() => openOwner(a), 400);
 }
+// 표시(뱃지)를 누르면 뜻을 알려 준다. 카드 열기로 이어지지 않게 막는다
+document.addEventListener('click', e => { const t = e.target.closest?.('[data-tip]'); if (!t) return; e.stopPropagation(); e.preventDefault(); toast(t.dataset.tip, 5000); }, true);
+document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-tip]'); if (t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); e.stopPropagation(); toast(t.dataset.tip, 5000); } }, true);
 function toast(m, ms = 2200){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), ms); }
 function showCard(a){
   if (!a) return;
@@ -2927,7 +2950,7 @@ function renderSheetList(){
   sheetMode = 'list';
   const ps = $('#pinSheet'); ps.hidden = false; if (!ps.dataset.snap) setSnap('peek');
   const okN = current.filter(a => a.kakao).length;
-  $('#shC').innerHTML = `<header class="sh-h"><div><h3>${esc(scopeLabel())} · <b>${current.length.toLocaleString()}</b>곳</h3><span class="note">운영 확인 ${okN.toLocaleString()}곳<span class="mob-only"> · 위로 올리면 목록</span></span></div></header>` +
+  $('#shC').innerHTML = `<header class="sh-h"><div><h3>${esc(scopeLabel())} · <b>${current.length.toLocaleString()}</b>곳</h3><span class="note">${cntBreak(true)}<span class="mob-only"> · 위로 올리면 목록</span></span></div></header>` +
     (current.length ? current.slice(0, sheetShown).map(sheetItemHTML).join('') + (current.length > sheetShown ? `<button type="button" class="btn sh-more" id="shMore">더 보기 · 남은 ${(current.length - sheetShown).toLocaleString()}곳</button>` : '') : '<p class="note">조건에 맞는 학원이 없습니다. 위쪽 필터를 줄여 보세요.</p>');
   $('#shMore')?.addEventListener('click', () => { const y = $('#shC').scrollTop; sheetShown += 30; renderSheetList(); $('#shC').scrollTop = y; });
 }
@@ -2949,7 +2972,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 function syncRail(){
   const r = $('#rail'); if (!r) return;
   const mode = $('#filters')?.classList.contains('open') ? 'filter' : sheetMode === 'route' ? 'route' : S.fav ? 'fav' : 'home';
-  r.querySelectorAll('[data-rail]').forEach(b => { if (b.dataset.rail !== 'theme' && b.dataset.rail !== 'about') b.setAttribute('aria-pressed', b.dataset.rail === mode); });
+  r.querySelectorAll('[data-rail]').forEach(b => { if (!['theme', 'about', 'book'].includes(b.dataset.rail)) b.setAttribute('aria-pressed', b.dataset.rail === mode); });
   const n = filterCount(), el = $('#railN'); if (el){ el.hidden = !n; el.textContent = n; }
 }
 $('#rail').addEventListener('click', e => {
@@ -2959,6 +2982,7 @@ $('#rail').addEventListener('click', e => {
   if (k === 'about') return openAbout();
   if (k === 'kid') return openKids();
   if (k === 'qna') return openQna();
+  if (k === 'book') return openBooks();
   if (k !== 'filter') $('#filters').classList.remove('open');
   if (k === 'home'){ if (S.fav){ S.fav = false; update(); } closePin(); }
   else if (k === 'fav'){ S.fav = !S.fav; update(); closePin(); }
@@ -3101,9 +3125,11 @@ function showPlace(a){
       </dl>
       ${a.place ? '' : ownerHTML(a)}
       ${a.place ? '' : '<div class="pl-fees" id="plFees"></div>'}
+      ${a.place ? '' : '<h4 class="pl-grp">🙋 이용자가 함께 채우는 정보</h4>'}
       ${a.place ? '' : svHTML(a, n)}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없어요' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없어요' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없어요'} <b>+ 입력하기</b></button>`}
+      ${a.place ? '' : '<h4 class="pl-grp">📌 등록 전에 확인하기</h4>'}
       ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
       ${a.place ? '' : `<p class="note pl-src">${k ? '운영 확인: 같은 위치에 같은 이름의 장소가 등록돼 있습니다.' : a.checked ? '같은 위치·이름의 장소를 찾지 못했습니다. 이름이 바뀌었거나 폐원했을 수 있으니 전화로 확인해 보세요.' : '운영 여부를 아직 확인하지 않았습니다.'} 출처: 서울시교육청(NEIS·교습비 정보공개)</p>`}
