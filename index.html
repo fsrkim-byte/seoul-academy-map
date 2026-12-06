@@ -1574,12 +1574,13 @@ function addToTimetable(a, edit){
   if (!a && !edit) return;
   if (!kids.length) return openKids();
   const k0 = edit?.k || kidOn() || kids[0], x0 = edit?.x;
+  let saved = false;
   const close = modal(`<form class="modal" id="ttForm"><h2>📅 ${x0 ? '시간 수정' : '시간표에 넣기'}</h2><p class="note" style="margin:0">${esc(x0 ? x0.nm : a.name)}</p>
     ${x0 ? '' : `<label for="ttKid">아이<select id="ttKid">${kids.map(k => `<option value="${esc(k.id)}" ${k === k0 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>`}
     <div class="fgroup"><span class="flabel">요일</span><div class="chips daychips" id="ttDays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-d="${d}" aria-pressed="${!!x0?.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div>
     <div class="row2">${clockField('ttS', '시작', x0?.s || '16:00')}${clockField('ttE', '끝', x0?.e || '17:30')}</div>
     <p class="note" id="ttErr" style="color:var(--danger);margin:0" hidden></p>
-    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">${x0 ? '저장' : '넣기'}</button></div></form>`);
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button><button type="submit" class="btn primary">${x0 ? '저장' : '넣기'}</button></div></form>`, () => { if (x0 && !saved) setTimeout(() => openTimetable(k0)); });
   // 시작을 바꾸면 끝도 같은 길이만큼 따라 움직임
   let len = toMin($('#ttE').value) - toMin($('#ttS').value);
   $('#ttS').addEventListener('change', () => { const s = $('#ttS').value; if (!s || !(len > 0)) return; const m = Math.min(toMin(s) + len, 23 * 60 + 55); $('#ttE').value = `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; clkSync(); });
@@ -1591,10 +1592,14 @@ function addToTimetable(a, edit){
     if (!days.length){ err.hidden = false; err.textContent = '요일을 골라 주세요'; return; }
     if (!s0 || !e0 || e0 <= s0){ err.hidden = false; err.textContent = '끝 시간이 시작보다 늦어야 해요'; return; }
     const late = ttOutside({ s:s0, e:e0 }) ? ' 서울은 학원 교습시간이 오전 5시~밤 10시라 이 시간은 규정 밖이에요' : '';
-    if (x0){ Object.assign(x0, { days, s:s0, e:e0 }); saveKids(); close(); toast(late ? '고쳤어요.' + late : '시간을 고쳤어요'); return openTimetable(k0); }
-    const k = kids.find(x => x.id === $('#ttKid').value);
+    const k = x0 ? k0 : kids.find(x => x.id === $('#ttKid').value);
+    // 같은 요일에 시간이 겹치는 다른 학원
+    const hit = (k.tt || []).find(t => t !== x0 && t.days.some(d => days.includes(d)) && t.s < e0 && s0 < t.e);
+    const lap = hit ? ` ⚠ ${DAYS[hit.days.find(d => days.includes(d))]}요일 ${hit.nm}(${hit.s}~${hit.e})과 시간이 겹쳐요.` : '';
+    saved = true;
+    if (x0){ Object.assign(x0, { days, s:s0, e:e0 }); saveKids(); close(); toast((late || lap ? '고쳤어요.' : '시간을 고쳤어요') + lap + late, lap ? 6000 : undefined); return openTimetable(k0); }
     (k.tt = k.tt || []).push({ id:newToken().slice(0, 8), aid:a.id, g:a.gu, nm:a.name, days, s:s0, e:e0, ll:a.ll });
-    saveKids(); close(); toast(ttOutside({ s:s0, e:e0 }) ? '넣었어요. 서울은 학원 교습시간이 오전 5시~밤 10시라 이 시간은 규정 밖이에요' : `${k.name} 시간표에 넣었어요`); openTimetable(k);
+    saveKids(); close(); toast((late || lap ? '넣었어요.' : `${k.name} 시간표에 넣었어요`) + lap + late, lap ? 6000 : undefined); openTimetable(k);
   });
 }
 // 시간표의 학원을 누르면: 시간표 닫기 → 지도에서 그 학원으로 길찾기(출발지 자동)
@@ -1642,9 +1647,10 @@ async function openTimetable(k){
   $('#ttBody').addEventListener('click', e => {
     const ed = e.target.closest('[data-tted]');
     if (ed){ const x = k.tt.find(t => t.id === ed.dataset.tted); if (!x) return; document.querySelectorAll('.modal-bg [data-close]').forEach(b => b.click()); return addToTimetable(null, { k, x }); }
-    const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true, k.school) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; });
+    const b = e.target.closest('[data-ttrm]'); if (!b) return; k.tt = k.tt.filter(x => x.id !== b.dataset.ttrm); saveKids(); $('#ttBody').innerHTML = k.tt.length ? ttDaysHTML(k.tt, k.home, true, k.school) : '<p class="note" style="margin:0">시간표가 비었어요.</p>'; const sh = $('#ttShare'); if (sh) sh.hidden = !k.tt.length; });
   $('#ttShare')?.addEventListener('click', () => {
-    const data = { n:k.name, t:tt.map(x => [x.nm, x.days, x.s, x.e, x.ll ? [+x.ll[0].toFixed(5), +x.ll[1].toFixed(5)] : null]) };
+    if (!k.tt?.length) return toast('시간표가 비었어요');
+    const data = { n:k.name, t:k.tt.map(x => [x.nm, x.days, x.s, x.e, x.ll ? [+x.ll[0].toFixed(5), +x.ll[1].toFixed(5)] : null]) };
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     shareLink(`${SHARE_URL}?tt=${b64}`, `${k.name} 학원 시간표`);
   });
@@ -1936,7 +1942,7 @@ async function openLink(){   // ?a=아이디&g=구  /  ?cmp=아이디,아이디&
   if (a.ll){ setView('map'); focusOnMap(a); } else showCard(a);
   if (q.get('owner')) setTimeout(() => openOwner(a), 400);
 }
-function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+function toast(m, ms = 2200){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), ms); }
 function showCard(a){
   if (!a) return;
   const i = current.indexOf(a); if (i < 0) return;
@@ -2175,9 +2181,12 @@ function showMode(){
     <ol class="rt-steps">${steps.map(s => `<li><span>${esc(stepText(s))}</span>${s.distance > 15 ? `<small>${fmtDist(s.distance)}</small>` : ''}</li>`).join('')}</ol>
     <p class="note">경로: OpenStreetMap 기여자 · OSRM</p>`;
   drawRoute([{ line:v.line, color:k === 'car' ? '#2f6fd6' : '#13804f', dash:k === 'walk' }]);
+  // 출발지를 바꾸면 옛 경로의 늦은 결과가 새 화면에 들어가지 않게, 지금 보이는 결과(v)일 때만 쓴다
+  out._v = v;
+  const still = () => out._v === v && out.isConnected;
   if (k === 'walk' && v.nodes && !v.xw) v.xw = countCrossings(v.nodes);
-  if (v.xw) v.xw.then(n => { const el = $('#rtXw'); if (el) el.textContent = n == null ? '' : n ? `🦓 횡단보도 약 ${n}번` : '🦓 횡단보도 없음'; });
-  if (k === 'walk') zonesOn(v.line).then(n => { const el = $('#rtZn'); if (el) el.textContent = zoneText(n); });
+  if (v.xw) v.xw.then(n => { const el = still() && $('#rtXw'); if (el) el.textContent = n == null ? '' : n ? `🦓 횡단보도 약 ${n}번` : '🦓 횡단보도 없음'; });
+  if (k === 'walk') zonesOn(v.line).then(n => { const el = still() && $('#rtZn'); if (el) el.textContent = zoneText(n); });
 }
 // 도로 혼잡도 색 (카카오모빌리티 traffic_state: 0 정보없음, 1 정체, 2 지체, 3 서행, 4 원활, 6 사고)
 const TRAFFIC_HEX = { 0:'#2f6fd6', 1:'#e0413a', 2:'#f08a24', 3:'#f2c40a', 4:'#23a15b', 6:'#8b1a1a' };
