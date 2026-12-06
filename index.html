@@ -225,6 +225,12 @@ body.map-full{overflow:hidden}
 .map-full .map-filters{top:env(safe-area-inset-top,0px)}
 .map-full .map-legend{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .pin-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:6px}
+/* 상세의 뒤로·닫기: 스크롤해도 위에 붙어 있고, 색으로 눈에 띄게 */
+.pin-sheet header.pl-nav{position:sticky;top:0;z-index:3;align-items:center;background:var(--surface);margin:0 -2px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.btn.nav-b{background:var(--ink-soft,#e6f2ed);border-color:transparent;color:var(--link);font-weight:700;font-size:.95rem;min-height:40px;padding:8px 14px}
+.btn.nav-b span{font-size:1.1rem;line-height:1}
+.btn.nav-x{min-height:40px;font-weight:700;color:var(--fg);border-color:var(--line-2)}
+.btn.nav-b:hover,.btn.nav-x:hover{filter:brightness(.96)}
 .pl{display:flex;flex-direction:column;gap:10px}
 .sh-item{position:relative}
 .si-star{position:absolute;right:0;top:12px;border:0;background:none;font-size:1.15rem;color:var(--line-2);cursor:pointer;padding:0 2px;line-height:1}
@@ -3045,7 +3051,7 @@ function showPlace(a){
   const k = a.kakao, n = notes.get(a.id) || {};
   const tel = (k && k.phone) || a.tel;
   const cat = k?.cat ? k.cat.split('>').map(x => x.trim()).slice(-2).join(' · ') : '';
-  const back = pinList && pinList.length > 1 ? `<button class="btn" type="button" id="pinBack">‹ 이 건물 ${pinList.length}곳</button>` : S.view === 'map' ? '<button class="btn" type="button" id="pinBack2">‹ 목록</button>' : '<span></span>';
+  const back = pinList && pinList.length > 1 ? `<button class="btn nav-b" type="button" id="pinBack"><span aria-hidden="true">←</span> 이 건물 ${pinList.length}곳</button>` : S.view === 'map' ? '<button class="btn nav-b" type="button" id="pinBack2"><span aria-hidden="true">←</span> 목록으로</button>' : '<span></span>';
   if (a.ll && map){ selKey = a.ll[0].toFixed(5) + ',' + a.ll[1].toFixed(5); map.panTo(new kakao.maps.LatLng(a.ll[0], a.ll[1])); }
   const rows = [];
   if (k){
@@ -3072,7 +3078,7 @@ function showPlace(a){
   const telD = tel ? `<span class="nw"><a class="tel" href="tel:${esc(tel.replace(/[^0-9+]/g,''))}">${esc(tel)}</a><button class="mini" type="button" data-act="copy" data-v="${esc(tel)}" aria-label="전화번호 복사">복사</button></span>` : '<span class="note">자료에 없음</span>';
   const course = [a.realm, a.course, a.courses].filter(Boolean).join(' · ');
   const r = rstats.get(a.id);
-  p.innerHTML = `<header>${back}<button class="btn" type="button" id="pinClose">닫기</button></header>
+  p.innerHTML = `<header class="pl-nav">${back}<button class="btn nav-x" type="button" id="pinClose" aria-label="닫기"><span aria-hidden="true">✕</span> 닫기</button></header>
     <div class="pl" data-id="${esc(a.id)}">
       <div class="pl-top"><h3 class="pl-name">${esc(a.name)}</h3><span class="si-cat">${esc(a.place ? plLabel(a) : cat || a.kind)}</span></div>
       <div class="c-meta">${okBadge(a)}${busOn(a, n) ? '<span class="badge b-bus">🚌 셔틀</span>' : ''}${ownerInfo.has(a.id) ? '<span class="badge b-own">🏫 학원 인증</span>' : ''} ${distHTML(a)}${r ? `<span class="si-rv">★ ${Number(r.avg).toFixed(1)} · 리뷰 ${r.n}</span>` : ''}</div>${tagsHTML(r, 4)}
