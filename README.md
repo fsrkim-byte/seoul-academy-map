@@ -42,6 +42,7 @@
 - `supabase/003`~`007_*.sql`: 위키 칸(이용요금·영업시간·수업 시간·상담 체크리스트), 리뷰 키워드·신뢰도, 동네 질문(Q&A).
 - `supabase/008_shuttle_votes.sql`: 셔틀 한 번 탭 제보. 기기마다 학원 하나에 한 표, 원본 표는 비공개이고 학원별 집계(`shuttle_stats`)만 공개합니다. 같은 답이 3명 이상이고 반대 답의 2배를 넘으면 셔틀 표시·필터에 반영됩니다(위키에 '운행 안 함'이 있으면 위키 우선).
 - `supabase/009_owner.sql`, `supabase/admin_owner.sql`: 학원 원장 직접 등록(신청·승인·학원 제공 정보)과 운영자용 승인 쿼리
+- `supabase/010_owner_notify.sql`(선택): 원장 인증 신청이 들어오면 운영자에게 메일 알림(pg_net + Resend 메일 API, 키·받는 주소는 Vault)
 - `supabase/all_003_to_007.sql`: 003~007을 한 파일로 합친 것(`python3 scripts/concat_sql.py`로 생성). 여러 번 실행해도 됩니다.
 - `supabase/check.sql`: 설치 확인용 읽기 전용 쿼리. 항목마다 ✓/✗와 필요한 파일을 보여 줍니다.
 
@@ -50,7 +51,8 @@
 2. `all_003_to_007.sql` 전체를 SQL Editor에 붙여넣고 Run
 3. `008_shuttle_votes.sql`(셔틀 한 번 탭 제보)을 붙여넣고 Run
 4. `009_owner.sql`(학원 원장 직접 등록)을 붙여넣고 Run
-5. `check.sql`을 Run 해서 16개 항목이 모두 ✓인지 확인. ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
+5. (선택) `010_owner_notify.sql`(원장 신청 메일 알림)을 붙여넣고 Run — 아래 「신청 알림 메일」 참고
+6. `check.sql`을 Run 해서 1~16번이 모두 ✓인지 확인(17번은 010을 실행했을 때만 ✓). ✗가 있으면 오른쪽 '필요한 파일'을 다시 실행
 
 ## 학원 원장 직접 등록 (이메일 로그인 + 운영자 승인)
 1. 원장이 학원 상세 「🏫 원장님이세요?」 → 이메일 입력 → 메일의 로그인 링크를 누름
@@ -62,8 +64,14 @@ Supabase 대시보드에서 한 번 설정이 필요합니다.
 - **Authentication → URL Configuration**
   - Site URL: `https://fsrkim-byte.github.io/seoul-academy-map/`
   - Redirect URLs에 추가: `https://fsrkim-byte.github.io/seoul-academy-map/**`, Vercel 주소도 쓰면 `https://<프로젝트>.vercel.app/**`
-- **Authentication → Emails → SMTP Settings**: 기본 메일 발송은 프로젝트 팀원 주소로만, 시간당 몇 통만 보내집니다. 실제 원장에게 보내려면 외부 SMTP(예: Resend, 네이버·구글 메일 SMTP)를 연결하세요.
+- **Authentication → Emails → SMTP Settings**: 기본 메일 발송은 프로젝트 팀원 주소로만, 시간당 몇 통만 보내집니다. 실제 원장에게 보내려면 외부 SMTP를 연결하세요. 도메인이 없으면 Gmail SMTP(`smtp.gmail.com`, 465, 앱 비밀번호)가 간단합니다. Resend는 도메인 인증 없이는 가입 메일로만 보낼 수 있고, 링크를 추적 주소(`resend-clicks.com`)로 바꿔 회사망에서 막힐 수 있습니다.
 - (선택) **Authentication → Emails → Templates → Magic Link**: 메일 제목·문구를 「아이안심맵 로그인 링크」 등으로 바꾸면 스팸으로 덜 분류됩니다.
+
+### 신청 알림 메일 (선택, `010_owner_notify.sql`)
+신청이 들어오면 DB가 Resend 메일 API로 운영자에게 학원·직책·메모와 승인/거절 SQL이 적힌 메일을 보냅니다(링크 없음). 알림이 실패해도 신청은 정상 저장됩니다. 시간당 20통까지만 보냅니다.
+1. Resend → API Keys에서 키(Sending access)를 만듭니다.
+2. Supabase **Vault**(Integrations 또는 Project Settings 안)에 비밀 두 개를 넣습니다: `owner_notify_resend_key`(Resend 키), `owner_notify_to`(받을 메일). 도메인 인증 없이 쓰면 받을 메일은 Resend 가입 메일이어야 합니다.
+3. `010_owner_notify.sql`을 Run. 파일 맨 아래 주석의 「시험 발송」으로 바로 확인할 수 있습니다.
 
 문의처는 `index.html`의 `CONTACT_URL`(기본: 이 저장소의 GitHub Issues)을 카카오톡 채널·구글 폼 주소 등으로 바꿀 수 있습니다.
 
