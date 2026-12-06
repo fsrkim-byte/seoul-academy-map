@@ -3064,7 +3064,9 @@ function openRegion(){
       if (meDot) meDot.setMap(null);
       const el = document.createElement('div'); el.className = 'me-dot';
       meDot = new K.CustomOverlay({ map, position:ll, content:el, zIndex:4 });
-      if (map.getLevel() > 4) map.setLevel(4); map.panTo(ll);
+      if (hav(me, SEOUL) > 40000){ toast('서울 밖이라 검색 기준은 그대로 둡니다'); if (map.getLevel() > 4) map.setLevel(4); map.panTo(ll); return; }
+      S.scope = 'pt'; S.pt = 'me'; refreshScope();   // 검색도 내 위치 주변으로(지도는 반경에 맞춰 이동)
+      toast('내 위치 주변으로 찾아요');
     }, () => toast('위치 권한이 없어 내 위치를 찾지 못했습니다'), { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
   });
 })();
