@@ -49,3 +49,9 @@ NEIS_KEY=... python3 scripts/build_schedule.py data
 ```
 
 인증키는 저장소에 넣지 마세요.
+
+## 배포
+- **GitHub Pages**: `main`에 푸시하면 https://fsrkim-byte.github.io/seoul-academy-map/ 에 자동 반영됩니다.
+- **Vercel**: Create New → Project → 이 저장소 Import → Framework Preset **Other**, Build Command·Output Directory 비움 → Deploy. 이후 `main` 푸시마다 자동 배포됩니다.
+- 새 주소에서 지도가 뜨려면 카카오 개발자 콘솔 → 앱 → 플랫폼 키 → **JavaScript 키** → **JavaScript SDK 도메인**에 그 주소(`https://…vercel.app`)를 추가해야 합니다.
+- 공유 링크(학원·비교함·시간표)는 지금 열린 사이트 주소로 만들어집니다(claude.ai·로컬에서는 GitHub Pages 주소).
