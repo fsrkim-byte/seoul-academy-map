@@ -3307,8 +3307,9 @@ function openOwner(a){
       let web = $('#oWeb').value.trim(); if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web; web = web.replace(/^http:/i, 'https:');
       const row = { academy_id:a.id, intro:$('#oIntro').value.trim(), shuttle:sh, shuttle_areas:$('#oAreas').value.trim(), fee_note:$('#oFee').value.trim(), timetable:$('#oTt').value.trim(), phone:$('#oPhone').value.trim(), website:web, notice:$('#oNotice').value.trim() };
       try {
-        const r = await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=representation' }, body:JSON.stringify(row) });
-        ownerInfo.set(a.id, r?.[0] || { ...row, updated_at:new Date().toISOString() }); toast('학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
+        // return=representation 은 RETURNING * 이라 숨긴 칸(user_id) 권한 오류가 나므로, 저장만 하고 줄은 돌려받지 않는다
+        await ownSb('owner_profiles?on_conflict=academy_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
+        ownerInfo.set(a.id, { ...row, updated_at:new Date().toISOString() }); toast('학원 정보를 저장했어요'); close(); render(false); if (lastPlace?.id === a.id) showPlace(a);
       } catch (ex){ msg.hidden = false; msg.textContent = /website/.test(ex.message) ? '홈페이지는 https:// 로 시작해야 해요' : ex.message; }
     });
   }
