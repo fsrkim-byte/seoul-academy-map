@@ -1248,7 +1248,8 @@ function placeRows(a){   // 도서관·스터디카페 정보 줄
   if (i.books) r.push(['장서', `${Number(i.books).toLocaleString()}권`]);
   if (i.op) r.push(['운영', esc(i.op)]);
   if (i.cat) r.push(['분류', esc(i.cat)]);
-  if (i.web && /^https?:\/\//i.test(i.web)) r.push(['홈페이지', `<a href="${esc(i.web.replace(/^http:/i, 'https:'))}" target="_blank" rel="noopener">${esc(i.web.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>${i.webNote ? ` <span class="note">(${esc(i.webNote)})</span>` : ''}`]);
+  const w = webUrl(i.web);
+  if (w) r.push(['홈페이지', `<a href="${esc(w)}" target="_blank" rel="noopener">${esc(w.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>${i.webNote ? ` <span class="note">(${esc(i.webNote)})</span>` : ''}`]);
   r.push(['출처', a.src === 'std' ? '전국도서관표준데이터(공공데이터포털)' : '카카오 로컬 장소 정보']);
   return r;
 }
@@ -3055,7 +3056,7 @@ function showPlace(a){
         <button type="button" data-act="reviews"><span class="qi">💬</span>리뷰${r ? ' ' + r.n : ''}</button>
         <button type="button" data-act="edit"><span class="qi">✎</span>정보 수정</button>
       </div>
-      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.kind === '도서관' ? '<button type="button" class="linkbtn" data-act="books">📚 이 도서관에서 책 찾기</button>' : ''}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
+      <div class="pl-more"><button type="button" class="linkbtn" data-act="cmp" aria-pressed="${inCmp(a.id)}">⚖ 비교에 담기</button><button type="button" class="linkbtn" data-act="share">🔗 공유하기</button>${revLink(a)}${a.kind === '도서관' ? '<button type="button" class="linkbtn" data-act="books">📚 이 도서관에서 책 찾기</button>' + libSite(a) : ''}${a.place ? '' : '<button type="button" class="linkbtn" data-act="refund">💸 환불 계산</button><button type="button" class="linkbtn" data-act="owner">🏫 원장님이세요?</button>'}</div>
       ${kidBoxHTML(a)}
       <dl class="c-info pl-info">
         <dt>주소</dt><dd>${esc(k?.road || a.addr)}${k?.addr ? `<span class="note pl-sub">지번 ${esc(k.addr)}</span>` : ''}</dd>
@@ -3098,6 +3099,13 @@ async function bookApi(qs){
   return p;
 }
 const bookErr = e => ({ off:'책 찾기를 준비 중이에요. 관리자가 서버 함수를 켜면 바로 쓸 수 있어요.', quota:'오늘 조회 한도를 다 썼어요. 내일 다시 찾아 주세요.', slow_down:'너무 빨리 찾고 있어요. 1분 뒤 다시 시도해 주세요.' })[e?.message] || '정보를 가져오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+// 도서관 대출 예약은 각 도서관(또는 구·교육청 통합) 홈페이지에서 한다. 주소를 모르는 국공립은 검색으로 잇는다
+function libSite(a){
+  const w = webUrl(a.info?.web);
+  if (w) return `<a class="linkbtn" href="${esc(w)}" target="_blank" rel="noopener" title="${esc(a.info.webNote || a.name + ' 홈페이지')}">📖 대출·예약 홈페이지 ↗</a>`;
+  if (a.sub === '사립') return '';
+  return `<a class="linkbtn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(`${a.gu} ${a.name} 홈페이지`)}" target="_blank" rel="noopener">🔎 도서관 홈페이지 찾기 ↗</a>`;
+}
 const webUrl = w => { w = String(w || '').trim(); if (!w) return ''; if (!/^https?:\/\//i.test(w)) w = 'http://' + w; return /^https?:\/\/[\w.-]+\.[a-z]{2,}/i.test(w) ? w : ''; };
 const normLib = s => String(s || '').replace(/\s|\(.*?\)|도서관|구립|시립|작은|어린이|서울특별시|서울/g, '');
 // 정보나루 도서관 → 지도의 도서관(같은 구, 300m 안, 이름 비슷하거나 60m 안)

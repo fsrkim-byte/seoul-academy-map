@@ -180,24 +180,56 @@ NATIONAL_WEB = {"국립중앙도서관": "https://www.nl.go.kr", "국회도서�
                 "국립어린이청소년도서관": "https://www.nlcy.go.kr", "국립장애인도서관": "https://www.nld.go.kr"}
 from urllib.parse import urlparse
 from collections import Counter
+#  - 시립: 서울시교육청 도서관·평생학습관은 교육청 통합 홈페이지(소속 도서관 자료 검색·예약), 서울도서관은 자기 사이트
+#  - 이름이 같은 도서관(카카오·표준데이터 중복)은 홈페이지를 나눠 쓴다
+SEN_WEB, SEOUL_LIB_WEB = "https://lib.sen.go.kr", "https://lib.seoul.go.kr"
+
+
+def lib_key(p):   # '서초구립우면도서관'·'우면도서관' → '우면도서관'
+    n = re.sub(r"\(.*?\)|\s", "", p["name"])
+    n = re.sub(r"^(서울특별시|서울시)", "", n)
+    n = re.sub("^" + p["gu"], "", n)
+    return re.sub(r"^(구립|시립)", "", n)
+
+
+def base_domain(host):   # naegok.seocholib.or.kr → seocholib.or.kr
+    h = host.split(".")
+    return ".".join(h[-3:] if len(h) >= 3 and h[-2] in ("or", "go", "co", "ac", "re", "ne", "seoul") else h[-2:])
+
+
+named = {}
+for p in out:
+    if p["kind"] == "도서관" and p["info"].get("web"):
+        named.setdefault((p["gu"], lib_key(p)), p["info"]["web"])
 portal = {}
 for gu in {p["gu"] for p in out}:
-    c = Counter()
+    c, hosts = Counter(), Counter()
     for p in out:
         w = p["info"].get("web")
         if p["gu"] == gu and p["kind"] == "도서관" and p["sub"] == "구립" and w:
             u = urlparse(w if "://" in w else "http://" + w)
             if u.hostname:
-                c[f"{u.scheme}://{u.hostname}"] += 1
+                c[base_domain(u.hostname)] += 1
+                hosts[(u.scheme, u.hostname)] += 1
     if c:
-        origin, n = c.most_common(1)[0]
-        if n >= 3 and n >= sum(c.values()) * 0.6:   # 그 구에서 대부분이 같은 사이트를 쓸 때만
-            portal[gu] = origin
+        dom, n = c.most_common(1)[0]
+        if n >= 3 and n >= sum(c.values()) * 0.6:   # 그 구에서 대부분이 같은 사이트(하위 주소 포함)를 쓸 때만
+            hs = [h for h in hosts if base_domain(h[1]) == dom]
+            pick = next((h for h in hs if h[1] in (dom, "www." + dom)), None) or max(hs, key=lambda h: hosts[h])
+            portal[gu] = f"{pick[0]}://{pick[1]}"
 for p in out:
     if p["kind"] != "도서관" or p["info"].get("web"):
         continue
-    if p["name"].replace(" ", "") in NATIONAL_WEB:
-        p["info"]["web"] = NATIONAL_WEB[p["name"].replace(" ", "")]
+    nm = p["name"].replace(" ", "")
+    if nm in NATIONAL_WEB:
+        p["info"]["web"] = NATIONAL_WEB[nm]
+    elif (p["gu"], lib_key(p)) in named:
+        p["info"]["web"] = named[(p["gu"], lib_key(p))]
+    elif p["sub"] == "시립" and nm.startswith("서울도서관"):
+        p["info"]["web"] = SEOUL_LIB_WEB
+    elif p["sub"] == "시립" and ("교육청" in nm or "평생학습관" in nm or nm in EDU or any(nm.startswith(e) for e in EDU if len(e) > 5)):
+        p["info"]["web"] = SEN_WEB
+        p["info"]["webNote"] = "서울시교육청 도서관 통합 홈페이지"
     elif p["sub"] == "구립" and p["gu"] in portal:
         p["info"]["web"] = portal[p["gu"]]
         p["info"]["webNote"] = "구립도서관 통합 홈페이지"
