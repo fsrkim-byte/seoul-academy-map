@@ -154,7 +154,7 @@
  },
  "kinds": {
   "MULTIPOINT": 309,
-  "GEOMETRYCOLLECTION": 1317
+  "MULTIPOLYGON": 1317
  },
  "types": {
   "1": 1626,
