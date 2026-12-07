@@ -95,7 +95,7 @@ async function token(){
   } catch { store.set('adminSess', null); return null; }
 }
 async function rpc(fn, args = {}){
-  const t = await token(); if (!t) { showLogin('로그인이 끝났어요. 다시 로그인해 주세요.'); throw new Error('로그인 필요'); }
+  const t = await token(); if (!t) { showLogin('로그인이 끝났습니다. 다시 로그인해 주세요.'); throw new Error('로그인 필요'); }
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:'POST', headers:{ apikey:SB_KEY, Authorization:'Bearer ' + t, 'Content-Type':'application/json' }, body:JSON.stringify(args) });
   const x = await r.text(); let j = null; try { j = x ? JSON.parse(x) : null; } catch {}
   if (!r.ok) throw new Error(j?.message || 'HTTP ' + r.status);
@@ -105,7 +105,7 @@ function showLogin(msg){
   $('#who').textContent = ''; $('#out').hidden = true;
   $('#main').innerHTML = `<div class="card" style="max-width:460px;margin:30px auto">
     <h2 style="margin:0 0 6px;font-size:1.1rem">운영자 로그인</h2>
-    <p class="note" style="margin:0 0 12px">메일을 넣고 「로그인」을 누르면 그 메일로 로그인 링크가 와요. 메일의 링크를 <b>이 브라우저</b>에서 누르면 로그인돼요. 비밀번호는 없어요.</p>
+    <p class="note" style="margin:0 0 12px">메일을 넣고 「로그인」을 누르면 그 메일로 로그인 링크가 옵니다. 메일의 링크를 <b>이 브라우저</b>에서 누르면 로그인됩니다. 비밀번호는 없습니다.</p>
     ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
     <form id="lf" class="bar"><input type="email" id="em" required placeholder="운영자 메일" autocomplete="email" style="flex:1"><button class="btn primary">로그인</button></form>
     <div id="lm" class="note"></div></div>`;
@@ -115,15 +115,15 @@ function showLogin(msg){
       const back = location.origin + location.pathname;
       store.set('adminPending', Date.now());   // 링크가 사이트 첫 화면으로 돌아와도 여기로 다시 넘겨 준다
       await authApi('otp?redirect_to=' + encodeURIComponent(back), { method:'POST', body:JSON.stringify({ email:$('#em').value.trim(), create_user:true }) });
-      $('#lm').textContent = '메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.';
-    } catch (ex){ $('#lm').textContent = '보내지 못했어요: ' + ex.message; b.disabled = false; }
+      $('#lm').textContent = '메일을 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.';
+    } catch (ex){ $('#lm').textContent = '보내지 못했습니다: ' + ex.message; b.disabled = false; }
   };
 }
 $('#out').onclick = async () => {
   const t = store.get('adminSess', null)?.at;
   store.set('adminSess', null);
   if (t) authApi('logout', { method:'POST', headers:{ Authorization:'Bearer ' + t } }).catch(() => {});
-  showLogin('로그아웃했어요.');
+  showLogin('로그아웃했습니다.');
 };
 
 /* ---------- 학원 이름(리뷰에는 번호만 있어서 사이트 데이터로 찾음) ---------- */
@@ -143,14 +143,14 @@ const siteLink = (id, n, g) => `<a href="./?a=${encodeURIComponent(id)}${g ? '&g
 let me = null, tab = store.get('adminTab', 'claims');
 const TABS = [['claims', '원장 인증', 'claims'], ['profiles', '학원 정보', 'profiles'], ['reviews', '리뷰', 'reviews'], ['qna', '동네 질문', 'qna']];
 async function boot(){
-  if (!(await token())) return showLogin(loginErr ? '로그인하지 못했어요: ' + loginErr : '');
+  if (!(await token())) return showLogin(loginErr ? '로그인하지 못했습니다: ' + loginErr : '');
   try { me = await rpc('admin_me'); }
   catch (ex){
-    return ($('#main').innerHTML = `<div class="msg err">관리 기능을 불러오지 못했어요: ${esc(ex.message)}</div><p class="note">Supabase SQL Editor 에서 <b>supabase/012_admin.sql</b> 을 실행했는지 확인해 주세요.</p>`);
+    return ($('#main').innerHTML = `<div class="msg err">관리 기능을 불러오지 못했습니다: ${esc(ex.message)}</div><p class="note">Supabase SQL Editor 에서 <b>supabase/012_admin.sql</b> 을 실행했는지 확인해 주세요.</p>`);
   }
   $('#who').textContent = me.email || ''; $('#out').hidden = false;
   if (!me.admin){
-    $('#main').innerHTML = `<div class="card"><div class="msg err">이 계정(${esc(me.email)})은 운영자로 등록되어 있지 않아요.</div>
+    $('#main').innerHTML = `<div class="card"><div class="msg err">이 계정(${esc(me.email)})은 운영자로 등록되어 있지 않습니다.</div>
       <p>운영자로 등록하려면 Supabase → SQL Editor 에서 아래를 한 번 실행한 뒤 이 페이지를 새로 고침하세요.</p>
       <pre>insert into public.admins (user_id)
 select id from auth.users where email = '${esc(me.email)}'
@@ -189,7 +189,7 @@ async function showClaims(){
   let L; try { L = await rpc('admin_claims', { st:claimF || null }); } catch (ex){ return ($('#cl').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
   const nm = await loadNames();
   const box = $('#cl'); box.className = '';
-  if (!L.length) return (box.innerHTML = '<div class="empty">해당하는 신청이 없어요.</div>');
+  if (!L.length) return (box.innerHTML = '<div class="empty">해당하는 신청이 없습니다.</div>');
   box.innerHTML = L.map(c => {
     const g = nm.get(String(c.academy_id))?.g;
     return `<div class="item" data-id="${c.id}"><h3><span class="badge b-${esc(c.status)}">${ST[c.status] || esc(c.status)}</span> ${siteLink(c.academy_id, c.academy_name, g)} <span class="note">#${c.id}</span></h3>
@@ -202,11 +202,11 @@ async function showClaims(){
     const b = e.target.closest('[data-a]'); if (!b) return;
     const it = b.closest('.item'), id = +it.dataset.id, c = L.find(x => x.id === id), a = b.dataset.a;
     if (a === 'del'){
-      if (!confirm(`#${id} ${c.academy_name} 신청을 지울까요? 되돌릴 수 없어요.`)) return;
-      const withP = c.has_profile && confirm('이 학원의 「학원 제공 정보」도 함께 지울까요?\n(승인된 다른 담당자가 있으면 정보는 남겨요)\n\n확인 = 함께 지움 / 취소 = 신청만 지움');
-      return act(b, 'admin_claim_delete', { cid:id, with_profile:withP }, '신청을 지웠어요');
+      if (!confirm(`#${id} ${c.academy_name} 신청을 지우시겠습니까? 되돌릴 수 없습니다.`)) return;
+      const withP = c.has_profile && confirm('이 학원의 「학원 제공 정보」도 함께 지우시겠습니까?\n(승인된 다른 담당자가 있으면 정보는 남겨 둡니다)\n\n확인 = 함께 지움 / 취소 = 신청만 지움');
+      return act(b, 'admin_claim_delete', { cid:id, with_profile:withP }, '신청을 지웠습니다');
     }
-    act(b, 'admin_claim_set', { cid:id, st:a }, `${ST[a]}(으)로 바꿨어요`, a === 'approved' ? `${c.academy_name} 신청을 승인할까요?\n교육청 등록 전화로 확인하셨나요?` : a === 'revoked' ? '승인을 취소할까요? 이 담당자는 학원 정보를 더 고칠 수 없게 돼요.' : null);
+    act(b, 'admin_claim_set', { cid:id, st:a }, `${ST[a]}(으)로 바꿨습니다`, a === 'approved' ? `${c.academy_name} 신청을 승인하시겠습니까?\n교육청 등록 전화로 확인하셨습니까?` : a === 'revoked' ? '승인을 취소하시겠습니까? 이 담당자는 학원 정보를 더 고칠 수 없게 됩니다.' : null);
   };
 }
 
@@ -215,7 +215,7 @@ async function showProfiles(){
   const P = $('#pane'); P.innerHTML = '<div id="pl" class="empty">불러오는 중…</div>';
   let L; try { L = await rpc('admin_profiles'); } catch (ex){ return ($('#pl').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
   const nm = await loadNames(), box = $('#pl'); box.className = '';
-  if (!L.length) return (box.innerHTML = '<div class="empty">원장이 입력한 학원 정보가 없어요.</div>');
+  if (!L.length) return (box.innerHTML = '<div class="empty">원장이 입력한 학원 정보가 없습니다.</div>');
   const F = [['notice', '공지'], ['intro', '소개'], ['shuttle', '셔틀'], ['shuttle_areas', '셔틀 지역'], ['fee_note', '교습비'], ['parking', '주차'], ['timetable', '시간표'], ['phone', '상담 전화'], ['website', '홈페이지'], ['teachers', '강사'], ['class_size', '반 정원'], ['events', '일정']];
   const evTxt = v => (Array.isArray(v) ? v : []).map(x => `${x.t} ${x.d}${x.e ? '~' + x.e : ''}${x.n ? ' ' + x.n : ''}`).join(' / ');
   box.innerHTML = L.map(p => {
@@ -228,8 +228,8 @@ async function showProfiles(){
   box.onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const id = b.closest('.item').dataset.id, p = L.find(x => x.academy_id === id);
-    if (b.dataset.a === 'hide') act(b, 'admin_profile_hide', { aid:id, h:!p.hidden }, p.hidden ? '다시 보이게 했어요' : '숨겼어요');
-    else act(b, 'admin_profile_delete', { aid:id }, '학원 정보를 지웠어요', `학원 ${id}의 학원 제공 정보를 지울까요? 되돌릴 수 없어요.\n(원장 인증은 남아 있어서 원장이 다시 입력할 수 있어요)`);
+    if (b.dataset.a === 'hide') act(b, 'admin_profile_hide', { aid:id, h:!p.hidden }, p.hidden ? '다시 보이게 했습니다' : '숨겼습니다');
+    else act(b, 'admin_profile_delete', { aid:id }, '학원 정보를 지웠습니다', `학원 ${id}의 학원 제공 정보를 지우시겠습니까? 되돌릴 수 없습니다.\n(원장 인증은 남아 있어서 원장이 다시 입력할 수 있습니다)`);
   };
 }
 
@@ -253,16 +253,16 @@ async function showList(k, more){
     $('#ll').addEventListener('change', e => { if (e.target.classList.contains('pick')) sync(); });
     $('#bulk').onclick = async () => {
       const ids = [...document.querySelectorAll('#ll .pick:checked')].map(c => +c.closest('.item').dataset.id);
-      if (!ids.length || !confirm(`선택한 ${ids.length}개를 지울까요? 되돌릴 수 없어요.${k === 'qna' ? '\n(질문을 지우면 달린 답글도 함께 지워져요)' : ''}`)) return;
+      if (!ids.length || !confirm(`선택한 ${ids.length}개를 지우시겠습니까? 되돌릴 수 없습니다.${k === 'qna' ? '\n(질문을 지우면 달린 답글도 함께 지워집니다)' : ''}`)) return;
       $('#bulk').disabled = true; let ok = 0, bad = '';
       for (const id of ids){ try { await rpc(S.del, { [S.idk]:id }); ok++; } catch (ex){ bad = ex.message; } }
-      toast(`${ok}개를 지웠어요${bad ? ' · 일부 실패: ' + bad : ''}`, 3500); showList(k); refreshCounts();
+      toast(`${ok}개를 지웠습니다${bad ? ' · 일부 실패: ' + bad : ''}`, 3500); showList(k); refreshCounts();
     };
     $('#ll').addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const id = +b.closest('.item').dataset.id, r = S.rows.find(x => x.id === id);
-      if (b.dataset.a === 'hide') act(b, S.hide, { [S.idk]:id, h:!r.hidden }, r.hidden ? '다시 보이게 했어요' : '숨겼어요');
-      else act(b, S.del, { [S.idk]:id }, '지웠어요', `#${id} 「${(r.body || '').slice(0, 30)}」을(를) 지울까요? 되돌릴 수 없어요.${k === 'qna' && !r.parent_id ? '\n(달린 답글도 함께 지워져요)' : ''}`);
+      if (b.dataset.a === 'hide') act(b, S.hide, { [S.idk]:id, h:!r.hidden }, r.hidden ? '다시 보이게 했습니다' : '숨겼습니다');
+      else act(b, S.del, { [S.idk]:id }, '지웠습니다', `#${id} 「${(r.body || '').slice(0, 30)}」을(를) 지우시겠습니까? 되돌릴 수 없습니다.${k === 'qna' && !r.parent_id ? '\n(달린 답글도 함께 지워집니다)' : ''}`);
     });
   }
   let j; try { j = await rpc(S.fn, { q:S.q, lim:50, off:S.off }); } catch (ex){ return ($('#ll').innerHTML = `<div class="msg err">${esc(ex.message)}</div>`); }
@@ -270,7 +270,7 @@ async function showList(k, more){
   const nm = k === 'reviews' ? await loadNames() : null, box = $('#ll'); box.className = '';
   $('#tot').textContent = `${j.total}개 중 ${S.rows.length}개`;
   $('#more').hidden = S.rows.length >= j.total;
-  if (!S.rows.length) return (box.innerHTML = '<div class="empty">글이 없어요.</div>');
+  if (!S.rows.length) return (box.innerHTML = '<div class="empty">글이 없습니다.</div>');
   const html = j.rows.map(r => {
     const x = nm?.get(String(r.academy_id));
     const head = k === 'reviews'

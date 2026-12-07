@@ -55,7 +55,7 @@ def page(path, title, desc, crumbs, body, depth):
 </head><body><header><a class="logo" href="{up}index.html">📍 {SITE}</a><nav>{nav}</nav></header><main>
 {body}
 </main><footer><p>출처: 서울특별시교육청 학원·교습소 등록 정보(NEIS), 반별 교습비 신고 정보, 학교알리미 공시. 위치·운영 확인은 카카오 로컬.</p>
-<p>{SITE}은 공공데이터로 만든 민간 서비스예요. 정부·교육청이 운영하는 공식 서비스가 아니고, 등록·결제 전에는 학원에 꼭 확인하세요.</p></footer></body></html>
+<p>{SITE}은 공공데이터로 만든 민간 서비스입니다. 정부·교육청이 운영하는 공식 서비스가 아니고, 등록·결제 전에는 학원에 꼭 확인하세요.</p></footer></body></html>
 """
 
 
@@ -94,7 +94,7 @@ def fee_table(rows, seoul, only=None):
         return f"<td><b>{won(md)}</b>{cmp}</td>"
     return ("<h2>시간당 교습비 중간값</h2><table><thead><tr><th></th>" + "".join(f"<th>{b}</th>" for b in BANDS) + "</tr></thead><tbody>"
             + "".join(f"<tr><th>{e(s)}</th>" + "".join(cell(s, b) for b in BANDS) + "</tr>" for s in subj)
-            + f"</tbody></table><p class=\"note\">교육청에 신고된 반별 교습비 ÷ 수업 시간. 학원 {PH_MIN_N}곳 미만은 「—」. 실제 받는 금액과 다를 수 있어요.</p>")
+            + f"</tbody></table><p class=\"note\">교육청에 신고된 반별 교습비 ÷ 수업 시간. 학원 {PH_MIN_N}곳 미만은 「—」. 실제 받는 금액과 다를 수 있습니다.</p>")
 
 
 def subj_counts(rows):
@@ -115,7 +115,7 @@ def schools_html(sch):
         if v:
             out.append(f"<li><b>{lb} {len(v)}곳</b> " + ", ".join(
                 f'{e(x[0])}{f" (학생 {x[9]:,}명, 학급당 {x[10]}명)" if x[9] else ""}' for x in v) + "</li>")
-    out.append("</ul><p class=\"note\">학교알리미 공시 기준. 순위가 아니에요.</p>")
+    out.append("</ul><p class=\"note\">학교알리미 공시 기준. 순위가 아닙니다.</p>")
     return "".join(out)
 
 
@@ -168,7 +168,7 @@ def main(root):
         # 구 × 과목
         for s, n in sc:
             v = sort_rows([a for a in rows if s in a["subj"]])
-            body = [f"<h1>{e(gu)} {e(s)} 학원·교습소</h1><p class=\"lead\">{e(gu)}에 {e(s)}을 가르치는 학원·교습소 <b>{n:,}곳</b>이 서울시교육청에 등록돼 있어요. {e(when)} 기준.</p>",
+            body = [f"<h1>{e(gu)} {e(s)} 학원·교습소</h1><p class=\"lead\">{e(gu)}에 {e(s)}을 가르치는 학원·교습소 <b>{n:,}곳</b>이 서울시교육청에 등록돼 있습니다. {e(when)} 기준.</p>",
                     f'<p><a class="cta" href="{app}&amp;s={q(s)}">지도에서 {e(gu)} {e(s)} 학원 보기</a></p>']
             by = {}
             for a in v:
@@ -179,7 +179,7 @@ def main(root):
                 else:
                     body.append(f"<h2>{e(d)} <small>{len(L)}곳</small></h2><ul class=\"ac\">" + "".join(acad_li(a, "../../", gu) for a in L) + "</ul>")
             write(f"{gu}/{s}.html", page(f"p/{gu}/{s}.html", f"{gu} {s} 학원 {n:,}곳 | {SITE}",
-                                         f"서울 {gu} {s} 학원·교습소 {n:,}곳 목록. 동별로 학년, 주소, 시간당 교습비를 볼 수 있어요.",
+                                         f"서울 {gu} {s} 학원·교습소 {n:,}곳 목록. 동별로 학년, 주소, 시간당 교습비를 볼 수 있습니다.",
                                          crumbs + [(s, f"p/{gu}/{s}.html")], "\n".join(body), 2))
 
         # 동
@@ -192,7 +192,7 @@ def main(root):
             top = ", ".join(f"{s} {c}곳" for s, c in dsc[:5])
             sch = [x for x in schools if x[5] == gu and x[6] == d]
             body = [f"<h1>{e(gu)} {e(d)} 학원·교습소</h1>",
-                    f"<p class=\"lead\">{e(d)}에 학원·교습소 <b>{len(L):,}곳</b>이 있어요{f' ({e(top)})' if top else ''}. {e(when)} 기준.</p>",
+                    f"<p class=\"lead\">{e(d)}에 학원·교습소 <b>{len(L):,}곳</b>이 있습니다{f' ({e(top)})' if top else ''}. {e(when)} 기준.</p>",
                     f"<p>학원가: {e(', '.join(h for h, _ in sorted(hubs.items(), key=lambda x: -x[1])[:3]))}</p>" if hubs else "",
                     f'<p><a class="cta" href="{app}&amp;d={q(d)}">지도에서 {e(d)} 학원 보기</a></p>',
                     "<h2>과목별 학원 수</h2><ul class=\"chips\">" + "".join(
@@ -209,24 +209,24 @@ def main(root):
                           f'<h2>학원 목록</h2><ul class="ac">' + "".join(acad_li(a, "../../", gu) for a in v) + "</ul>",
                           f'<p><a href="{q(d)}.html">{e(d)} 다른 과목 보기</a> · <a href="{q(s)}.html">{e(gu)} {e(s)} 학원 전체</a></p>']
                     write(f"{gu}/{d}-{s}.html", page(f"p/{gu}/{d}-{s}.html", f"{d} {s} 학원 {c}곳 ({gu}) | {SITE}",
-                                                     f"서울 {gu} {d} {s} 학원·교습소 {c}곳. 학년, 주소, 시간당 교습비 중간값을 한 번에 볼 수 있어요.",
+                                                     f"서울 {gu} {d} {s} 학원·교습소 {c}곳. 학년, 주소, 시간당 교습비 중간값을 한 번에 볼 수 있습니다.",
                                                      crumbs + [(d, f"p/{gu}/{d}.html"), (s, f"p/{gu}/{d}-{s}.html")], "\n".join(sb), 2))
             write(f"{gu}/{d}.html", page(f"p/{gu}/{d}.html", f"{d} 학원 {len(L):,}곳 · 과목별 학원과 교습비 ({gu}) | {SITE}",
-                                         f"서울 {gu} {d} 학원·교습소 {len(L):,}곳. {top}. 시간당 교습비 중간값과 동네 학교도 볼 수 있어요.",
+                                         f"서울 {gu} {d} 학원·교습소 {len(L):,}곳. {top}. 시간당 교습비 중간값과 동네 학교도 볼 수 있습니다.",
                                          crumbs + [(d, f"p/{gu}/{d}.html")], "\n".join(x for x in body if x), 2))
 
         # 구
-        body = [f"<h1>{e(gu)} 학원·교습소</h1><p class=\"lead\">{e(gu)}에 학원·교습소 <b>{len(rows):,}곳</b>이 있어요. {e(when)} 기준.</p>",
+        body = [f"<h1>{e(gu)} 학원·교습소</h1><p class=\"lead\">{e(gu)}에 학원·교습소 <b>{len(rows):,}곳</b>이 있습니다. {e(when)} 기준.</p>",
                 f'<p><a class="cta" href="{app}">지도에서 {e(gu)} 학원 보기</a></p>',
                 "<h2>동별</h2><ul class=\"chips\">" + "".join(f'<li><a href="{q(d)}.html">{e(d)} {len(L)}</a></li>' for d, L in dong_sorted) + "</ul>",
                 "<h2>과목별</h2><ul class=\"chips\">" + "".join(f'<li><a href="{q(s)}.html">{e(s)} {n}</a></li>' for s, n in sc) + "</ul>",
                 fee_table(rows, seoul)]
         write(f"{gu}/index.html", page(f"p/{gu}/index.html", f"{gu} 학원 {len(rows):,}곳 · 동별·과목별 | {SITE}",
-                                       f"서울 {gu} 학원·교습소 {len(rows):,}곳을 동별·과목별로 볼 수 있어요. 시간당 교습비 중간값 포함.",
+                                       f"서울 {gu} 학원·교습소 {len(rows):,}곳을 동별·과목별로 볼 수 있습니다. 시간당 교습비 중간값 포함.",
                                        crumbs[:2], "\n".join(x for x in body if x), 2))
 
     total = sum(n for _, n in gu_list)
-    body = (f"<h1>서울 동네별 학원·교습소</h1><p class=\"lead\">서울시교육청에 등록된 학원·교습소 <b>{total:,}곳</b>을 구·동·과목별로 모았어요. {e(when)} 기준.</p>"
+    body = (f"<h1>서울 동네별 학원·교습소</h1><p class=\"lead\">서울시교육청에 등록된 학원·교습소 <b>{total:,}곳</b>을 구·동·과목별로 모았습니다. {e(when)} 기준.</p>"
             f'<p><a class="cta" href="../index.html">지도에서 보기</a></p><ul class="chips">'
             + "".join(f'<li><a href="{q(g)}/index.html">{e(g)} {n:,}</a></li>' for g, n in gu_list) + "</ul>")
     write("index.html", page("p/index.html", f"서울 동네별 학원 {total:,}곳 · 구·동·과목별 | {SITE}",
