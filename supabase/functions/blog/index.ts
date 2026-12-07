@@ -26,14 +26,14 @@ const TTL = 24 * 3600e3;
 function getC(k: string) { const c = cache.get(k); return c && Date.now() - c.t < TTL ? c.v : undefined; }
 function setC(k: string, v: unknown) { if (cache.size > 5000) cache.delete(cache.keys().next().value!); cache.set(k, { t: Date.now(), v }); }
 
-// 도배 방지: IP 하나가 1분에 20번, 인스턴스가 하루 DAILY번
+// 도배 방지: IP 하나가 1분에 60번(상세를 열면 자동으로 찾으므로 넉넉히), 인스턴스가 하루 DAILY번
 const hits = new Map<string, number[]>();
 let day = "", used = 0;
 function limited(ip: string): boolean {
   const now = Date.now(), L = (hits.get(ip) ?? []).filter((t) => now - t < 60e3);
   L.push(now); hits.set(ip, L);
   if (hits.size > 5000) hits.clear();
-  return L.length > 20;
+  return L.length > 60;
 }
 function spend(): boolean {
   const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

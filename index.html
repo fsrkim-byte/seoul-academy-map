@@ -3249,7 +3249,7 @@ async function loadBlog(a, box){
   }
   if (!box.isConnected) return;
   if (v.error){
-    box.innerHTML = `<p class="note" style="margin:0">${v.error === 'rate' || v.error === 'daily' ? '지금은 찾는 사람이 많습니다. 잠시 뒤 다시 눌러 주세요.' : v.error === 'down' || v.error === 'nokey' ? '블로그 후기는 아직 준비 중입니다.' : '블로그 글을 가져오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'}</p>`;
+    box.innerHTML = `<p class="note" style="margin:0">${v.error === 'rate' || v.error === 'daily' ? '지금은 찾는 사람이 많습니다. 잠시 뒤 다시 찾아 주세요.' : v.error === 'nokey' ? '블로그 후기는 아직 준비 중입니다.' : '블로그 글을 가져오지 못했습니다.'}</p>${v.error === 'nokey' ? '' : '<button type="button" class="btn" data-act="blog">다시 찾기</button>'}`;
     return;
   }
   const L = v.items || [], ads = L.filter(x => x.ad).length;
@@ -3322,7 +3322,7 @@ function showPlace(a){
       ${a.place ? '' : svHTML(a, n)}
       ${shared.length ? `<div class="shared ${n.shuttle === 'Y' ? 'bus' : ''}"><span class="h">이용자 위키${n.nickname ? ' · ' + esc(n.nickname) : ''}${n.updatedAt ? ' · ' + esc(String(n.updatedAt).slice(0,10)) : ''}${n.edits > 1 ? ` · <button type="button" class="linkbtn hist-link" data-act="history">수정 ${n.edits}회</button>` : ''}</span>${shared.join('')}</div>`
         : `<button type="button" class="pl-wiki-empty" data-act="edit">${hasPrice(a) ? '💰 이용요금·영업시간 정보가 아직 없습니다' : a.place ? '📝 이용 팁·홈페이지 정보가 아직 없습니다' : '🚌 셔틀·내신 학교·홈페이지 정보가 아직 없습니다'} <b>+ 입력하기</b></button>`}
-      ${a.place || !sbOn() ? '' : `<h4 class="pl-grp">📝 블로그 후기</h4><div class="pl-blog"><button type="button" class="btn" data-act="blog">블로그 후기 찾아보기</button><p class="note" style="margin:0">카카오(다음) 블로그 검색에서 이 학원 이름이 들어간 글을 모읍니다.</p></div>`}
+      ${a.place || !sbOn() ? '' : `<h4 class="pl-grp">📝 블로그 후기</h4><div class="pl-blog"><div class="loading">블로그 후기를 찾는 중</div></div>`}
       ${a.place ? '' : '<h4 class="pl-grp">📌 등록 전에 확인하기</h4>'}
       ${a.place ? '' : rulesHTML(a, n)}
       ${a.place ? '' : qsHTML(a, n)}
@@ -3332,6 +3332,9 @@ function showPlace(a){
   $('#pinClose').onclick = closePin;
   fillKidWalk(a);
   if (!a.place) fillFees(a);
+  // 블로그 후기는 상세를 열면 바로 찾는다(잠깐 열었다 닫는 경우는 건너뜀)
+  const blb = p.querySelector('.pl-blog');
+  if (blb) setTimeout(() => { if (blb.isConnected && lastPlace === a) loadBlog(a, blb); }, 350);
   const pb = $('#pinBack'); if (pb) pb.onclick = () => openPin(pinList);
   $('#pinBack2')?.addEventListener('click', closePin);
 }
