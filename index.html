@@ -3229,13 +3229,13 @@ function showHub(h){
     if (!map || !window.kakao?.maps) return setTimeout(go, 300);
     clearHub();
     const K = kakao.maps, c = hubCenter(h);
-    const r = Math.round(Math.min(150, Math.max(35, Math.max(...h.pts.map(p => hav(p, c))) + 20)));   // 같은 건물이면 35m
-    hubMark.push(new K.Circle({ map, center:new K.LatLng(c[0], c[1]), radius:r, strokeWeight:3, strokeColor:'#3b5bdb', strokeOpacity:.95, strokeStyle:'solid', fillColor:'#3b5bdb', fillOpacity:.1, zIndex:3 }));
+    const r = Math.round(Math.min(150, Math.max(60, Math.max(...h.pts.map(p => hav(p, c))) + 30)));   // 같은 건물이어도 60m(마커에 가려지지 않게)
+    hubMark.push(new K.Circle({ map, center:new K.LatLng(c[0], c[1]), radius:r, strokeWeight:5, strokeColor:'#3b5bdb', strokeOpacity:1, strokeStyle:'solid', fillColor:'#3b5bdb', fillOpacity:.16, zIndex:3 }));
     const tag = document.createElement('button');
     tag.type = 'button'; tag.className = 'hub-tag'; tag.setAttribute('aria-label', '표시 지우기');
     tag.innerHTML = `${esc(h.k.includes(',') ? '학원 모인 곳' : h.k)} · 학원 ${h.n}곳 <span aria-hidden="true">✕</span>`;
     tag.addEventListener('click', clearHub);
-    hubMark.push(new K.CustomOverlay({ map, position:new K.LatLng(c[0] + r / 111000, c[1]), content:tag, yAnchor:1.15, zIndex:5 }));
+    hubMark.push(new K.CustomOverlay({ map, position:new K.LatLng(c[0] + r / 111000, c[1]), content:tag, yAnchor:1.15, zIndex:20 }));   // 학원 마커(최대 10)보다 위
   };
   go();
 }
