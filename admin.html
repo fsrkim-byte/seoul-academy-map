@@ -119,7 +119,7 @@ function showLogin(msg){
   $('#lf').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
     try {
-      const back = location.origin + location.pathname;
+      const back = location.origin + location.pathname.replace(/\/admin$/, '/admin.html');   // 메일 양식이 이 주소로 관리자용 문구를 고르므로 모양을 하나로 맞춘다
       store.set('adminPending', Date.now());   // 링크가 사이트 첫 화면으로 돌아와도 여기로 다시 넘겨 준다
       await authApi('otp?redirect_to=' + encodeURIComponent(back), { method:'POST', body:JSON.stringify({ email:$('#em').value.trim(), create_user:true }) });
       $('#lm').textContent = '메일을 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.';

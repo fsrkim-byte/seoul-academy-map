@@ -76,7 +76,7 @@ Supabase 대시보드에서 한 번 설정이 필요합니다.
   - Site URL: `https://fsrkim-byte.github.io/seoul-academy-map/`
   - Redirect URLs에 추가: `https://fsrkim-byte.github.io/seoul-academy-map/**`, Vercel 주소도 쓰면 `https://<프로젝트>.vercel.app/**`
 - **Authentication → Emails → SMTP Settings**: 기본 메일 발송은 프로젝트 팀원 주소로만, 시간당 몇 통만 보내집니다. 실제 원장에게 보내려면 외부 SMTP를 연결하세요. 도메인이 없으면 Gmail SMTP(`smtp.gmail.com`, 465, 앱 비밀번호)가 간단합니다. Resend는 도메인 인증 없이는 가입 메일로만 보낼 수 있고, 링크를 추적 주소(`resend-clicks.com`)로 바꿔 회사망에서 막힐 수 있습니다.
-- (선택) **Authentication → Emails → Templates → Magic Link**: 메일 제목·문구를 「아이안심맵 로그인 링크」 등으로 바꾸면 스팸으로 덜 분류됩니다.
+- **Authentication → Emails → Templates**: 「Magic Link」와 「Confirm signup」 두 곳에 `supabase/email/login_mail.html` 내용을 붙여 넣고 제목을 「아이안심맵 로그인 링크」로 바꿉니다. 관리 페이지로 돌아가는 링크면 관리자용, 아니면 원장용 안내가 나갑니다(운영·개발 프로젝트 모두).
 
 ### 신청 알림 메일 (선택, `010_owner_notify.sql`)
 신청이 들어오면 DB가 Resend 메일 API로 운영자에게 학원·직책·메모와 승인/거절 SQL이 적힌 메일을 보냅니다(링크 없음). 알림이 실패해도 신청은 정상 저장됩니다. 시간당 20통까지만 보냅니다.

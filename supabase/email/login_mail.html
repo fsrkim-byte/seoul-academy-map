@@ -1,0 +1,108 @@
+<!-- 아이안심맵 로그인 메일. Supabase → Authentication → Emails → Templates 의 「Magic Link」와 「Confirm signup」 두 곳에 똑같이 붙여 넣습니다.
+     제목: 아이안심맵 로그인 링크
+     돌아갈 주소가 관리 페이지(admin.html)면 관리자용, 아니면 원장용이 나갑니다. 관리 페이지 주소가 늘면 아래 목록에 더합니다. -->
+<div style="margin:0;padding:0">
+{{ if or (eq .RedirectTo "https://fsrkim-byte.github.io/seoul-academy-map/admin.html") (eq .RedirectTo "https://seoul-academy-map.vercel.app/admin.html") (eq .RedirectTo "https://seoul-academy-map-jaekeun1.vercel.app/admin.html") (eq .RedirectTo "https://seoul-academy-map-git-main-jaekeun1.vercel.app/admin.html") (eq .RedirectTo "https://seoul-academy-map-git-dev-jaekeun1.vercel.app/admin.html") (eq .RedirectTo "http://localhost:8765/admin.html") }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceef2;padding:24px 12px;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#1f2533">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+  <tr><td style="background:#1f2533;padding:28px 28px 24px;color:#ffffff">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.5px;opacity:.8">📍 아이안심맵 · 관리 페이지</div>
+    <div style="font-size:24px;font-weight:800;line-height:1.35;margin-top:10px">🔐 관리자 로그인 링크</div>
+    <div style="font-size:14px;line-height:1.6;margin-top:8px;opacity:.88">아이안심맵 운영자용 관리 페이지에 로그인하는 링크입니다.</div>
+  </td></tr>
+  <tr><td style="padding:26px 28px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border-radius:12px;background:#1f2533">
+      <a href="{{ .ConfirmationURL }}" style="display:block;padding:16px 20px;color:#ffffff;font-size:17px;font-weight:800;text-decoration:none">관리 페이지 로그인</a>
+    </td></tr></table>
+    <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#5b6375;text-align:center">링크는 <b>1시간 동안 한 번만</b> 쓸 수 있습니다.<br>로그인을 신청한 브라우저에서 눌러 주세요.</p>
+  </td></tr>
+  <tr><td style="padding:22px 28px 0">
+    <div style="font-size:15px;font-weight:800">관리 페이지에서 하는 일</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;font-size:13px">
+      <tr>
+        <td width="25%" align="center" style="padding:4px"><div style="background:#f3f4f7;border-radius:10px;padding:12px 4px"><div style="font-size:20px">🏫</div><div style="font-weight:700;margin-top:4px">원장 신청</div></div></td>
+        <td width="25%" align="center" style="padding:4px"><div style="background:#f3f4f7;border-radius:10px;padding:12px 4px"><div style="font-size:20px">📝</div><div style="font-weight:700;margin-top:4px">학원 제공 정보</div></div></td>
+        <td width="25%" align="center" style="padding:4px"><div style="background:#f3f4f7;border-radius:10px;padding:12px 4px"><div style="font-size:20px">⭐</div><div style="font-weight:700;margin-top:4px">후기</div></div></td>
+        <td width="25%" align="center" style="padding:4px"><div style="background:#f3f4f7;border-radius:10px;padding:12px 4px"><div style="font-size:20px">💬</div><div style="font-weight:700;margin-top:4px">문의</div></div></td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:16px 28px 0">
+    <div style="background:#fff0f0;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.6;color:#8a1c1c">
+      <b>⚠️ 꼭 확인해 주세요</b><br>
+      · 이 링크는 다른 사람에게 전달하지 마세요. 누르는 사람이 이 메일 계정으로 로그인됩니다.<br>
+      · 운영자로 등록된 계정만 관리 기능을 쓸 수 있습니다.<br>
+      · 로그인을 신청하지 않았는데 이 메일을 받으셨다면, 링크를 누르지 말고 지워 주세요.
+    </div>
+  </td></tr>
+  <tr><td style="padding:22px 28px 26px;font-size:12px;line-height:1.6;color:#8a91a1">
+    받는 메일: {{ .Email }}<br>아이안심맵 · 서울 학원·교습소 지도
+  </td></tr>
+</table>
+</td></tr></table>
+{{ else }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f3f8;padding:24px 12px;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#1f2533">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+  <!-- 머리 -->
+  <tr><td style="background:#3b5bdb;padding:28px 28px 24px;color:#ffffff">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.5px;opacity:.85">📍 아이안심맵</div>
+    <div style="font-size:24px;font-weight:800;line-height:1.35;margin-top:10px">원장님, 로그인 링크를<br>보내 드립니다</div>
+    <div style="font-size:14px;line-height:1.6;margin-top:8px;opacity:.92">학원 정보를 학부모에게 직접 알릴 수 있습니다.</div>
+  </td></tr>
+  <!-- 버튼 -->
+  <tr><td style="padding:26px 28px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border-radius:12px;background:#3b5bdb">
+      <a href="{{ .ConfirmationURL }}" style="display:block;padding:16px 20px;color:#ffffff;font-size:17px;font-weight:800;text-decoration:none">🏫 학원 정보 관리 시작하기</a>
+    </td></tr></table>
+    <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#5b6375;text-align:center">링크는 <b>1시간 동안 한 번만</b> 쓸 수 있습니다.<br>링크를 신청한 브라우저에서 눌러 주세요.</p>
+  </td></tr>
+  <!-- 할 수 있는 일 -->
+  <tr><td style="padding:26px 28px 4px">
+    <div style="font-size:16px;font-weight:800">로그인하면 직접 올릴 수 있는 정보</div>
+    <div style="font-size:13px;color:#5b6375;margin-top:4px">올린 정보는 학원 상세 화면에 <span style="background:#e7f5ff;color:#1864ab;border-radius:6px;padding:1px 6px;font-weight:700">🏫 학원 제공</span>으로 표시됩니다.</div>
+  </td></tr>
+  <tr><td style="padding:12px 22px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">📢</div><div style="font-weight:800;font-size:14px;margin-top:4px">공지·학원 소개</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">학원의 강점과 새 소식</div></div></td>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">📅</div><div style="font-weight:800;font-size:14px;margin-top:4px">일정</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">모집·레벨테스트·설명회·개강</div></div></td>
+      </tr>
+      <tr>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">💰</div><div style="font-weight:800;font-size:14px;margin-top:4px">교습비·시간표</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">실제 교습비와 반별 시간</div></div></td>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">👩‍🏫</div><div style="font-weight:800;font-size:14px;margin-top:4px">강사·반 정원</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">강사 경력, 한 반 인원</div></div></td>
+      </tr>
+      <tr>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">🚌</div><div style="font-weight:800;font-size:14px;margin-top:4px">셔틀·주차</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">운행 지역, 상담 때 주차</div></div></td>
+        <td width="50%" valign="top" style="padding:6px"><div style="background:#f5f7ff;border-radius:12px;padding:14px"><div style="font-size:22px">☎️</div><div style="font-weight:800;font-size:14px;margin-top:4px">상담 전화·홈페이지</div><div style="font-size:12px;color:#5b6375;margin-top:2px;line-height:1.5">학부모가 바로 연락</div></div></td>
+      </tr>
+    </table>
+  </td></tr>
+  <!-- 이용 순서 -->
+  <tr><td style="padding:24px 28px 4px"><div style="font-size:16px;font-weight:800">이용 순서</div></td></tr>
+  <tr><td style="padding:10px 28px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;line-height:1.5">
+      <tr><td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#3b5bdb;color:#fff;font-weight:800;text-align:center;line-height:26px">1</div></td><td style="padding:3px 0 12px"><b>로그인</b> — 위 버튼을 누릅니다.</td></tr>
+      <tr><td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#3b5bdb;color:#fff;font-weight:800;text-align:center;line-height:26px">2</div></td><td style="padding:3px 0 12px"><b>인증 신청</b> — 직책을 고르고 신청합니다.</td></tr>
+      <tr><td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#3b5bdb;color:#fff;font-weight:800;text-align:center;line-height:26px">3</div></td><td style="padding:3px 0 12px"><b>전화 확인</b> — 운영자가 <b>교육청에 등록된 학원 전화</b>로 연락합니다.</td></tr>
+      <tr><td width="34" valign="top"><div style="width:26px;height:26px;border-radius:13px;background:#2b8a3e;color:#fff;font-weight:800;text-align:center;line-height:26px">✓</div></td><td style="padding:3px 0 12px"><b>승인 후 직접 수정</b> — 언제든 고치고 바로 반영됩니다.</td></tr>
+    </table>
+  </td></tr>
+  <!-- 범위 밖 -->
+  <tr><td style="padding:8px 28px 0">
+    <div style="background:#fff8e6;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.6;color:#5c4400">
+      <b>바꿀 수 없는 정보</b><br>
+      · 학부모 후기와 평점(신고는 가능합니다)<br>
+      · 교육청 공개 정보(등록 교습비, 주소, 교습 과목 등)
+    </div>
+  </td></tr>
+  <!-- 꼬리 -->
+  <tr><td style="padding:22px 28px 26px;font-size:12px;line-height:1.6;color:#8a91a1">
+    이 메일은 {{ .Email }} 주소로 로그인 링크를 신청해서 보내 드렸습니다. 신청하지 않으셨다면 이 메일을 지우셔도 됩니다. 링크를 누르지 않으면 아무 일도 일어나지 않습니다.<br>
+    아이안심맵 · 서울 학원·교습소 지도
+  </td></tr>
+</table>
+</td></tr></table>
+{{ end }}
+</div>
