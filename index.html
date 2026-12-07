@@ -745,6 +745,8 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .pk-card .pk-i{margin:4px 0}
 .pk-card .bk-la{margin-top:6px}
 .pk-tag{background:rgba(255,255,255,.95);border:1px solid #1c64c8;color:#123e7c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
+.hub-tag{background:#3b5bdb;color:#fff;border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.hub-tag span{margin-left:4px;opacity:.85}
 .zone-tag{background:rgba(255,248,225,.95);border:1px solid #e8590c;color:#8a3b00;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 .chip.zone[aria-pressed="true"]{background:#fff3bf;border-color:#e8590c;color:#8a3b00}
 .rules{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem}
@@ -2846,7 +2848,7 @@ async function mapRefresh(refit){
     map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
     K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); drawZones(); });
-    K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); });
+    K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); else clearHub(); });
     $('#hereBtn').addEventListener('click', () => {
       const c = map.getCenter(), lv = map.getLevel();
       S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)]; S.mpLabel = '';
@@ -3152,7 +3154,7 @@ function phGroups(rows){ const g = {}; for (const a of rows){ if (!a.ph) continu
 const bldAddr = s => { const t = String(s || '').split(/\s+/), i = t.findIndex((w, j) => j > 0 && /^\d+(-\d+)?,?$/.test(w)); return i > 0 ? t.slice(1, i + 1).join(' ').replace(/,$/, '') : ''; };
 function hubs(rows){   // 학원이 모인 건물(같은 도로명 주소)
   const m = new Map();
-  for (const a of rows){ if (!a.ll) continue; const k = bldAddr(a.addr) || a.ll.map(x => x.toFixed(4)).join(','); let h = m.get(k); if (!h) m.set(k, h = { k, n:0, ll:a.ll, subj:{} }); h.n++; for (const s of a.subj) h.subj[s] = (h.subj[s] || 0) + 1; }
+  for (const a of rows){ if (!a.ll) continue; const k = bldAddr(a.addr) || a.ll.map(x => x.toFixed(4)).join(','); let h = m.get(k); if (!h) m.set(k, h = { k, n:0, ll:a.ll, pts:[], subj:{} }); h.n++; h.pts.push(a.ll); for (const s of a.subj) h.subj[s] = (h.subj[s] || 0) + 1; }
   return [...m.values()].filter(h => h.n >= 3).sort((x, y) => y.n - x.n).slice(0, 3);
 }
 const vsTxt = (v, base, near = 5) => { const d = Math.round((v / base - 1) * 100); return Math.abs(d) < near ? '비슷' : d > 0 ? `${d}% 높음` : `${-d}% 낮음`; };
@@ -3180,7 +3182,7 @@ function openReport(){
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
   const box = $('#mbg');
   if (S.scope !== 'all') loadSI().then(d => fillSchools(box.querySelector('#rpSch'), d));
-  box.querySelectorAll('[data-hub]').forEach(b => b.addEventListener('click', () => { const h = hs[+b.dataset.hub]; box.querySelector('[data-close]').click(); goLL(h.ll, `${h.k.includes(',') ? '학원 모인 곳' : h.k} 위치로 옮겼습니다`); }));
+  box.querySelectorAll('[data-hub]').forEach(b => b.addEventListener('click', () => { const h = hs[+b.dataset.hub]; box.querySelector('[data-close]').click(); goLL(hubCenter(h), `${h.k.includes(',') ? '학원 모인 곳' : h.k} 위치로 옮겼습니다`); showHub(h); }));
   box.querySelectorAll('[data-subj]').forEach(b => b.addEventListener('click', () => { S.subjects = [b.dataset.subj]; box.querySelector('[data-close]').click(); update(); toast(`${b.dataset.subj} 학원만 보입니다`); }));
 }
 // 동네 학교: 학교알리미 공시(학교기본정보·학교 현황). 순위는 매기지 않는다
@@ -3217,6 +3219,25 @@ function fillSchools(sec, d){
     sec.querySelector('.si-more')?.addEventListener('click', () => { all = true; draw(); });
   };
   draw();
+}
+// 리포트 「학원이 모인 곳」을 고르면 그 자리를 지도에 테두리로 표시(✕ 또는 지도 빈 곳을 누르면 지움)
+let hubMark = [];
+const clearHub = () => { hubMark.forEach(x => x.setMap(null)); hubMark = []; };
+const hubCenter = h => [h.pts.reduce((s, p) => s + p[0], 0) / h.pts.length, h.pts.reduce((s, p) => s + p[1], 0) / h.pts.length];
+function showHub(h){
+  const go = () => {
+    if (!map || !window.kakao?.maps) return setTimeout(go, 300);
+    clearHub();
+    const K = kakao.maps, c = hubCenter(h);
+    const r = Math.round(Math.min(150, Math.max(35, Math.max(...h.pts.map(p => hav(p, c))) + 20)));   // 같은 건물이면 35m
+    hubMark.push(new K.Circle({ map, center:new K.LatLng(c[0], c[1]), radius:r, strokeWeight:3, strokeColor:'#3b5bdb', strokeOpacity:.95, strokeStyle:'solid', fillColor:'#3b5bdb', fillOpacity:.1, zIndex:3 }));
+    const tag = document.createElement('button');
+    tag.type = 'button'; tag.className = 'hub-tag'; tag.setAttribute('aria-label', '표시 지우기');
+    tag.innerHTML = `${esc(h.k.includes(',') ? '학원 모인 곳' : h.k)} · 학원 ${h.n}곳 <span aria-hidden="true">✕</span>`;
+    tag.addEventListener('click', clearHub);
+    hubMark.push(new K.CustomOverlay({ map, position:new K.LatLng(c[0] + r / 111000, c[1]), content:tag, yAnchor:1.15, zIndex:5 }));
+  };
+  go();
 }
 function goLL(ll, msg){
   if (S.view !== 'map') setView('map');
