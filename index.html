@@ -620,6 +620,16 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .fees-tbl td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
 .fees-tbl td:nth-child(n+2){white-space:nowrap;text-align:right}
 .bk-form{display:flex;gap:8px}
+.m-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.m-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:1rem;cursor:pointer}
+.m-x:hover{background:var(--surface-2)}
+.bk-where{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.bk-wh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bk-wb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bk-locf{display:flex;gap:6px;flex:1;min-width:220px}
+.bk-locf input{flex:1;min-width:0}
+.bk-locres{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.bk-locb{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:6px 10px;cursor:pointer}
 .bk-form input{flex:1;min-width:0}
 .bk>*,.bk-out>*{flex-shrink:0}
 .bk-out{display:flex;flex-direction:column;gap:10px;min-height:60px}
@@ -3410,9 +3420,14 @@ async function matchLib(l){
   return c[0] && (c[0].same || c[0].d < 60) ? c[0].a : null;
 }
 function openBooks(lib, q0){
-  const here = lib?.ll || basePoint() || kidOn()?.home || kidOn()?.school?.ll || (map ? [map.getCenter().getLat(), map.getCenter().getLng()] : null);
-  modal(`<div class="modal wide bk"><h2>📚 책 찾기${lib ? ` · <span class="bk-lib">${esc(lib.name)}</span>` : ''}</h2>
+  let here = lib?.ll || basePoint() || kidOn()?.home || kidOn()?.school?.ll || (map ? [map.getCenter().getLat(), map.getCenter().getLng()] : null);
+  let hereName = lib ? lib.name : basePoint() ? baseLabel() : kidOn()?.home ? '우리 아이 집' : kidOn()?.school?.ll ? '아이 학교' : here ? '지금 지도 가운데' : '';
+  modal(`<div class="modal wide bk"><div class="m-hd"><h2>📚 책 찾기${lib ? ` · <span class="bk-lib">${esc(lib.name)}</span>` : ''}</h2><button type="button" class="m-x" data-close aria-label="닫기">✕</button></div>
     <form id="bkForm" class="bk-form" role="search"><input type="search" id="bkQ" maxlength="60" placeholder="책 제목이나 지은이 (예: 마당을 나온 암탉)" value="${esc(q0 || '')}" aria-label="책 제목이나 지은이" enterkeyhint="search"><button type="submit" class="btn primary">찾기</button></form>
+    ${lib ? '' : `<div class="bk-where"><div class="bk-wh"><span class="flabel">도서관 찾을 기준</span><b id="bkHere">${esc(hereName || '정하지 않음')}</b></div>
+      <div class="bk-wb"><button type="button" class="bk-b" id="bkMe">📍 내 위치</button>
+      <form id="bkLocF" class="bk-locf" role="search"><input type="search" id="bkLoc" maxlength="40" placeholder="구·동·도로명 (예: 중계동, 노원로 330)" aria-label="기준 위치 찾기" enterkeyhint="search"><button type="submit" class="bk-b">위치 찾기</button></form></div>
+      <ul id="bkLocRes" class="bk-locres" hidden></ul></div>`}
     <div id="bkOut" class="bk-out" aria-live="polite"><p class="note" style="margin:0">${lib ? '이 도서관에 그 책이 있는지, 빌릴 수 있는지 알려 줍니다.' : '책을 고르면 서울에서 그 책이 있는 도서관이 가까운 순으로 나옵니다.'}</p></div>
     <p class="note" style="margin:0">자료: 도서관 정보나루(국립중앙도서관). 대출 가능 여부는 전날 기준이라 실제와 다를 수 있습니다. 정보나루에 참여하는 공공도서관만 나오고, 작은도서관은 빠질 수 있습니다. 예약은 각 도서관 홈페이지에서 회원 로그인 후 할 수 있습니다.</p>
     <div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>닫기</button></div></div>`);
@@ -3439,12 +3454,14 @@ function openBooks(lib, q0){
     try { st.innerHTML = loanText(await bookApi(`isbn=${isbn}&lib=${encodeURIComponent(c)}`)); }
     catch (e){ st.innerHTML = `<span class="note">${e.message === 'quota' ? '오늘 한도 초과' : '확인 못 함'}</span>`; }
   };
+  let curBook = null;
   const showBook = async d => {
+    curBook = d;
     const my = ++run;
     out.innerHTML = `<button type="button" class="linkbtn" id="bkBack" style="align-self:flex-start">‹ 검색 결과</button>
       <div class="bk-head">${d.img ? `<img src="${esc(d.img)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>${esc(d.t)}</b><span class="note">${esc([d.a, d.p, d.y].filter(Boolean).join(' · '))}</span><span class="note">ISBN ${esc(d.i)}</span></div></div>
       <div id="bkLibs" class="bk-out"><div class="loading">이 책이 있는 서울 도서관을 찾는 중</div></div>`;
-    $('#bkBack').onclick = () => { run++; renderList(); };
+    $('#bkBack').onclick = () => { run++; curBook = null; renderList(); };
     let j; try { j = await bookApi(`isbn=${d.i}`); } catch (e){ if (my === run) $('#bkLibs').innerHTML = `<p class="note bk-err">${esc(bookErr(e))}</p>`; return; }
     if (my !== run) return;
     const libs = (j.libs || []).filter(l => l.c).map(l => ({ ...l, d:here && l.ll[0] > 0 ? hav(here, l.ll) : null })).sort((x, y) => (x.d ?? 1e9) - (y.d ?? 1e9));
@@ -3476,6 +3493,30 @@ function openBooks(lib, q0){
     };
   };
   out.addEventListener('click', e => { const b = e.target.closest('[data-bk]'); if (b && last) showBook(last.docs[+b.dataset.bk]); });
+  // 도서관 찾을 기준: 내 위치 또는 구·동·도로명. 바꾸면 보고 있던 책의 도서관 목록을 그 기준으로 다시 줄 세운다
+  const setHere = (ll, name) => {
+    here = ll; hereName = name; $('#bkHere').textContent = name;
+    const r = $('#bkLocRes'); r.hidden = true; r.innerHTML = '';
+    if (curBook) showBook(curBook); else toast(`${name} 기준으로 가까운 도서관을 보여 줍니다`);
+  };
+  $('#bkMe')?.addEventListener('click', e => {
+    if (!navigator.geolocation) return toast('이 브라우저는 위치 찾기를 지원하지 않습니다');
+    const b = e.currentTarget; b.disabled = true; b.textContent = '찾는 중…';
+    navigator.geolocation.getCurrentPosition(p => { b.disabled = false; b.textContent = '📍 내 위치'; setHere([+p.coords.latitude.toFixed(5), +p.coords.longitude.toFixed(5)], '내 위치'); },
+      () => { b.disabled = false; b.textContent = '📍 내 위치'; toast('위치 권한이 없어 내 위치를 찾지 못했습니다'); }, { enableHighAccuracy:true, timeout:10000 });
+  });
+  $('#bkLocF')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('#bkLoc').value.trim(), r = $('#bkLocRes');
+    if (q.length < 2) return toast('두 글자 이상 넣어 주세요');
+    r.hidden = false; r.innerHTML = '<li class="note">찾는 중…</li>';
+    let L = [];
+    try { await loadKakao(); L = await searchAddr(/서울/.test(q) ? q : '서울 ' + q); } catch {}
+    L = L.filter(x => x.ll && Math.abs(x.ll[0] - 37.55) < 0.25 && Math.abs(x.ll[1] - 126.99) < 0.35).slice(0, 6);   // 서울 안만
+    r.innerHTML = L.length ? L.map((x, i) => `<li><button type="button" class="bk-locb" data-li="${i}"><b>${esc(x.name)}</b>${x.sub && x.sub !== x.name ? `<span class="note">${esc(x.sub)}</span>` : ''}</button></li>`).join('')
+      : '<li class="note">서울에서 그 위치를 찾지 못했습니다. 구·동 이름이나 도로명 주소로 찾아 보세요.</li>';
+    r.onclick = ev => { const b = ev.target.closest('[data-li]'); if (b){ const x = L[+b.dataset.li]; $('#bkLoc').value = ''; setHere(x.ll, x.name); } };
+  });
   $('#bkForm').addEventListener('submit', e => { e.preventDefault(); const q = $('#bkQ').value.trim(); if (q.length < 2) return toast('두 글자 이상 넣어 주세요'); $('#bkQ').blur(); search(q); });
   if (q0) search(q0); else setTimeout(() => $('#bkQ')?.focus({ preventScroll:true }), 50);
 }
