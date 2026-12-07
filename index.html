@@ -721,14 +721,36 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .filters.open ~ .sheet-foot{display:flex;position:fixed;left:72px;width:400px;bottom:0;z-index:41;background:var(--surface);border-top:1px solid var(--line);border-right:1px solid var(--line);padding:12px 20px;gap:8px}
   body.pc .sh-item{padding:14px 0}
   /* 목록 패널 접기: 지도 왼쪽 가장자리 탭 */
-  body.pc.mv .fold-btn{display:flex;align-items:center;justify-content:center;position:fixed;left:472px;top:50%;transform:translateY(-50%);z-index:26;width:24px;height:52px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--surface);color:var(--fg);box-shadow:3px 0 10px rgba(0,0,0,.12);cursor:pointer}
-  body.pc.mv .fold-btn:hover{background:var(--surface-2)}
+  body.pc.mv .fold-btn{left:472px}
   body.pc.mv.pcfold .fold-btn{left:72px}
-  body.pc.mv.pcfold .fold-btn svg{transform:scaleX(-1)}
   body.pc.mv.pcfold .view-map .mapcol{left:72px}
   body.pc.mv.pcfold .pin-sheet,body.pc.mv.pcfold .msearch,body.pc.pcfold .reg-dock,body.pc.pcfold .filters.open,body.pc.pcfold .filters.open ~ .sheet-foot{display:none!important}
   body.pc.pcfold .pick-bar,body.pc.pcfold .cmp-bar{left:calc(72px + (100vw - 72px) / 2)}
   body.pc .modal-bg{align-items:center}
+}
+/* 목록 패널 접기 탭: PC·태블릿(641px~) 지도 화면 */
+@media (min-width:641px){
+  body.mv .fold-btn{display:flex;align-items:center;justify-content:center;position:fixed;top:50%;transform:translateY(-50%);z-index:26;width:24px;height:52px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--surface);color:var(--fg);box-shadow:3px 0 10px rgba(0,0,0,.12);cursor:pointer}
+  body.mv .fold-btn:hover{background:var(--surface-2)}
+  body.mv.pcfold .fold-btn svg{transform:scaleX(-1)}
+}
+/* 세로 태블릿: 아래 목록 시트 대신 왼쪽 목록 패널 */
+@media (min-width:641px) and (max-width:900px){
+  body.mv .view-map .mapcol{left:340px}
+  body.mv .msearch{position:fixed;left:10px;width:320px;right:auto;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:33;box-shadow:none;border:2px solid var(--ink-2)}
+  body.mv .pin-sheet{position:fixed;left:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:340px;height:auto!important;border-radius:0;border-right:1px solid var(--line);box-shadow:4px 0 16px rgba(0,0,0,.06);padding-top:calc(env(safe-area-inset-top,0px) + 66px);z-index:30;transition:none}
+  body.mv .pin-sheet[hidden]{display:flex}
+  body.mv .grab{display:none}
+  body.mv .sh-c>header{padding-top:6px}
+  body.mv .sh-h .mob-only{display:none}
+  body.mv .map-filters{top:0;padding-right:70px}
+  body.mv .map-pop{top:56px}
+  body.mv .here-btn{top:62px}
+  body.mv .mctl{top:auto;bottom:24px}
+  body.mv .fold-btn{left:340px}
+  body.mv.pcfold .fold-btn{left:0}
+  body.mv.pcfold .view-map .mapcol{left:0}
+  body.mv.pcfold .pin-sheet,body.mv.pcfold .msearch{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .fpick{position:fixed;inset:0;z-index:80;background:var(--bg)}
@@ -1104,7 +1126,7 @@ function buildControls(){
   const closeF = () => { $('#filters').classList.remove('open'); syncRail(); };
   $('#fClose').addEventListener('click', closeF); $('#fApply').addEventListener('click', closeF);
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => {
-    const t = b.dataset.tab;
+    const t = b.dataset.tab; setFold(false);   // 태블릿: 접힌 목록 패널을 다시 편다
     if (t === 'filter'){ $('#filters').classList.add('open'); return; }
     if (t === 'kid') return openKids();
     if (S.view === t) scrollTo({ top:0, behavior:'smooth' }); else setView(t);
