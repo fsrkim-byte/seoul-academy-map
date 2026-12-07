@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'   # 데이터 갱신은 운영(main)에서만
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

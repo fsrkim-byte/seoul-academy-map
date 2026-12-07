@@ -61,8 +61,15 @@ pre{background:var(--surface-2);padding:10px;border-radius:8px;white-space:pre-w
   <main id="main"><div class="empty">불러오는 중…</div></main>
 </div>
 <script>
-const SB_URL = 'https://vpalbvprwljzuicgxtlj.supabase.co';
-const SB_KEY = 'sb_publishable_fSnyHifwTRaWfIufu9nHBA_M_eJ04Es';   // 공개 키(사이트와 같음). 관리 권한은 로그인 계정 + DB 의 admins 표로 확인한다
+// 운영·개발 분리: 운영 주소면 운영 DB, Vercel 미리보기(dev 가지 등)·내 컴퓨터면 개발 DB. 모르는 주소(새 도메인)는 운영으로 본다
+const PROD_HOSTS = ['fsrkim-byte.github.io', 'seoul-academy-map.vercel.app', 'seoul-academy-map-jaekeun1.vercel.app', 'seoul-academy-map-git-main-jaekeun1.vercel.app'];
+const IS_DEV = ['localhost', '127.0.0.1'].includes(location.hostname) || (/\.vercel\.app$/.test(location.hostname) && !PROD_HOSTS.includes(location.hostname));
+const SB_ENV = IS_DEV
+  ? { url:'https://uwpqwdijtftwqjjafukz.supabase.co', key:'sb_publishable_DKyzKXEPz7P7dK26Ivmq0Q_EsDPVrvK' }    // 개발용 프로젝트 seoul-academy-map-dev
+  : { url:'https://vpalbvprwljzuicgxtlj.supabase.co', key:'sb_publishable_fSnyHifwTRaWfIufu9nHBA_M_eJ04Es' };   // 운영 프로젝트
+if (IS_DEV) document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;left:8px;bottom:8px;z-index:9999;background:#d9480f;color:#fff;font:700 12px/1 system-ui;padding:5px 9px;border-radius:999px;pointer-events:none">개발용</div>'));
+const SB_URL = SB_ENV.url;
+const SB_KEY = SB_ENV.key;   // 공개 키(사이트와 같음). 관리 권한은 로그인 계정 + DB 의 admins 표로 확인한다
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };

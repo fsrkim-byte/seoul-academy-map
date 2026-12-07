@@ -154,3 +154,11 @@ python3 scripts/build_report.py data   # build_fees 다음에
 4. 관리 페이지를 새로 고침
 
 운영자를 빼려면: `delete from public.admins where user_id = (select id from auth.users where email = '메일');`
+
+## 운영·개발 분리
+- **운영:** `main` 가지. GitHub Pages(fsrkim-byte.github.io/seoul-academy-map)·Vercel(seoul-academy-map.vercel.app)에 자동 배포되고, Supabase 운영 프로젝트(`seoul-academy_map`)를 씁니다.
+- **개발:** `dev` 가지. Vercel 미리보기 주소 `seoul-academy-map-git-dev-jaekeun1.vercel.app`(Vercel 로그인 필요)에 자동 배포되고, Supabase 개발 프로젝트(`seoul-academy-map-dev`)를 씁니다. 화면 왼쪽 아래에 「개발용」 표시가 나옵니다.
+- 어느 DB를 쓸지는 접속한 주소로 정합니다(`index.html`·`admin.html`의 `PROD_HOSTS`). 운영 주소 목록에 없는 `*.vercel.app` 주소와 내 컴퓨터(localhost)는 개발 DB, 그 밖의 주소는 운영 DB입니다. 새 운영 도메인을 붙이면 `PROD_HOSTS`에 넣어 주세요.
+- 순서: `dev`에 올려 미리보기 주소에서 확인 → `main`에 합쳐 운영 배포.
+- 데이터 갱신 작업(GitHub Actions)은 `main`에서만 돕니다.
+- 개발 프로젝트에도 함수(blog·library·car-route·parking-live)와 Secrets(`KAKAO_REST_KEY`, `DATA4LIB_KEY`, `SEOUL_KEY`)가 필요합니다. 카카오 개발자 콘솔에는 미리보기 주소를 사이트 도메인으로 등록합니다.
