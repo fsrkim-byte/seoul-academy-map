@@ -3337,6 +3337,13 @@ function showPlace(a){
 }
 /* ---------- 책 찾기: 도서관 정보나루 API(Supabase 함수 library가 중계, 키는 서버에만) ---------- */
 const BK = new Map();   // 이번 방문 동안 같은 요청은 다시 보내지 않음
+// 표지 그림을 못 받으면 빈칸 대신 책 아이콘(목록)·없앰(상세)
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t?.tagName !== 'IMG') return;
+  if (t.closest('.bk-item')) t.replaceWith(Object.assign(document.createElement('span'), { className:'bk-noimg', textContent:'📖' }));
+  else if (t.closest('.bk-head')) t.remove();
+}, true);
 async function bookApi(qs){
   if (BK.has(qs)) return BK.get(qs);
   const p = (async () => {

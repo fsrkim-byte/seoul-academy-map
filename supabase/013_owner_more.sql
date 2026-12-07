@@ -10,7 +10,7 @@ alter table public.owner_profiles add column if not exists events jsonb not null
 
 -- 일정 모양 검사: 배열, 10개까지, 항목마다 종류·날짜(YYYY-MM-DD)·끝 날짜(선택)·메모(100자)
 create or replace function public.owner_events_ok(ev jsonb) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select jsonb_typeof(ev) = 'array' and jsonb_array_length(ev) <= 10 and octet_length(ev::text) <= 3000
     and not exists (
       select 1 from jsonb_array_elements(ev) x
