@@ -689,7 +689,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:.88rem;z-index:70;max-width:min(92vw,520px);width:max-content;text-align:center;line-height:1.45}
 .toast{word-break:keep-all;border-radius:14px}
 /* PC(네이버지도 방식): 왼쪽 아이콘 메뉴 + 목록 패널 + 넓은 지도 */
-.rail,.mob-only{display:none}
+.rail,.mob-only,.fold-btn{display:none}
 @media (max-width:900px){.mob-only{display:inline-flex}}
 @media (min-width:901px){
   body.pc .hero,body.pc .toolbar,body.pc #foot{display:none}
@@ -720,6 +720,14 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc .filters.open .sheet-head{display:flex}
   body.pc .filters.open ~ .sheet-foot{display:flex;position:fixed;left:72px;width:400px;bottom:0;z-index:41;background:var(--surface);border-top:1px solid var(--line);border-right:1px solid var(--line);padding:12px 20px;gap:8px}
   body.pc .sh-item{padding:14px 0}
+  /* 목록 패널 접기: 지도 왼쪽 가장자리 탭 */
+  body.pc.mv .fold-btn{display:flex;align-items:center;justify-content:center;position:fixed;left:472px;top:50%;transform:translateY(-50%);z-index:26;width:24px;height:52px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--surface);color:var(--fg);box-shadow:3px 0 10px rgba(0,0,0,.12);cursor:pointer}
+  body.pc.mv .fold-btn:hover{background:var(--surface-2)}
+  body.pc.mv.pcfold .fold-btn{left:72px}
+  body.pc.mv.pcfold .fold-btn svg{transform:scaleX(-1)}
+  body.pc.mv.pcfold .view-map .mapcol{left:72px}
+  body.pc.mv.pcfold .pin-sheet,body.pc.mv.pcfold .msearch,body.pc.pcfold .reg-dock,body.pc.pcfold .filters.open,body.pc.pcfold .filters.open ~ .sheet-foot{display:none!important}
+  body.pc.pcfold .pick-bar,body.pc.pcfold .cmp-bar{left:calc(72px + (100vw - 72px) / 2)}
   body.pc .modal-bg{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -889,6 +897,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
             </div>
             <div class="reg-dock" id="regDock"></div>
             <div class="mctl"><button class="mctl-b" id="myLoc" type="button" aria-label="내 위치로 이동"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+            <button class="fold-btn" id="foldBtn" type="button" aria-label="목록 접기" aria-expanded="true" title="목록 접기"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="pin-sheet" id="pinSheet" hidden><div class="grab" id="grab" aria-hidden="true"></div><div class="sh-c" id="shC"></div></div>
             <button class="fs-btn" id="fsBtn" type="button" aria-label="지도 전체화면" aria-pressed="false"><svg class="i-open" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="i-close" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
@@ -2837,6 +2846,15 @@ function setFull(on){
   if (map) requestAnimationFrame(() => { const c = map.getCenter(); map.relayout(); map.setCenter(c); });
 }
 $('#fsBtn').addEventListener('click', () => setFull(!document.body.classList.contains('map-full')));
+function setFold(on){   // PC: 왼쪽 목록 패널을 접어 지도를 넓힌다
+  if (document.body.classList.contains('pcfold') === on) return;
+  document.body.classList.toggle('pcfold', on);
+  const b = $('#foldBtn'); b.setAttribute('aria-expanded', !on); b.setAttribute('aria-label', on ? '목록 펼치기' : '목록 접기'); b.title = on ? '목록 펼치기' : '목록 접기';
+  store.set('pcFold', on);
+  if (map) requestAnimationFrame(() => { const c = map.getCenter(); map.relayout(); map.setCenter(c); });
+}
+$('#foldBtn').addEventListener('click', () => setFold(!document.body.classList.contains('pcfold')));
+if (store.get('pcFold', false)) setFold(true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('map-full')) setFull(false); });
 function mapMessage(html){ const m = $('#mapMsg'); m.hidden = !html; m.innerHTML = html ? `<div>${html}</div>` : ''; }
 function loadKakao(){
@@ -3072,6 +3090,7 @@ $('#rail').addEventListener('click', e => {
   if (k === 'kid') return openKids();
   if (k === 'qna') return openQna();
   if (k === 'book') return openBooks();
+  setFold(false);   // 목록·조건을 여는 메뉴는 접힌 패널을 다시 편다
   if (k !== 'filter') $('#filters').classList.remove('open');
   if (k === 'home'){ if (S.fav){ S.fav = false; update(); } closePin(); }
   else if (k === 'fav'){ S.fav = !S.fav; update(); closePin(); }
@@ -3301,7 +3320,7 @@ async function loadBlog(a, box){
 }
 let lastPlace = null;
 function showPlace(a){
-  clearRoute(); lastPlace = a;
+  clearRoute(); lastPlace = a; setFold(false);
   const p = sheetOpen();
   const k = a.kakao, n = notes.get(a.id) || {};
   const tel = (k && k.phone) || a.tel;
