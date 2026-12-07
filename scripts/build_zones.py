@@ -121,6 +121,9 @@ def wkt_parts(s):
     if not m:
         return None, []
     kind, body = m.group(1).upper(), m.group(2)
+    if kind == "GEOMETRYCOLLECTION":   # 경찰청 자료는 면을 이 묶음에 담아 준다 → 안에 든 가장 넓은 종류로 본다
+        B = body.upper()
+        kind = "MULTIPOLYGON" if "POLYGON" in B else "MULTILINESTRING" if "LINE" in B else "MULTIPOINT"
     rings = re.findall(r"\(([^()]+)\)", "(" + body + ")") if "(" in body else [body]
     seqs = []
     for r in rings:
@@ -233,9 +236,11 @@ def to_zone(it, proj, gu):
         ll = simplify(ll)
         if ll:
             out.append([list(p) for p in ll])
+    k = kind or ""
+    if "POLYGON" in k and any(len(r) >= 3 for r in out):
+        out = [r for r in out if len(r) >= 3]   # 묶음 안에 섞인 점은 뺀다
     if not out:
         return None
-    k = kind or ""
     t = "P" if "POLYGON" in k else "L" if "LINE" in k else "X"
     if t == "X" or (t == "P" and all(len(r) < 3 for r in out)):
         t = "X"
