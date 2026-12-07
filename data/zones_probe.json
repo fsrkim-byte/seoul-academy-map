@@ -1,37 +1,240 @@
 {
- "v": "2026-12-06",
- "gu": {},
- "kinds": {},
- "types": {},
- "crs": null,
- "samples": [],
- "errors": {
-  "종로구": "HTTP 403: SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
-  "중구": "첫 구 오류로 중단",
-  "용산구": "첫 구 오류로 중단",
-  "성동구": "첫 구 오류로 중단",
-  "광진구": "첫 구 오류로 중단",
-  "동대문구": "첫 구 오류로 중단",
-  "중랑구": "첫 구 오류로 중단",
-  "성북구": "첫 구 오류로 중단",
-  "강북구": "첫 구 오류로 중단",
-  "도봉구": "첫 구 오류로 중단",
-  "노원구": "첫 구 오류로 중단",
-  "은평구": "첫 구 오류로 중단",
-  "서대문구": "첫 구 오류로 중단",
-  "마포구": "첫 구 오류로 중단",
-  "양천구": "첫 구 오류로 중단",
-  "강서구": "첫 구 오류로 중단",
-  "구로구": "첫 구 오류로 중단",
-  "금천구": "첫 구 오류로 중단",
-  "영등포구": "첫 구 오류로 중단",
-  "동작구": "첫 구 오류로 중단",
-  "관악구": "첫 구 오류로 중단",
-  "서초구": "첫 구 오류로 중단",
-  "강남구": "첫 구 오류로 중단",
-  "송파구": "첫 구 오류로 중단",
-  "강동구": "첫 구 오류로 중단"
+ "v": "2026-12-07",
+ "gu": {
+  "종로구": {
+   "all": 50,
+   "kids": 44,
+   "ok": 44,
+   "noGeom": 0
+  },
+  "중구": {
+   "all": 49,
+   "kids": 41,
+   "ok": 41,
+   "noGeom": 0
+  },
+  "용산구": {
+   "all": 40,
+   "kids": 35,
+   "ok": 35,
+   "noGeom": 0
+  },
+  "성동구": {
+   "all": 55,
+   "kids": 48,
+   "ok": 48,
+   "noGeom": 0
+  },
+  "광진구": {
+   "all": 69,
+   "kids": 64,
+   "ok": 64,
+   "noGeom": 0
+  },
+  "동대문구": {
+   "all": 82,
+   "kids": 72,
+   "ok": 72,
+   "noGeom": 0
+  },
+  "중랑구": {
+   "all": 45,
+   "kids": 42,
+   "ok": 42,
+   "noGeom": 0
+  },
+  "성북구": {
+   "all": 105,
+   "kids": 97,
+   "ok": 97,
+   "noGeom": 0
+  },
+  "강북구": {
+   "all": 37,
+   "kids": 35,
+   "ok": 35,
+   "noGeom": 0
+  },
+  "도봉구": {
+   "all": 66,
+   "kids": 64,
+   "ok": 64,
+   "noGeom": 0
+  },
+  "노원구": {
+   "all": 116,
+   "kids": 109,
+   "ok": 109,
+   "noGeom": 0
+  },
+  "은평구": {
+   "all": 79,
+   "kids": 67,
+   "ok": 67,
+   "noGeom": 0
+  },
+  "서대문구": {
+   "all": 42,
+   "kids": 36,
+   "ok": 36,
+   "noGeom": 0
+  },
+  "마포구": {
+   "all": 58,
+   "kids": 51,
+   "ok": 51,
+   "noGeom": 0
+  },
+  "양천구": {
+   "all": 89,
+   "kids": 82,
+   "ok": 82,
+   "noGeom": 0
+  },
+  "강서구": {
+   "all": 99,
+   "kids": 84,
+   "ok": 84,
+   "noGeom": 0
+  },
+  "구로구": {
+   "all": 59,
+   "kids": 56,
+   "ok": 56,
+   "noGeom": 0
+  },
+  "금천구": {
+   "all": 49,
+   "kids": 44,
+   "ok": 44,
+   "noGeom": 0
+  },
+  "영등포구": {
+   "all": 66,
+   "kids": 62,
+   "ok": 62,
+   "noGeom": 0
+  },
+  "동작구": {
+   "all": 64,
+   "kids": 55,
+   "ok": 55,
+   "noGeom": 0
+  },
+  "관악구": {
+   "all": 77,
+   "kids": 60,
+   "ok": 60,
+   "noGeom": 0
+  },
+  "서초구": {
+   "all": 107,
+   "kids": 91,
+   "ok": 91,
+   "noGeom": 0
+  },
+  "강남구": {
+   "all": 124,
+   "kids": 104,
+   "ok": 104,
+   "noGeom": 0
+  },
+  "송파구": {
+   "all": 124,
+   "kids": 97,
+   "ok": 97,
+   "noGeom": 0
+  },
+  "강동구": {
+   "all": 99,
+   "kids": 86,
+   "ok": 86,
+   "noGeom": 0
+  }
  },
+ "kinds": {
+  "MULTIPOINT": 309,
+  "GEOMETRYCOLLECTION": 1317
+ },
+ "types": {
+  "1": 1626,
+  "2": 196,
+  "3": 28
+ },
+ "crs": "EPSG:5174",
+ "samples": [
+  {
+   "gu": "종로구",
+   "name": "재동초등학교병설유치원",
+   "geom": "MULTIPOINT((198745.93379999977 453404.9304030519))",
+   "fields": [
+    "assignType",
+    "emdongCd",
+    "fcltDtlTypeCd",
+    "fcltTypeCd",
+    "frstRegDt",
+    "fturGeomVl",
+    "lotnoAddr",
+    "lotnoDaddr",
+    "ptznMngNo",
+    "roadNmAddr",
+    "roadNmDaddr",
+    "rprsPtznMngNo",
+    "sggCd",
+    "stdgCd",
+    "trgtFcltNm",
+    "useYn"
+   ]
+  },
+  {
+   "gu": "종로구",
+   "name": "재동초등학교",
+   "geom": "GEOMETRYCOLLECTION(POLYGON((198671.40743189727 453509.8227613225,198668.15743189727 453322.3227613225,198640.65743189727 453315.5727613225,198615.65743189727 453321.5727613225,198543.88380362396 45332",
+   "fields": [
+    "assignType",
+    "emdongCd",
+    "fcltDtlTypeCd",
+    "fcltTypeCd",
+    "frstRegDt",
+    "fturGeomVl",
+    "lotnoAddr",
+    "lotnoDaddr",
+    "pjtNo",
+    "ptznMngNo",
+    "roadNmAddr",
+    "roadNmDaddr",
+    "rprsPtznMngNo",
+    "sggCd",
+    "stdgCd",
+    "trgtFcltNm",
+    "useYn"
+   ]
+  },
+  {
+   "gu": "종로구",
+   "name": "교동초등학교",
+   "geom": "GEOMETRYCOLLECTION(POLYGON((198772.5664 452994.331599999,198806.0664 453009.831599999,198854.0664 452847.831599999,198923.3702545166 452865.74001586915,198994.5664 452879.581599999,199049.0852508545 4",
+   "fields": [
+    "assignType",
+    "emdongCd",
+    "fcltDtlTypeCd",
+    "fcltTypeCd",
+    "fturGeomVl",
+    "lotnoAddr",
+    "lotnoDaddr",
+    "pjtNo",
+    "ptznMngNo",
+    "roadNmAddr",
+    "roadNmDaddr",
+    "rprsPtznMngNo",
+    "sggCd",
+    "stdgCd",
+    "trgtFcltNm",
+    "useYn"
+   ]
+  }
+ ],
+ "errors": {},
  "diag": {
   "key": {
    "length": 88,
@@ -42,6 +245,5 @@
    "brief": "SERVICE_KEY_IS_NULL",
    "head": "{ \"OpenAPI_ServiceResponse\": { \"cmmMsgHeader\": { \"errMsg\": \"SERVICE_KEY_IS_NULL\", \"returnAuthMsg\": \"서비스 접근거부\", \"returnReasonCode\": \"20\" } } } "
   }
- },
- "stopped": "HTTP 403: SERVICE_KEY_IS_NOT_REGISTERED_ERROR"
+ }
 }
