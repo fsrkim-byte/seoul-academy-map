@@ -782,6 +782,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
 .kf-addr{display:flex;gap:8px;margin-top:8px}.kf-addr input{flex:1;min-width:0}
 .kf-res{display:flex;flex-direction:column;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 </style>
+<script src="ph.js"></script>
 </head>
 <body>
 
@@ -1346,7 +1347,7 @@ function rulesHTML(a, n){
 // 구 → 관할 교육지원청(서울특별시교육청)
 const EDU_OFFICE = { '동부':['동대문구','중랑구'], '서부':['마포구','서대문구','은평구'], '남부':['구로구','금천구','영등포구'], '북부':['노원구','도봉구'], '중부':['용산구','종로구','중구'], '강동송파':['강동구','송파구'], '강서양천':['강서구','양천구'], '강남서초':['강남구','서초구'], '동작관악':['동작구','관악구'], '성동광진':['성동구','광진구'], '성북강북':['성북구','강북구'] };
 const eduOffice = gu => { for (const [k, v] of Object.entries(EDU_OFFICE)) if (v.includes(gu)) return `서울특별시${k}교육지원청`; return '관할 교육지원청'; };
-function openFeeReport(a){
+function openFeeReport(a){ window.track?.('fee_report_open', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   const n = notes.get(a.id) || {}, c = feeCheck(a, n); if (!c) return;
   const office = eduOffice(a.gu), q = u => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(u);
   modal(`<div class="modal"><h2>⚠ 신고 교습비보다 비쌉니다</h2>
@@ -1551,7 +1552,7 @@ function pickOnMap(start, title){
     okB.focus({ preventScroll:true });
   });
 }
-async function openKids(edit){
+async function openKids(edit){ window.track?.('kids_open', {edit:!!edit});
   const on = kidOn();
   const close = modal(`<div class="modal"><h2>👧 우리 아이</h2>
     <div class="kb-btns" style="display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="linkbtn" id="kAid">ℹ️ 무료·지원 교육과 돌봄 안내</button><button type="button" class="linkbtn" id="kQna">💬 우리 동네 질문</button><button type="button" class="linkbtn" id="kRefund">💸 학원비 환불 계산</button></div>
@@ -1861,7 +1862,7 @@ function ttDaysHTML(tt, home, rm, school){
     }).join('') || '<span class="note">-</span>'}</div>`;
   }).join('')}</div>`;
 }
-async function openTimetable(k){
+async function openTimetable(k){ window.track?.('timetable_open', {});
   const tt = k.tt || [];
   const ev = await nextEvents(k.school, 4);
   modal(`<div class="modal wide"><h2>📅 ${esc(k.name)} 주간 시간표</h2>
@@ -1899,7 +1900,7 @@ function curGu(){
   if (b && meta) return Object.entries(meta.gus).filter(([, g]) => g.center).sort((x, y) => hav(b, x[1].center) - hav(b, y[1].center))[0]?.[0] || '노원구';
   return S.gu || '노원구';
 }
-async function openQna(gu){
+async function openQna(gu){ window.track?.('qna_open', {gu});
   if (!meta) return;
   gu = gu && meta.gus[gu] ? gu : curGu();
   if (!sbOn()){ modal(`<div class="modal"><h2>💬 우리 동네 질문</h2><p style="margin:0">동네 질문은 공개 지도 사이트에서 보고 쓸 수 있습니다.</p><div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-close>닫기</button></div></div>`); return; }
@@ -2037,7 +2038,7 @@ function calcRefund(o){
   }
   return { refund:Math.floor(refund / 10) * 10, lines, per, idx, f };
 }
-function openRefund(a){
+function openRefund(a){ window.track?.('refund_calc_open', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   const today = ymd(new Date()), fee = a ? feeRange(a) : null;
   const close = modal(`<div class="modal"><h2>💸 학원비 환불 계산</h2>
     <p class="note" style="margin:0">${a ? `<b>${esc(a.name)}</b> · ` : ''}학원법 시행령 「교습비등 반환기준」(별표 4)으로 계산한 <b>예상 금액</b>입니다. 학원·교습소·개인과외 모두 같은 기준입니다.</p>
@@ -2111,7 +2112,7 @@ function syncCmp(){
     bar.addEventListener('click', e => { if (e.target.closest('#cmpGo')) openCompare(); else if (e.target.closest('#cmpClr')){ cmp = []; saveCmp(); } }); }
   bar.innerHTML = `<span>⚖ 비교 ${cmp.length}/${CMP_MAX}</span><button type="button" class="btn primary" id="cmpGo">비교하기</button><button type="button" class="x" id="cmpClr" aria-label="비교함 비우기">✕</button>`;
 }
-async function openCompare(){
+async function openCompare(){ window.track?.('compare_open', {});
   await Promise.all([...new Set(cmp.map(x => x.g))].map(g => loadGu(g).catch(() => [])));
   const L = cmp.map(x => byId.get(x.id)).filter(Boolean);
   if (!L.length){ cmp = []; saveCmp(); return toast('비교할 곳을 찾지 못했습니다'); }
@@ -2148,7 +2149,7 @@ async function openCompare(){
   document.querySelectorAll('[data-cmp-rm]').forEach(b => b.addEventListener('click', () => { cmp = cmp.filter(x => x.id !== b.dataset.cmpRm); saveCmp(); $('#mbg')?.click(); if (cmp.length) openCompare(); }));
   $('#cmpShare').addEventListener('click', () => shareLink(`${SHARE_URL}?cmp=${L.map(a => encodeURIComponent(a.id)).join(',')}&g=${L.map(a => encodeURIComponent(a.gu)).join(',')}`, '학원 비교 · ' + L.map(a => a.name).join(' / ')));
 }
-async function shareLink(url, title, text){
+async function shareLink(url, title, text){ window.track?.('share', {title});
   if (navigator.share){ try { await navigator.share({ title, text:text || title, url }); return; } catch (e){ if (e?.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('링크를 복사했습니다. 카톡에 붙여 넣으세요'); } catch { prompt('이 링크를 복사하세요', url); }
 }
@@ -2271,7 +2272,7 @@ async function getJSON(url, ms = 15000, opt = {}){
   try { const r = await fetch(url, { signal:c.signal, ...opt }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
-function openRoute(a){
+function openRoute(a){ window.track?.('route_open', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   if (!a?.ll) return;
   if (S.view !== 'map') setView('map');
   const go = () => { if (!map && !document.querySelector('#mapMsg:not([hidden])') && (go.n = (go.n || 0) + 1) < 25) return setTimeout(go, 200); routePanel(a); };
@@ -2591,7 +2592,7 @@ function readExtra(){
   if ($('#fLunch')?.checked) x.lunch = true;
   return x;
 }
-function openEdit(a){
+function openEdit(a){ window.track?.('wiki_edit_open', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   if (!a) return;
   const n = notes.get(a.id) || {};
   if (!sbOn() && !inClaude){
@@ -2634,7 +2635,7 @@ function openEdit(a){
         const body = { name:a.name, gu:a.gu, dong:a.dong, ...f, updatedAt:new Date().toISOString() };
         await db.collection('notes').doc(a.id).set(body); notes.set(a.id, body);
       }
-      close(); render(false); toast('저장했습니다');
+      close(); render(false); toast('저장했습니다'); window.track?.('wiki_save', {id:a?.id, gu:a?.gu});
       if ($('#pinSheet .pl')?.dataset.id === a.id) showPlace(a);   // 열려 있는 장소 패널도 새 정보로 다시 그린다
     } catch (ex){
       err.hidden = false;
@@ -2689,7 +2690,7 @@ const tagsHTML = (st, k) => { const t = topTags(st, k); return t.length ? `<div 
 const GRADE_OPTS = ['', '유아', '초등 저학년', '초등 고학년', '중학생', '고등학생', '재수·성인'];
 const rvTokens = () => store.get('rvTokens', {});
 const newToken = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
-async function openReviews(a){
+async function openReviews(a){ window.track?.('reviews_open', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   if (!a) return;
   if (!sbOn()){
     modal(`<div class="modal"><h2>${esc(a.name)} · 리뷰</h2><p style="margin:0">리뷰는 공개 지도 사이트에서 보고 쓸 수 있습니다.</p>
@@ -2787,7 +2788,7 @@ async function openReviews(a){
           catch (ex2){ if (!/edit_token|column/.test(ex2.message)) throw ex2; await sb('reviews', { method:'POST', body:JSON.stringify({ ...base, body:legacyBody }) }); }
         }
         if (row){ const t = rvTokens(); t[row.id] = token; store.set('rvTokens', t); }
-        toast('리뷰를 등록했습니다');
+        toast('리뷰를 등록했습니다'); window.track?.('review_submit', {id:a?.id, gu:a?.gu});
       }
       setEditing(null); await load(); render(false);
     } catch (ex){ err.hidden = false; err.textContent = /function|schema cache/.test(ex.message) ? '리뷰 수정은 아직 준비 중입니다.' : /이 기기/.test(ex.message) ? ex.message : errText(ex); }
@@ -3123,7 +3124,7 @@ function attachSuggest(inp){
     else if (e.key === 'Escape') close();
   });
 }
-function openRegion(){
+function openRegion(){ window.track?.('region_open', {});
   const reg = $('.region'), home = reg.parentNode, next = reg.nextSibling;
   modal(`<div class="modal region-modal"><h2>지역 선택</h2><div id="regSlot"></div><div class="actions" style="justify-content:flex-end"><button class="btn primary" type="button" data-close>확인</button></div></div>`, () => home.insertBefore(reg, next));
   $('#regSlot').append(reg);
@@ -3179,7 +3180,7 @@ function rpBar(){
   if (!current.some(a => !a.place)) return '';
   return `<button type="button" class="rp-bar" data-rp><span class="rp-ic" aria-hidden="true">📊</span><span><b>${esc(scopeLabel())} 동네 리포트</b><small>학원이 모인 곳 · 과목 · 교습비 수준</small></span><span class="rp-go" aria-hidden="true">›</span></button>`;
 }
-function openReport(){
+function openReport(){ window.track?.('report_open', {});
   const rows = scopeRows(), n = rows.length;
   if (!n) return toast('이 범위에는 학원이 없습니다');
   const ok = rows.filter(a => a.kakao).length, hs = hubs(rows);
@@ -3300,7 +3301,7 @@ async function loadBlog(a, box){
       <a href="https://search.naver.com/search.naver?where=blog&query=${q}" target="_blank" rel="noopener">네이버 블로그에서 더 보기</a></p>`;
 }
 let lastPlace = null;
-function showPlace(a){
+function showPlace(a){ window.track?.('place_view', {id:a?.id, name:a?.name, gu:a?.gu, dong:a?.dong});
   clearRoute(); lastPlace = a;
   const p = sheetOpen();
   const k = a.kakao, n = notes.get(a.id) || {};

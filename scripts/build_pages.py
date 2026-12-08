@@ -51,6 +51,7 @@ def page(path, title, desc, crumbs, body, depth):
 <link rel="canonical" href="{e(canon)}"><meta property="og:type" content="website"><meta property="og:site_name" content="{SITE}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canon)}">
 <link rel="stylesheet" href="{up}p/p.css">
+<script src="{up}ph.js" defer></script>
 <script type="application/ld+json">{json.dumps(bc, ensure_ascii=False).replace("<", "\\u003c")}</script>
 </head><body><header><a class="logo" href="{up}index.html">📍 {SITE}</a><nav>{nav}</nav></header><main>
 {body}

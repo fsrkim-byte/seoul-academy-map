@@ -24,6 +24,7 @@
 ## 파일
 
 - `index.html`: 사이트(단일 페이지, 카카오맵). 고른 구의 파일만 불러옵니다.
+- `ph.js`: PostHog 방문자 행동 분석(페이지뷰·클릭·세션 리플레이). `POSTHOG_KEY`에 프로젝트 키(phc_…)를 넣으면 운영 주소에서만 켜집니다. 리플레이에서 입력값은 가립니다. `index.html`과 `p/` 정적 페이지가 불러오고, 관리 페이지(`admin.html`)는 기록하지 않습니다. 사이트 이벤트: `route_open` `reviews_open` `review_submit` `wiki_edit_open` `wiki_save` `compare_open` `report_open` `share` `timetable_open` `refund_calc_open` `fee_report_open` `qna_open` `kids_open` `region_open` `place_view`
 - `data/gu/<구>.json`: 구별 학원 데이터. 컬럼 순서는 `data/meta.json`의 `columns`
 - `data/meta.json`: 구별 건수·동 목록·중심 좌표, 바로가기 지점
 - `data/schools.json`: 서울 중·고등학교 목록
