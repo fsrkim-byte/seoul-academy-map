@@ -7,6 +7,12 @@
 <title>아이안심맵 — 서울 학원·교습소 지도</title>
 <meta name="application-name" content="아이안심맵">
 <meta name="apple-mobile-web-app-title" content="아이안심맵">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="아이안심맵">
 <meta property="og:title" content="아이안심맵 — 서울 학원·교습소 지도">
@@ -286,6 +292,9 @@ body.map-full{overflow:hidden}
 .qa form{display:flex;gap:6px}
 .qa form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:7px 10px;color:var(--fg)}
 .aid{display:flex;flex-direction:column;gap:10px}
+.app-inst{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
+.app-inst span{font-size:.88rem;color:var(--muted)}
+.app-inst .btn{align-self:flex-start}
 .aid a.ai{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);text-decoration:none}
 .aid a.ai:hover{border-color:var(--ink-2)}
 .aid a.ai b{font-size:.95rem}.aid a.ai span{font-size:.84rem;color:var(--muted)}
@@ -966,6 +975,25 @@ const PUBLIC_URL = 'https://fsrkim-byte.github.io/seoul-academy-map/';    // 공
 const SHARE_URL = (/^https:$/.test(location.protocol) && !/(^|\.)claude\.(ai|site)$|claudeusercontent|^localhost$/.test(location.hostname))
   ? location.origin + location.pathname.replace(/index\.html$/, '') : PUBLIC_URL;
 const SHARED_URL = 'https://claude.ai/artifact/4nmYBe8mm4UcGBRe4JqayX'; // 셔틀 정보 공유 입력 페이지
+/* ---------- 홈 화면 앱(PWA): manifest.webmanifest + sw.js ---------- */
+const IS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;   // 안드로이드·PC 크롬이 주는 설치 기회(누르면 설치 창)
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('앱으로 설치했습니다. 홈 화면에서 열 수 있습니다.', 3000); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/(^|\.)claude\.(ai|site)$|claudeusercontent/.test(location.hostname))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const appInstHtml = () => IS_APP ? '' : `<div class="app-inst"><b>📲 앱으로 설치</b><span>홈 화면에 아이콘을 두고 주소창 없이 앱처럼 쓸 수 있습니다. 설치비와 가입은 없습니다.</span>${
+  installEvt ? '<button type="button" class="btn primary" data-act="install">앱 설치</button>'
+  : IS_IOS ? '<span>Safari의 공유 버튼 <b>(네모에 위쪽 화살표)</b> → 「홈 화면에 추가」를 누르세요. 아이폰은 아래쪽, 아이패드는 위쪽에 있습니다.</span>'
+  : '<span>브라우저 메뉴(⋮)에서 「앱 설치」 또는 「홈 화면에 추가」를 누르세요.</span>'}</div>`;
+function bindAppInst(){
+  $('#modalRoot [data-act="install"]')?.addEventListener('click', async () => {
+    const e = installEvt; if (!e) return; installEvt = null;
+    e.prompt(); try { await e.userChoice; } catch {}
+    $('#modalRoot [data-act="install"]')?.remove();
+  });
+}
 const CONTACT_URL = 'https://github.com/fsrkim-byte/seoul-academy-map/issues';   // 운영자 문의처(카카오톡 채널·구글 폼 등 https 주소로 바꿔도 됨)
 // 운영·개발 분리: 운영 주소면 운영 DB, Vercel 미리보기(dev 가지 등)·내 컴퓨터면 개발 DB. 모르는 주소(새 도메인)는 운영으로 본다
 const PROD_HOSTS = ['fsrkim-byte.github.io', 'seoul-academy-map.vercel.app', 'seoul-academy-map-jaekeun1.vercel.app', 'seoul-academy-map-git-main-jaekeun1.vercel.app'];
@@ -2016,7 +2044,9 @@ function openAbout(){
     </ul>
     <p style="margin:0">학원 원장님은 학원 상세의 「🏫 원장님이십니까?」에서 정보를 직접 올릴 수 있습니다. 오류 제보·문의: <a href="${esc(CONTACT_URL)}" target="_blank" rel="noopener">운영자에게 문의</a></p>
     <p class="note" style="margin:0">모든 정보는 참고용이며 실제와 다를 수 있습니다. 등록·결제 전에는 학원에, 법적 판단(환불·신고 등)은 관할 교육지원청에 꼭 확인하세요. 우리 아이 정보와 시간표는 이 기기 브라우저에만 저장됩니다.</p>
+    ${appInstHtml()}
     <div class="actions" style="justify-content:space-between"><a class="btn" href="admin.html" title="운영자 전용">🛡 운영자 로그인</a><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+  bindAppInst();
 }
 function openAid(){
   modal(`<div class="modal"><h2>ℹ️ 무료·지원 교육과 돌봄</h2>
@@ -3690,6 +3720,7 @@ function openOwner(a){
     if (!t){   // 1) 이메일 로그인
       body().innerHTML = `${ownErr ? `<p class="note" style="color:var(--danger);margin:0">로그인 링크가 만료됐거나 올바르지 않습니다(${esc(ownErr)}). 다시 받아 주세요.</p>` : ''}
         <p style="margin:0">학원 원장·관계자가 셔틀 노선, 실제 교습비, 시간표, 공지를 직접 올릴 수 있습니다. 올린 정보는 <b>🏫 학원 제공</b>으로 표시됩니다.</p>
+        ${IS_APP && IS_IOS ? '<p class="note" style="margin:0">아이폰·아이패드 앱에서는 메일의 로그인 링크가 Safari로 열립니다. 로그인과 정보 입력은 Safari에서 이어서 해 주세요.</p>' : ''}
         <ol class="own-steps"><li>이메일로 받은 로그인 링크를 누릅니다(이 브라우저에서).</li><li>인증 신청을 하면 운영자가 <b>교육청에 등록된 학원 전화${a.tel ? `(${esc(a.tel)})` : ''}</b>로 확인 연락을 합니다.</li><li>승인되면 학원 정보를 직접 고칠 수 있습니다.</li></ol>
         <form id="ownMail" class="fgroup" style="gap:8px"><label for="ownEmail">이메일<input type="email" id="ownEmail" required autocomplete="email" placeholder="학원 대표 이메일" maxlength="120"></label>
         <p class="note" id="ownMsg" style="margin:0" hidden></p><div class="actions" style="justify-content:flex-end"><button type="submit" class="btn primary">로그인 링크 받기</button></div></form>${foot('')}`;

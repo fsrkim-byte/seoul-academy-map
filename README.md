@@ -136,6 +136,13 @@ python3 scripts/build_report.py data   # build_fees 다음에
 - 준비: 저장소 **Settings → Secrets and variables → Actions → New repository secret**, 이름 `NEIS_KEY`, 값에 NEIS 인증키. 키가 없으면 경고만 남기고 아무것도 바꾸지 않습니다.
 - 바로 돌리기: **Actions** 탭 → 「학사일정 자동 갱신」 → **Run workflow**.
 
+## 앱으로 설치 (홈 화면 앱, PWA)
+- `manifest.webmanifest`(앱 이름·아이콘·색), `sw.js`(서비스 워커), `icons/`(앱 아이콘)로 휴대폰·태블릿 홈 화면에 설치합니다. 스토어 등록은 없습니다.
+- 안드로이드·PC 크롬: 사이트 「안내」의 「앱 설치」 버튼 또는 브라우저 메뉴의 「앱 설치」
+- 아이폰·아이패드: Safari 공유 버튼 → 「홈 화면에 추가」
+- 서비스 워커는 같은 주소의 화면·아이콘만 다룹니다(화면은 네트워크 우선, 끊기면 마지막 화면). Supabase·카카오·`data/` 요청은 거치지 않습니다. 동작을 바꾸면 `sw.js`의 `VER`을 올립니다.
+- 아이폰 앱에서는 원장 로그인 메일 링크가 Safari로 열립니다(로그인은 Safari에서 이어서).
+
 ## 배포
 - **GitHub Pages**: `main`에 푸시하면 https://fsrkim-byte.github.io/seoul-academy-map/ 에 자동 반영됩니다.
 - **Vercel**: Create New → Project → 이 저장소 Import → Framework Preset **Other**, Build Command·Output Directory 비움 → Deploy. 이후 `main` 푸시마다 자동 배포됩니다.
