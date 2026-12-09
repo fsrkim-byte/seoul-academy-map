@@ -174,7 +174,6 @@ h1{font-family:var(--font-display);font-weight:900;font-size:clamp(1.45rem,1.1re
 .map-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--surface-2);z-index:7}
 .map-msg div{max-width:440px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .map-msg h3{font-family:var(--font-display);margin:0;font-size:1.1rem}
-.here-btn{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:8;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.2);border-radius:999px;font-weight:700;color:var(--ink-2)}
 .hint{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;font-size:.86rem;color:var(--muted);margin-bottom:12px}
 .map-legend{position:absolute;left:10px;bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.76rem;color:var(--muted);box-shadow:var(--shadow);z-index:5}
 .pin-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:55%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:4px}
@@ -321,7 +320,6 @@ body.mv .msearch{display:flex;position:absolute;left:10px;right:10px;top:calc(en
 .ms-q input{border:0;background:none;outline:none;width:100%;min-width:0;font-size:1rem;color:var(--fg);padding:8px 4px}
 body.mv .map-filters{top:calc(env(safe-area-inset-top,0px) + 60px)}
 body.mv .map-pop{top:calc(env(safe-area-inset-top,0px) + 110px);z-index:12}
-body.mv .here-btn{top:calc(env(safe-area-inset-top,0px) + 114px)}
 body.mv .mctl{display:flex;top:calc(env(safe-area-inset-top,0px) + 114px)}
 body.mv .fs-btn,body.mv .map-legend{display:none!important}
 body.mv .pin-sheet{display:flex;left:0;right:0;bottom:0;top:auto;width:auto;max-height:none;border-radius:18px 18px 0 0;padding:0;border:0;box-shadow:0 -6px 24px rgba(0,0,0,.16);transition:height .22s ease;gap:0;overflow:hidden}
@@ -722,7 +720,6 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.pc.mv .sh-c>header{padding-top:6px}
   body.pc.mv .map-filters{top:0;padding-right:70px}
   body.pc.mv .map-pop{top:56px;z-index:12}
-  body.pc.mv .here-btn{top:62px}
   body.pc.mv .mctl{top:auto;bottom:24px;right:14px}
   body.pc .filters.open{position:fixed;left:72px;top:0;bottom:0;width:400px;z-index:40;max-height:none;background:var(--surface);padding:20px 20px 90px;overflow:auto;border-right:1px solid var(--line);display:flex}
   body.pc .filters:not(.open){display:none}
@@ -754,7 +751,6 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   body.mv .sh-h .mob-only{display:none}
   body.mv .map-filters{top:0;padding-right:70px}
   body.mv .map-pop{top:56px}
-  body.mv .here-btn{top:62px}
   body.mv .mctl{top:auto;bottom:24px}
   body.mv .fold-btn{left:340px}
   body.mv.pcfold .fold-btn{left:0}
@@ -921,7 +917,6 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
             <div class="map-msg" id="mapMsg" hidden></div>
             <div class="map-filters" id="mapF" role="group" aria-label="지도 필터"></div>
             <div class="map-legend" id="mapLegend" hidden></div>
-            <button class="btn here-btn" id="hereBtn" type="button" hidden>↻ 현 지도에서 검색</button>
             <div class="msearch" id="mSearch">
               <button type="button" class="ms-region" id="msRegion" aria-label="지역 바꾸기">📍 <span id="msRegionL">지역</span> ▾</button>
               <label class="ms-q"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input type="search" id="mq" placeholder="학원명·동·과정 검색" autocomplete="off" aria-label="지도에서 검색"></label>
@@ -1101,7 +1096,7 @@ function scopeLabel(){
   if (S.scope === 'pt') return `${baseLabel()} ${fmtM(S.r)}`;
   return S.gu + (S.dong ? ' ' + S.dong : '');
 }
-async function refreshScope(){
+async function refreshScope(refit = true){   // refit 'keep': 지도 보기는 그대로 두고 결과만 바꾼다
   const tok = ++scopeTok, gs = scopeGus();
   const need = gs.filter(g => !GU.has(g)).length;
   if (need){ $('#count').textContent = '불러오는 중'; if (!A.length || need > 2) $('#list').innerHTML = `<div class="loading" id="ldg">학원 정보를 불러오는 중입니다${gs.length > 3 ? ` · 0/${gs.length}개 구` : ''}</div>`; }
@@ -1109,7 +1104,7 @@ async function refreshScope(){
   const parts = await Promise.all(gs.map(g => loadGu(g).then(x => { done++; const l = $('#ldg'); if (l && gs.length > 3) l.textContent = `학원 정보를 불러오는 중입니다 · ${done}/${gs.length}개 구`; return x; })));
   if (tok !== scopeTok) return;
   A = parts.flat();
-  syncControls(); render(true, true);
+  syncControls(); render(true, refit);
 }
 
 /* ---------- controls ---------- */
@@ -2934,17 +2929,12 @@ async function mapRefresh(refit){
     const c = base || meta.gus[S.gu]?.center || SEOUL;
     map = new K.Map($('#map'), { center:new K.LatLng(c[0], c[1]), level:5 });
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    K.event.addListener(map, 'idle', () => { drawMarkers(); checkHere(); drawZones(); });
+    K.event.addListener(map, 'idle', () => { drawMarkers(); autoHere(); drawZones(); });
     K.event.addListener(map, 'click', e => { if (rt?.picking && e?.latLng) pickAt([e.latLng.getLat(), e.latLng.getLng()]); else clearHub(); });
-    $('#hereBtn').addEventListener('click', () => {
-      const c = map.getCenter(), lv = map.getLevel();
-      S.scope = 'pt'; S.pt = 'map'; S.mp = [+c.getLat().toFixed(6), +c.getLng().toFixed(6)]; S.mpLabel = '';
-      S.r = lv <= 4 ? 500 : lv === 5 ? 1000 : lv === 6 ? 2000 : 3000;
-      $('#hereBtn').hidden = true; refreshScope();
-    });
     refit = true;
   }
   map.relayout();
+  if (refit && refit !== 'keep') autoMute = Date.now() + 900;   // 사이트가 옮긴 지도는 자동 검색하지 않는다
   if (refit){
     if (ptCircle){ ptCircle.setMap(null); ptCircle = null; } if (ptLabel){ ptLabel.setMap(null); ptLabel = null; }
     if (base){
@@ -2952,8 +2942,9 @@ async function mapRefresh(refit){
       ptCircle = new K.Circle({ map, center:pos, radius:S.r, strokeWeight:2, strokeColor:col, strokeOpacity:.8, strokeStyle:'dash', fillColor:col, fillOpacity:.05 });
       const el = document.createElement('div'); el.className = 'ctr'; el.style.background = col; el.textContent = baseLabel();
       ptLabel = new K.CustomOverlay({ map, position:pos, content:el, yAnchor:1.6, zIndex:3 });
-      map.setLevel(S.r <= 500 ? 4 : S.r <= 1000 ? 5 : S.r <= 2000 ? 6 : 7); map.setCenter(pos);
-    } else if (S.scope === 'all'){ map.setLevel(9); map.setCenter(new K.LatLng(SEOUL[0], SEOUL[1])); }
+      if (refit !== 'keep'){ map.setLevel(S.r <= 500 ? 4 : S.r <= 1000 ? 5 : S.r <= 2000 ? 6 : 7); map.setCenter(pos); }
+    } else if (refit === 'keep'){}
+    else if (S.scope === 'all'){ map.setLevel(9); map.setCenter(new K.LatLng(SEOUL[0], SEOUL[1])); }
     else {
       const pts = current.filter(a => a.ll); const b = new K.LatLngBounds();
       for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 400))) b.extend(new K.LatLng(pts[i].ll[0], pts[i].ll[1]));
@@ -2963,14 +2954,24 @@ async function mapRefresh(refit){
   if (current.length && !current.some(a => a.ll)) mapMessage('<h3>이 지역은 지도 준비 중입니다</h3><p class="note">학원 위치를 확인하는 중이라 아직 지도에 표시할 수 없습니다. 목록에서 먼저 확인해 주세요.</p><button class="btn" type="button" onclick="document.getElementById(\'vList\').click()">목록으로 보기</button>');
   drawMarkers();
 }
-function checkHere(){
-  const btn = $('#hereBtn'); if (!map) return;
+// 지도를 옮기거나 확대·축소하면 그 자리 학원을 자동으로 보여 준다(예전 「현 지도에서 검색」 버튼 대신)
+let autoMute = 0;
+const hereR = lv => lv <= 4 ? 500 : lv === 5 ? 1000 : lv === 6 ? 2000 : 3000;
+const autoHere = debounce(() => {
+  if (!map || S.view !== 'map' || rt || Date.now() < autoMute) return;
+  const lv = map.getLevel(); if (lv > 8) return;   // 너무 넓게 보면 그대로 둔다
   const c = map.getCenter(), pt = [c.getLat(), c.getLng()], base = basePoint();
   let away = false;
-  if (S.scope === 'pt' && base) away = hav(pt, base) > Math.max(400, S.r * 0.6);
-  else if (S.scope === 'gu'){ let best = null, bd = 1e12; for (const [k, g] of Object.entries(meta.gus)) if (g.center){ const d = hav(pt, g.center); if (d < bd){ bd = d; best = k; } } away = best !== S.gu; }
-  btn.hidden = !away || map.getLevel() > 8;
-}
+  if (S.scope === 'pt' && base) away = hav(pt, base) > Math.max(150, S.r * 0.25) || (S.pt === 'map' && hereR(lv) !== S.r);
+  else if (S.scope === 'gu'){   // 구 보기: 지도 가운데가 그 구 학원들이 있는 범위를 벗어나면
+    let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+    for (const a of A) if (a.ll && a.gu === S.gu){ la0 = Math.min(la0, a.ll[0]); la1 = Math.max(la1, a.ll[0]); lo0 = Math.min(lo0, a.ll[1]); lo1 = Math.max(lo1, a.ll[1]); }
+    away = la0 > la1 || pt[0] < la0 - .003 || pt[0] > la1 + .003 || pt[1] < lo0 - .004 || pt[1] > lo1 + .004;
+  }
+  if (!away) return;
+  S.scope = 'pt'; S.pt = 'map'; S.mp = [+pt[0].toFixed(6), +pt[1].toFixed(6)]; S.mpLabel = ''; S.r = hereR(lv);
+  refreshScope('keep');
+}, 350);
 // 어린이보호구역 지도 표시(확대했을 때만): 실제 지정 구역은 그 모양으로, 형상이 없는 시설만 반경 ZONE_R 원(어림)
 let zoneOn = store.get('zoneOn', false), zoneShapes = [], zoneTok = 0;
 async function drawZones(){
