@@ -291,6 +291,11 @@ body.map-full{overflow:hidden}
 .qa form{display:flex;gap:6px}
 .qa form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:7px 10px;color:var(--fg)}
 .aid{display:flex;flex-direction:column;gap:10px}
+.app-bar{display:flex;align-items:center;gap:8px;margin:0 0 -6px;word-break:keep-all;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(255,255,255,.12);color:var(--on-ink);font-size:.86rem}
+.app-bar[hidden]{display:none}
+.app-bar span{flex:1;min-width:0}
+.app-bar .ab-go{border:0;border-radius:10px;background:var(--bus);color:#2a1f00;font:inherit;font-weight:800;padding:7px 14px;cursor:pointer;flex:none}
+.app-bar .ab-x{border:0;background:none;color:inherit;opacity:.75;font-size:1rem;padding:6px 8px;cursor:pointer;flex:none}
 .app-inst{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
 .app-inst span{font-size:.88rem;color:var(--muted)}
 .app-inst .btn{align-self:flex-start}
@@ -833,6 +838,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
       <div class="hd-btns"><button class="icon-btn" id="qnaBtn" type="button" aria-label="우리 동네 질문">💬<span class="t-txt"> 동네 질문</span><span class="t-s">질문</span></button><button class="icon-btn" id="kidBtn" type="button" aria-label="우리 아이">👧<span class="t-txt"> 우리 아이</span></button><button class="icon-btn mob-only" id="aboutBtn" type="button" aria-label="서비스 안내">ⓘ<span class="t-s">안내</span></button><button class="icon-btn" id="bookBtn" type="button" aria-label="책 찾기">📚<span class="t-txt"> 책 찾기</span><span class="t-s">책 찾기</span></button>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">◐<span class="t-txt"> 테마</span><span class="t-s">테마</span></button></div>
     </div>
+    <div class="app-bar" id="appBar" hidden><span>📲 <b>앱으로 설치</b>하면 홈 화면에서 바로 엽니다</span><button type="button" class="ab-go" id="appBarGo">설치</button><button type="button" class="ab-x" id="appBarX" aria-label="설치 안내 닫기">✕</button></div>
     <label class="searchbox" for="q">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <input type="search" id="q" placeholder="학원명, 주소, 과정, 셔틀 지역으로 검색" autocomplete="off" aria-label="검색">
@@ -948,6 +954,7 @@ body.pc .cmp-bar{left:calc(472px + (100vw - 472px) / 2)}
   <button type="button" data-rail="book" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>책 찾기</button>
   <button type="button" data-rail="filter" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>조건<span class="n" id="railN" hidden>0</span></button>
   <span class="rail-sp"></span>
+  <button type="button" data-rail="app" id="railApp" hidden aria-label="앱으로 설치"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>앱 설치</button>
   <button type="button" data-rail="about" aria-label="서비스 안내"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>안내</button>
   <button type="button" data-rail="theme" aria-label="화면 테마 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>테마</button>
 </nav>
@@ -982,6 +989,18 @@ const appInstHtml = () => IS_APP ? '' : `<div class="app-inst"><b>📲 앱으로
   installEvt ? '<button type="button" class="btn primary" data-act="install">앱 설치</button>'
   : IS_IOS ? '<span>Safari의 공유 버튼 <b>(네모에 위쪽 화살표)</b> → 「홈 화면에 추가」를 누르세요. 아이폰은 아래쪽, 아이패드는 위쪽에 있습니다.</span>'
   : '<span>브라우저 메뉴(⋮)에서 「앱 설치」 또는 「홈 화면에 추가」를 누르세요.</span>'}</div>`;
+// 설치: 크롬이 설치 기회를 줬으면 바로 설치 창, 아니면(아이폰 등) 방법 안내 창
+async function installApp(){
+  if (installEvt){ const e = installEvt; installEvt = null; syncAppBtns(); e.prompt(); try { await e.userChoice; } catch {} return; }
+  modal(`<div class="modal"><h2>📲 앱으로 설치</h2>${appInstHtml()}<div class="actions" style="justify-content:flex-end"><button type="button" class="btn primary" data-close>닫기</button></div></div>`);
+  bindAppInst();
+}
+const APPBAR_DAYS = 30;   // 띠를 닫으면 이 기간 동안 다시 보이지 않는다
+function syncAppBtns(){
+  const off = Date.now() - store.get('appBarOff', 0) < APPBAR_DAYS * 864e5;
+  const bar = $('#appBar'); if (bar) bar.hidden = IS_APP || off;
+  const r = $('#railApp'); if (r) r.hidden = IS_APP || !installEvt;   // PC는 크롬이 설치를 허용할 때만
+}
 function bindAppInst(){
   $('#modalRoot [data-act="install"]')?.addEventListener('click', async () => {
     const e = installEvt; if (!e) return; installEvt = null;
@@ -2019,6 +2038,12 @@ async function openQna(gu){
 $('#qnaBtn').addEventListener('click', () => openQna());
 $('#bookBtn').addEventListener('click', () => openBooks());
 $('#aboutBtn').addEventListener('click', () => openAbout());
+// 앱 설치 띠(휴대폰·태블릿 첫머리)·PC 왼쪽 메뉴 버튼
+$('#appBarGo')?.addEventListener('click', installApp);
+$('#appBarX')?.addEventListener('click', () => { store.set('appBarOff', Date.now()); syncAppBtns(); });
+addEventListener('beforeinstallprompt', () => setTimeout(syncAppBtns));
+addEventListener('appinstalled', () => setTimeout(() => { $('#appBar') && ($('#appBar').hidden = true); $('#railApp') && ($('#railApp').hidden = true); }));
+syncAppBtns();
 const AID = [
   ['우리동네키움센터', '초등학생 방과 후·방학 돌봄. 아침돌봄·야간 연장돌봄을 하는 곳도 있습니다. 서울시 우리동네키움포털에서 예약합니다.', 'https://umppa.seoul.go.kr/icare/'],
   ['아이돌봄서비스', '돌보미가 집으로 찾아오는 정부 돌봄(만 12세 이하). 소득에 따라 비용을 지원합니다.', 'https://www.idolbom.go.kr'],
@@ -3140,6 +3165,7 @@ $('#rail').addEventListener('click', e => {
   const k = b.dataset.rail;
   if (k === 'theme') return $('#themeBtn').click();
   if (k === 'about') return openAbout();
+  if (k === 'app') return installApp();
   if (k === 'kid') return openKids();
   if (k === 'qna') return openQna();
   if (k === 'book') return openBooks();
